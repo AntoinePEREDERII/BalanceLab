@@ -1,0 +1,12 @@
+[package]
+name = "bl-native-hid"
+description = "HID access to the board through hidapi for the desktop app (spec §6.5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

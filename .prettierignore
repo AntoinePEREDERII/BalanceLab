@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+coverage/
+dist/
+target/
+# Hand-written documents keep their own layout.
+*.md
+# Launch-kit files, kept as the owner wrote them.
+.github/ISSUE_TEMPLATE/
+tools/github/
+# Contract types copied byte for byte from spec §6.3 and §6.4.
+packages/transport/src/contract.ts
+packages/device/src/frame.ts

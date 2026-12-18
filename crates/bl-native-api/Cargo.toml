@@ -1,0 +1,12 @@
+[package]
+name = "bl-native-api"
+description = "Local WebSocket API on 127.0.0.1 for external games (spec §6.5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

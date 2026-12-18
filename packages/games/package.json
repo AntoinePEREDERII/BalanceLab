@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/games",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mini-games and the centre-of-pressure input abstraction.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

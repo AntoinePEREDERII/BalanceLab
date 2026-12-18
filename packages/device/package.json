@@ -1,0 +1,17 @@
+{
+  "name": "@balancelab/device",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BoardSession state machine over a Transport, producing Frames.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@balancelab/transport": "workspace:*"
+  }
+}

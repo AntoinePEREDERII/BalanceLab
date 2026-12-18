@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "React app shared by the desktop and web builds.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

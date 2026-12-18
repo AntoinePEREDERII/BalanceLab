@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure codec for board reports: output/input reports, memory map, calibration.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/link-protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BalanceLab Link serial framing, with test vectors shared with the firmware.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}
