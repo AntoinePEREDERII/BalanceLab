@@ -379,6 +379,14 @@ Expected: three JSON objects with the matching `ref`.
 
 If the proxy refuses, try `git push origin "$MAIN:refs/heads/dev"` (and the same for the others) once. If that is refused too, the owner creates the refs in the GitHub UI: `docs/setup/github-checklist.md` already has the steps.
 
+**Outcome (2026-12-18):**
+- The REST call was refused for all three refs.
+- `git push` created `archive/prototype-2025` and `dev` at `e8ee134`.
+- The tag push was refused (HTTP 403, policy denial, not retried). The tag becomes optional:
+  - the archive branch already preserves the prototype;
+  - the owner can add the tag later from a computer;
+  - a `protect-archive` ruleset protects the branch once the repository is public.
+
 - [ ] **Step 2: Verify**
 
 Run: `gh api $R/git/matching-refs/heads --jq '.[].ref'` and `gh api $R/git/matching-refs/tags --jq '.[].ref'`.

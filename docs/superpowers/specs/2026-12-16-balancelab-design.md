@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Date** | 2026-12-16 |
-| **Status** | Design approved section by section during brainstorming (7/7). Written spec pending owner review. |
+| **Status** | Approved by the owner on 2026-12-18. The design was approved section by section during brainstorming (7/7). |
 | **Owner** | Antoine Perederii (GitHub: `AntoinePEREDERII`) |
-| **Formerly** | WiiHealth (2025 prototype, to be archived) |
+| **Formerly** | WiiHealth (2025 prototype, archived on branch `archive/prototype-2025`) |
 | **Real-hardware test day ("J+21")** | 2027-01-06 |
 | **Repo language** | English (code, issues, PRs, technical docs). App UI, user guide and README: French + English. |
 
@@ -69,7 +69,7 @@ The repository holds 4 commits from 2025-02-11, one Java file (45 lines), a Mave
 
 ## 4. Naming and trademark rules
 
-- The product name is **BalanceLab**. The repository `AntoinePEREDERII/WiiHealth` is renamed `BalanceLab`; GitHub redirects old URLs.
+- The product name is **BalanceLab**. The repository `AntoinePEREDERII/WiiHealth` was renamed `BalanceLab` by the owner (done by 2026-12-18); GitHub redirects old URLs.
 - "Wii" and "Wii Balance Board" are Nintendo trademarks (e.g. USPTO "WII BALANCE BOARD"). They may only appear descriptively: *"compatible with the Wii Balance Board"*.
 - Every public surface (README, app About screen, release notes, website) carries: *"BalanceLab is not affiliated with, endorsed or sponsored by Nintendo. Wii and Wii Balance Board are trademarks of Nintendo."*
 - No Nintendo artwork, sounds, fonts, product photos or UI imitation.
@@ -598,11 +598,11 @@ Each result carries one of: `complete`, `interrupted`, `noisy`, `low-battery`, `
 - `release-please` runs on `main`: it produces the version, changelog and tag; the release workflow builds all artifacts and attaches them to the GitHub Release; Pages is deployed.
 
 ### 15.4 Labels
-- `type:` feat · bug · docs · research · spike · chore · test · refactor
+- `type:` feat · bug · docs · research · spike · chore · test · refactor · epic
 - `area:` protocol · simulator · device · signal · clinical · storage · games · controller · ui · desktop · firmware · hardware · ci · release · docs
 - `prio:` P0 · P1 · P2 · P3
 - `size:` S · M · L
-- `status:` ready · in-progress · blocked
+- `status:` triage · ready · in-progress · blocked
 - Flags: `agent-ready` · `needs-human` · `needs-hardware` · `review:approved` · `platform-watch` · `good first issue` · `help wanted`
 
 ### 15.5 Milestones (target dates)
@@ -743,6 +743,13 @@ The owner talks to the **Project coordinator**, which launches and monitors thre
 
 ## 17. Owner checklist (human steps)
 
+> **Superseded on 2026-12-18 by [`docs/setup/github-checklist.md`](../../setup/github-checklist.md)**, which is the version to follow.
+> - Decision D14 moves "Go public" (B6) into part A, before the first thread runs CI.
+> - The branches `archive/prototype-2025` and `dev`, the labels, the milestones and the backlog are already created.
+> - The tag `prototype-2025` is optional: the cloud session cannot push tags.
+>
+> The list below is kept for the record.
+
 ### A. Before the first thread
 1. **Connect GitHub to Claude:** https://claude.ai/connect-github (already done if this session can see the repo).
 2. **Install or verify the Claude GitHub App** on the repo:
@@ -877,6 +884,7 @@ The owner talks to the **Project coordinator**, which launches and monitors thre
 | D11 | Autonomy option A: threads merge into `dev` after CI + Reviewer; owner merges `dev → main` |
 | D12 | Signing: unsigned v0.1 → SignPath after v0.1 → Apple Developer later |
 | D13 | macOS: universal `.dmg` (arm64 + x86_64 native); never Rosetta; support policy + platform watch |
+| D14 | Go public before the first thread runs CI, not after the scaffold. A private repository on GitHub Free lacks rulesets, Pages, secret scanning, CodeQL, private vulnerability reporting and `windows-11-arm` runners, and its Actions minutes are capped. |
 
 ---
 
