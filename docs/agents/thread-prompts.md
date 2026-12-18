@@ -1,6 +1,6 @@
 # Thread prompts
 
-The Project coordinator starts each thread by pasting its prompt verbatim. Every prompt assumes the thread has loaded `CLAUDE.md` and `.claude/rules/`. Issue numbers and titles below match the seed backlog (#1 to #42). `/next-issue <area>` finds them too.
+Each section below is one thread's prompt. The coordinator starts a thread with a one-line message that names its section, for example: *You are thread T2 of the BalanceLab Project. Read the T2 section of docs/agents/thread-prompts.md and follow its prompt.* The thread reads this file in its own checkout of `dev`, so the prompt reaches it unchanged, even if the coordinator cannot read the repository. Every prompt assumes the thread has loaded `CLAUDE.md` and `.claude/rules/`. Issue numbers and titles below match the seed backlog (#1 to #42). `/next-issue <area>` finds them too.
 
 **Launch order** (spec §16.4):
 1. **T1** alone.
@@ -11,12 +11,19 @@ Keep 3 to 5 threads running, one per area.
 
 ## Coordinator kickoff (the owner pastes this into the Project's main conversation)
 
+Paste only the text inside the box, once the launch-kit PR is merged into `dev`: threads start from `dev`, and they read their prompt from this file.
+
 ```text
-Salut ! Tu es le coordinateur du projet BalanceLab. Lis CLAUDE.md, .claude/rules/,
-docs/agents/thread-prompts.md et les instructions du Project.
-1. Lance le thread T1 Foundations avec son prompt, tel quel.
-2. Suis son avancement et préviens-moi quand ses PR sont prêtes à relire (je les merge moi-même).
-3. Quand j'ai mergé le scaffold, lance T2 à T6 puis T10, comme prévu dans thread-prompts.md.
+Salut ! Tu es le coordinateur du projet BalanceLab. Ton rôle et tes règles sont dans les
+instructions du Project. Le prompt de chaque thread est une section du fichier
+docs/agents/thread-prompts.md du repo (branche dev), de T1 à T10.
+Pour démarrer un thread, envoie-lui ce message d'une ligne, avec son numéro :
+« You are thread T1 of the BalanceLab Project. Read the T1 section of
+docs/agents/thread-prompts.md and follow its prompt. »
+1. Démarre maintenant un seul thread : T1, avec ce message.
+2. Suis son avancement. Préviens-moi quand ses PR sont prêtes : je les relis et les merge moi-même.
+3. Quand j'ai mergé le scaffold (issue #1), démarre T2 à T6 de la même façon, puis T10 dès
+   qu'une PR d'un thread attend sa relecture. T7 à T9 suivront, comme prévu dans le fichier.
 Fais-moi un point court chaque jour : PR mergées, en cours, bloqués, questions needs-human.
 ```
 

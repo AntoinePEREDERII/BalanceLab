@@ -109,7 +109,9 @@ claude.ai/code → **Projects** → **New project**:
 
 ### 10. Start T1
 
-In the Project's main conversation (the coordinator), paste the "Coordinator kickoff" message from `docs/agents/thread-prompts.md`.
+Only once the kit PR is merged (step 4): threads start from `dev`, and they read their prompt there.
+
+In the Project's main conversation (the coordinator), paste the text inside the "Coordinator kickoff" box of `docs/agents/thread-prompts.md`, and nothing else. The coordinator starts T1 with a one-line message; T1 reads its own prompt from that file.
 
 ### Optional — archive tag
 
