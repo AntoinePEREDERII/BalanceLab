@@ -24,7 +24,7 @@ The owner runs the plan on **Windows 11** and on an **Apple Silicon Mac (M2 Pro)
 
   with `<os>` = `win` or `mac` and `<path>` = `link` or `bt`. Keep every recording, including failed ones: a failed recording is evidence.
 - **People.** The subject is the owner, pseudonym `owner`. A volunteer takes part only with consent and is named `volunteer-1`, `volunteer-2`… Never write a real name in a file name, a note or a report.
-- **Body weight is personal data.** Write absolute weights only in the private results sheet. Public reports (issues, PRs) give the **difference** board − reference, unless the owner decides otherwise for his own values.
+- **Body weight is personal data.** Write absolute weights only in the private results sheet. Public reports (issues, PRs) give the **difference** board − reference, unless the owner decides otherwise for their own values.
 - **Expected results** come from the dossier and the spec. When reality differs, that is a finding, not a failure of the day: write what you saw.
 - **Never** edit a recording, drop samples, or mark a step passed from memory.
 
@@ -91,7 +91,7 @@ Order anything missing **before 2026-12-26** so it arrives in time. Issue #31 tr
 | SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI). If it does not, install the vendor driver from the install guide (#27) and note it. | Screenshot; chip and driver noted. |
 | SET-3 | Install BalanceLab on **Windows** and on the **Mac** from the installers. Follow the first-launch steps for unsigned builds (`docs/install.md`). | The app opens on both. The About screen shows the version and both notices. | Screenshots; version and commit. |
 | SET-4 | Note the environment on both computers: OS version and build, Bluetooth adapter, app version, firmware version, board serial number (under the board). On the Mac: `sw_vers` and `system_profiler SPBluetoothDataType`. On Windows: `winver` and Device Manager → Bluetooth. | All noted in the results sheet. | Text. |
-| SET-5 | Board preparation: fresh batteries in, board on the hard floor, power-button side facing the subject. Mark the board centre and the four corners with tape (section 5, MEA-2 and MEA-3). | The power LED lights when the power button is pressed. | Photo of the set-up. |
+| SET-5 | Board preparation: fresh batteries in, board on the hard floor. The subject stands on the board facing its power-button edge, so that front = +y (MEA-2, MEA-7). Mark the board centre and the four corners with tape (section 5, MEA-2 and MEA-3). | The power LED lights when the power button is pressed. | Photo of the set-up. |
 
 ---
 
@@ -102,7 +102,7 @@ Spec §7.2. Merged from #11, #13 and #15 (section 11).
 | ID | Do | Expected | Facts | Evidence |
 |---|---|---|---|---|
 | LNK-1 | Plug the Link. Open the connection screen and choose the Link. | The app finds the Link, completes HELLO / HELLO_ACK and shows the Link protocol version, firmware version and Link Bluetooth address. | Link protocol §7.2 | Screenshot. |
-| LNK-2 | Start a scan from the app. Press the **SYNC** button (under the battery cover). | The board is found, with the Bluetooth name `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot; name. |
+| LNK-2 | Start a scan from the app. Press the **SYNC** button. Its location (expected near the batteries) is not in the dossier yet: note where it is, with a photo. | The board is found, with the Bluetooth name `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot; name; photo of the SYNC button. |
 | LNK-3 🔴 | Pair through the Link with the SYNC button (permanent pairing). | Pairing succeeds with PIN = host (Link) address reversed. The app shows "connected". If the firmware offers the temporary variant (PIN = board address reversed), try it as LNK-3b and note which works. | PRT-14 | Recording; Link LOG lines; which PIN rule worked. |
 | LNK-4 🔴 | Let the app initialise the board. | The extension identifier reads `00 00 A4 20 04 02`. The 24-byte calibration block at `0xA40024` reads without error, and each sensor's points are increasing (0 < 17 < 34 kg). | PRT-01, PRT-04, PRT-05 | Recording (the reads are in it); calibration shown in the app or extracted afterwards. |
 | LNK-5 | Watch the power LED during connection. | The LED follows the app's LED feedback (on when connected). | PRT-10 | Note or photo. |
@@ -230,7 +230,7 @@ Results sheet template:
 
 | Criterion | Steps |
 |---|---|
-| S1 Link on Windows and macOS, weight within ±1.0 kg | LNK-1…LNK-7, MEA-4, MEA-5, MAC-1…MAC-5 |
+| S1 Link on Windows and macOS, weight within ±1.0 kg | LNK-1…LNK-7, MEA-5, MAC-1…MAC-5 (MEA-4 is supporting evidence) |
 | S2 Windows Bluetooth direct works or failure documented | WBT-1…WBT-8 |
 | S3 macOS spike outcome documented | MBT-1…MBT-8 |
 | S4 Recordings, replay, golden traces | every 🔴 step, REC-1…REC-3 |
