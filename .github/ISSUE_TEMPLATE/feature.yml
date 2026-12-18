@@ -1,0 +1,46 @@
+name: Feature request
+description: Suggest an improvement or a new capability.
+labels: ["type:feat", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. For open-ended discussions, Discussions → Ideas may be a better place.
+        BalanceLab is not a medical device: features cannot diagnose or estimate a risk.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should BalanceLab do?
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - Measure
+        - Health / Physio
+        - Games
+        - Controller
+        - Lab
+        - Connection (Link, Bluetooth)
+        - Installation and updates
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else

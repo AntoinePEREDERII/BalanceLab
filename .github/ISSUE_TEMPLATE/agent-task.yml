@@ -1,0 +1,56 @@
+name: Agent task (maintainers)
+description: A fully specified task for an autonomous Claude Code thread or a contributor.
+labels: ["status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        /groom checks this task, then adds the type, area, priority and size labels, the milestone and `agent-ready`.
+        Write it so that someone with no context can deliver it.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this matters. Cite spec sections and PRT IDs.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      value: |
+        In scope:
+        -
+        Out of scope:
+        -
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: blocked-by
+    attributes:
+      label: Blocked by
+      description: Issue numbers that must be closed first. /groom copies them into a "**Blocked by:**" line.
+      placeholder: "#12, #13"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [protocol, simulator, device, signal, clinical, storage, games, controller, ui, desktop, firmware, hardware, ci, release, docs]
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options: ["S (half a day)", "M (one to two days)", "L (several PRs, to split)"]
+    validations:
+      required: true

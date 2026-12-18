@@ -1,0 +1,54 @@
+name: Clinical protocol proposal
+description: Propose or improve a balance or weight test protocol (for clinicians and researchers).
+labels: ["type:feat", "area:clinical", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Protocols are versioned data files with cited methods. BalanceLab reports measurements only:
+        no diagnosis, no risk scores, no age norms without scientific validation.
+  - type: input
+    id: name
+    attributes:
+      label: Test name
+      placeholder: "Single-leg stance, eyes open"
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose and population
+      description: What the test is used for, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: procedure
+    attributes:
+      label: Procedure
+      description: Conditions, durations, number of trials, rest and settle times, instructions to the person.
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Metrics
+      description: Which values to compute, with formulas if possible (units, filtering).
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Papers with DOI or PMID. Mention if reference data exist and under which license.
+    validations:
+      required: true
+  - type: input
+    id: equipment
+    attributes:
+      label: Extra equipment
+      placeholder: "Foam pad (density, thickness), chair height, none"
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety considerations
+      description: Supervision needed, contraindications, fall prevention.
