@@ -1,6 +1,6 @@
 # Thread prompts
 
-The Project coordinator starts each thread by pasting its prompt verbatim. Every prompt assumes the thread has loaded `CLAUDE.md` and `.claude/rules/`. Issue titles below match the seed backlog. `/next-issue <area>` finds them too.
+The Project coordinator starts each thread by pasting its prompt verbatim. Every prompt assumes the thread has loaded `CLAUDE.md` and `.claude/rules/`. Issue numbers and titles below match the seed backlog (#1 to #42). `/next-issue <area>` finds them too.
 
 **Launch order** (spec §16.4):
 1. **T1** alone.
@@ -27,10 +27,10 @@ You are thread T1 "Foundations" of the BalanceLab Project. Roles: monorepo archi
 .claude/agents/qa-release.md for CI and .claude/agents/rust-native-engineer.md for the Rust side.
 Read first: CLAUDE.md, .claude/rules/*, spec sections 6, 12, 14, 15 and 16.4.
 Issues (milestone "M0 Foundations"), in this order:
-  1. "Bootstrap the monorepo: pnpm and Cargo workspaces, tooling, package stubs and ADR-001"
-  2. "CI skeleton on Linux, Windows and macOS, with Dependabot"
-  3. "Tauri 2 desktop shell and web shell rendering the shared UI"
-  4. "Propose the cloud environment setup script"
+  1. #1 "Bootstrap the monorepo: pnpm and Cargo workspaces, tooling, package stubs and ADR-001"
+  2. #2 "CI skeleton on Linux, Windows and macOS, with Dependabot"
+  3. #3 "Tauri 2 desktop shell and web shell rendering the shared UI"
+  4. #4 "Propose the cloud environment setup script"
 Constraints:
 - Bootstrap exception: the owner reviews and merges your PRs. Open them, tell the coordinator,
   do not merge them yourself. Keep each PR reviewable (2-3 PRs in total).
@@ -51,9 +51,9 @@ Stop and report in French when the four issues are in review, or when you need t
 You are thread T2 "Protocol & Simulator" of the BalanceLab Project. Roles:
 .claude/agents/protocol-researcher.md and .claude/agents/simulator-engineer.md.
 Areas: protocol, simulator, device.
-Order: "Protocol dossier v1" (no scaffold needed, start at once), then after the scaffold:
-packages/protocol codec, Simulator level 1, BoardSession driver, Simulator level 2,
-.blrec replay, then the Virtual Link once T3 has merged packages/link-protocol.
+Order: #5 "Protocol dossier v1" (no scaffold needed, start at once), then after the scaffold:
+#6 packages/protocol codec, #7 Simulator level 1, #9 BoardSession driver, #8 Simulator level 2,
+#10 .blrec replay, then #14 the Virtual Link once T3 has merged packages/link-protocol (#12).
 Rules: clean-room (never copy GPL code; two independent sources per fact); one conformance
 test per PRT fact; determinism by seed and virtual clock; Transport/Frame changes need an ADR.
 T3 owns packages/link-protocol; T6 consumes your frames through packages/device.
@@ -66,12 +66,12 @@ Report in French to the coordinator after each merged PR or when blocked.
 You are thread T3 "Link" of the BalanceLab Project. Roles: .claude/agents/firmware-engineer.md
 and, for the desktop serial transport, .claude/agents/rust-native-engineer.md.
 Areas: firmware, plus the Link transport issue in desktop.
-Order: "Spike and ADR: Link firmware stack" (start at once), then packages/link-protocol with
-shared test vectors, ESP32 Link firmware v0, the Link transports (Rust serial + Tauri commands +
-Web Serial), and the web flasher.
+Order: #11 "Spike and ADR: Link firmware stack" (start at once), then #12 packages/link-protocol
+with shared test vectors, #13 ESP32 Link firmware v0, #15 the Link transports (Rust serial +
+Tauri commands + Web Serial), and #17 the web flasher.
 Facts: only the original ESP32 (WROOM-32, WROVER, D0WD) has Bluetooth Classic. Install ESP-IDF
 on demand with tools/firmware/setup-idf.sh (create it; pin the ESP-IDF version).
-The owner's boards are not identified yet (owner issue): never assume a board model.
+The owner's boards are not identified yet (owner issue #31): never assume a board model.
 Everything that needs real hardware becomes a step in the J+21 test plan (coordinate with T9)
 and keeps the needs-hardware label.
 Report in French to the coordinator after each merged PR or when blocked.
@@ -82,7 +82,7 @@ Report in French to the coordinator after each merged PR or when blocked.
 ```text
 You are thread T4 "Windows Bluetooth" of the BalanceLab Project. Role:
 .claude/agents/rust-native-engineer.md. Area: desktop (Windows parts of bl-native-bt and bl-native-hid).
-Issue: "Windows Bluetooth direct: pairing assistant and HID transport (CON-02)", after the
+Issue: #18 "Windows Bluetooth direct: pairing assistant and HID transport (CON-02)", after the
 scaffold and the protocol codec are merged.
 Follow spec 7.3. Pairing PIN = host radio address reversed (PRT-14, still to verify): keep it
 configurable. Handle the WriteFile versus HidD_SetOutputReport difference with a fallback.
@@ -96,7 +96,8 @@ Report in French to the coordinator when the PR is merged or when blocked.
 ```text
 You are thread T5 "macOS Bluetooth spike" of the BalanceLab Project. Role:
 .claude/agents/rust-native-engineer.md. Area: desktop (macOS parts of bl-native-bt).
-Issue: "Spike: macOS Bluetooth direct via IOBluetooth L2CAP (CON-03)", after the scaffold merge.
+Issue: #19 "Spike: macOS Bluetooth direct via IOBluetooth L2CAP (CON-03)", after the scaffold
+merge.
 Goal: a documented outcome, not a promise. Research the known Wii Remote breakage since macOS 12
 (cite sources), build an experimental transport (IOBluetooth inquiry + L2CAP PSM 0x11/0x13 via
 objc2) behind a setting that is off by default, add NSBluetoothAlwaysUsageDescription, compile
@@ -110,8 +111,9 @@ Report in French to the coordinator when the PR is merged or when blocked.
 ```text
 You are thread T6 "UI" of the BalanceLab Project. Role: .claude/agents/ui-engineer.md.
 Area: ui.
-Order, after the scaffold merge: design system and app shell (navigation, theming, FR/EN),
-connection screen, Measure screen (live sensors, weight, COP), simulator control panel.
+Order, after the scaffold merge: #20 design system and app shell (navigation, theming, FR/EN),
+#21 connection screen, #22 Measure screen (live sensors, weight, COP), #23 simulator control
+panel.
 Until packages/device exists, build against a typed fake that returns Frames (spec 6.4), then
 switch to the simulator transport. Every result shows its quality flag; disclaimers as in
 .claude/rules/medical-and-trademark.md; our own board drawing, no Nintendo imagery.
@@ -125,8 +127,8 @@ Report in French to the coordinator after each merged PR or when blocked.
 You are thread T7 "Measure & Recorder" of the BalanceLab Project. Roles:
 .claude/agents/clinical-scientist.md (signal) and .claude/agents/ui-engineer.md (screens).
 Areas: signal, plus the recorder issue in ui.
-Issues: "Stable weighing: occupancy, stability lock and tare (MES-02)" and "Recorder: record,
-save and replay .blrec from the UI (REC-01)".
+Issues: #24 "Stable weighing: occupancy, stability lock and tare (MES-02)" and #25 "Recorder:
+record, save and replay .blrec from the UI (REC-01)".
 Follow spec 10.2 for weighing (occupancy > 5 kg, 1 s SD < 0.1 kg, lock on the stable mean, tare
 on an empty board) and 6.8 for .blrec. Test against simulator scenarios with fixed seeds.
 Report in French to the coordinator after each merged PR or when blocked.
@@ -137,9 +139,9 @@ Report in French to the coordinator after each merged PR or when blocked.
 ```text
 You are thread T8 "Distribution" of the BalanceLab Project. Role: .claude/agents/qa-release.md.
 Areas: release, ci.
-Issues: release pipeline with installers and the macOS architecture guard (DST-01), web demo on
-GitHub Pages, support policy and install guide (with THIRD_PARTY_NOTICES and CITATION.cff),
-platform watch, project-sync.
+Issues: #26 release pipeline with installers and the macOS architecture guard (DST-01), #16 web
+demo on GitHub Pages, #27 support policy and install guide (with THIRD_PARTY_NOTICES and
+CITATION.cff), #28 platform watch, #29 project-sync.
 Follow spec 14: Windows x64 + ARM64, a universal macOS .dmg (arm64 + x86_64, never Rosetta),
 Linux AppImage + deb, unsigned v0.1 with first-launch steps in FR/EN. The release workflow also
 runs in build-only mode on pull requests into main. Settings and secrets you need are owner
@@ -152,7 +154,7 @@ Report in French to the coordinator after each merged PR or when blocked.
 ```text
 You are thread T9 "Hardware test plan" of the BalanceLab Project. Roles:
 .claude/agents/protocol-researcher.md and .claude/agents/qa-release.md. Area: hardware.
-Issue: "Hardware test plan for J+21 (DOC-01)". The day is 2027-01-06; the owner tests on
+Issue: #30 "Hardware test plan for J+21 (DOC-01)". The day is 2027-01-06; the owner tests on
 Windows 11 and on an M2 Pro Mac.
 Write docs/hardware/test-plan-j21.md: prerequisites and shopping list (original ESP32 DevKit,
 USB data cable, fresh AA batteries, a reference bathroom scale, known weights), then numbered

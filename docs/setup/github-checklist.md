@@ -15,8 +15,8 @@ This order replaces spec §17 (decision D14). The repository goes **public befor
 - the repository renamed to `BalanceLab` (done by the owner);
 - the branches `archive/prototype-2025` and `dev` (from the old `main`);
 - 42 labels and 7 milestones (`tools/github/`);
-- the backlog issues;
-- the cloud environment proposal (Part A, step 8).
+- 42 backlog issues, #1 to #42. Four are ready for the threads (#1, #5, #11, #30). The five labelled `needs-human` are yours, #31 first;
+- the cloud environment `BalanceLab` (Part A, step 8: only check it).
 
 ---
 
@@ -90,11 +90,13 @@ CodeQL comes in Part B, once there is code to scan.
 
 ### 8. Claude cloud environment
 
-- **If you approved the card** Claude sent ("BalanceLab" environment): check claude.ai/code → environment menu → **BalanceLab**:
-  - network *Limited*;
-  - *Allow package managers* ticked;
-  - 20 allowed domains.
-- **If it does not exist:** create it with the values of `docs/setup/claude-environment.md`.
+Created on 2026-12-18, when you approved Claude's card. Check it in claude.ai/code → environment menu → **BalanceLab**:
+- network *Limited*;
+- *Allow package managers* ticked;
+- 20 allowed domains;
+- repository `AntoinePEREDERII/BalanceLab`.
+
+If it is ever missing, create it with the values of `docs/setup/claude-environment.md`.
 
 ### 9. Claude Project
 

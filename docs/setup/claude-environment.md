@@ -93,6 +93,6 @@ The ESP-IDF toolchain is large, and only firmware threads need it. So it is **no
 
 ## How it was created
 
-- **Creator:** the launch-kit session proposed this environment on 2026-12-18 with the environment tools. It exists once the owner approves the card. If it is missing, create it by hand with the values above (claude.ai/code → environment menu → *Add environment*).
+- **Creator:** the launch-kit session created it on 2026-12-18 with the environment tools, after the owner approved the card. It is saved for the repository `AntoinePEREDERII/BalanceLab`. If it is ever missing, create it by hand with the values above (claude.ai/code → environment menu → *Add environment*).
 - **Where to check or edit it:** claude.ai/code → environment menu → **BalanceLab** → settings.
 - **Who uses it:** the Project uses it through *Project settings* → *Environment*.

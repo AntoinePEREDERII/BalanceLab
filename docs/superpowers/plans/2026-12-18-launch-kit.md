@@ -1080,7 +1080,8 @@ if __name__ == "__main__":
 | link-protocol | `packages/link-protocol` + shared test vectors | feat, firmware, P0, M | M1 | scaffold |
 | link-fw | ESP32 Link firmware v0 (CON-01) | feat, firmware, P0, L, needs-hardware | M1 | link-spike, link-protocol |
 | virtual-link | Virtual Link in memory and over a pty | feat, simulator, P0, M | M1 | link-protocol, sim-l1 |
-| link-transport | Link transports: Rust serial + Tauri commands + Web Serial | feat, desktop, P0, L | M1 | link-protocol, shells |
+| link-transport | Link transports: Rust serial + Tauri commands + Web Serial | feat, desktop, P0, L | M1 | link-protocol, shells, virtual-link |
+| pages | Deploy the web demo to GitHub Pages | feat, release, P0, S | M1 | shells |
 | web-flasher | Web flasher page + firmware release artifacts | feat, firmware, P0, S | M1 | link-fw, pages |
 | win-bt | Windows Bluetooth direct (CON-02) | feat, desktop, P0, L, needs-hardware | M1 | shells, protocol-codec |
 | mac-bt | Spike: macOS Bluetooth direct (CON-03) | spike, desktop, P0, M, needs-hardware | M1 | shells |
@@ -1091,17 +1092,16 @@ if __name__ == "__main__":
 | weighing | Stable weighing and tare (MES-02) | feat, signal, P0, M | M1 | device-session |
 | recorder-ui | Recorder and replay in the UI (REC-01) | feat, ui, P0, M | M1 | replay, measure-live |
 | release | Release pipeline + installers + macOS architecture guard (DST-01) | feat, release, P0, L | M1 | ci, shells |
-| pages | Deploy the web demo to GitHub Pages | feat, release, P0, S, needs-human | M1 | shells |
 | support-docs | Support policy, install guide, notices, CITATION.cff | docs, release, P0, M | M1 | scaffold |
 | platform-watch | Monthly platform watch workflow | feat, ci, P1, M | M1 | ci |
-| project-sync | project-sync workflow for the Projects board | feat, ci, P1, M, needs-human | M1 | ci |
+| project-sync | project-sync workflow for the Projects board | feat, ci, P1, M | M1 | ci |
 | test-plan | Hardware test plan for J+21 (DOC-01) | docs, hardware, P0, M | M1 | — |
 | owner-esp32 | Owner: identify ESP boards, order an original ESP32 if needed | needs-human, hardware, P0, S | M1 | — |
-| hw-day | J+21 hardware session on Windows and macOS | needs-human, needs-hardware, hardware, P0, M | M2 | test-plan, link-fw, release |
+| hw-day | J+21 hardware session on Windows and macOS | test, hardware, P0, M, needs-human, needs-hardware | M2 | test-plan, link-fw, link-transport, release |
 | golden | Golden traces + replay tests | test, simulator, P0, M | M2 | hw-day |
 | fidelity | Simulator fidelity report | research, simulator, P0, M | M2 | golden |
 | prt-verify | Resolve verify-on-hardware PRT facts | research, protocol, P0, M | M2 | hw-day |
-| v010 | Release v0.1.0 | chore, release, P0, S, needs-human | M2 | golden, prt-verify |
+| v010 | Release v0.1.0 | chore, release, P0, S, needs-human | M2 | golden, prt-verify, release |
 | epic-m3 | Epic: Health/Physio v0.2.0 | epic, clinical, P1 | M3 | — |
 | epic-m4 | Epic: Games & Controller v0.3.0 | epic, games, P1 | M4 | — |
 | epic-m5 | Epic: Advanced v0.4+ | epic, P2 | M5 | — |
@@ -1117,6 +1117,16 @@ if __name__ == "__main__":
   - Run the dry run again. Expected: 42 `exists` lines.
   - Run: `gh api 'repos/AntoinePEREDERII/BalanceLab/issues?labels=agent-ready,status:ready&per_page=100' --jq length`. Expected: the count of unblocked agent-ready seeds (scaffold, dossier, link-spike, test-plan = 4).
 
+**Outcome (2026-12-18):**
+- Issues #1 to #42 were created in table order. The second dry run printed 42 `exists` lines.
+- `agent-ready` + `status:ready`: #1, #5, #11 and #30. `needs-human`: #31, #32, #36, #41 and #42.
+- Changes from the first draft of this table, already applied above:
+  - `pages` and `project-sync` lost `needs-human`. `/next-issue` skips issues that carry it, so agent work that needs an owner setting does not carry it; the thread escalates when it meets the missing setting.
+  - `pages` moves before `web-flasher`, which references it.
+  - `link-transport` also waits for `virtual-link`: its acceptance criteria test against the virtual Link over a pty.
+  - `hw-day` also waits for `link-transport`, and gets `type:test`. `v010` also waits for `release`.
+  - Owner issues without blockers (`owner-esp32`, `trademark`) carry `status:ready`, and `signpath` carries `status:blocked`.
+
 ### Task 10: Cloud environment "BalanceLab"
 
 - [ ] **Step 1:** `get_environment` (no arguments), to read this session's environment.
@@ -1129,6 +1139,8 @@ if __name__ == "__main__":
   - `switch_session` "none": this setup session does not need those hosts.
 
   Expected: the owner approves the card, and the result names the new environment.
+
+  **Outcome (2026-12-18):** the owner approved the card. The environment `BalanceLab` exists, saved for `AntoinePEREDERII/BalanceLab`.
 - [ ] **Step 3:** `list_environments`. Expected: "BalanceLab" is listed.
 
 ### Task 11: Kit PR and owner hand-off
