@@ -10,7 +10,7 @@ Sources: see [sources.md](sources.md). Register addresses are 24-bit and use the
 - **Sources:**
   1. S1, "EEPROM Memory" and "Control Registers".
   2. S2, "EEPROM Memory" and "Control Registers" (same sizes and mirroring for the Wii Remote); S3, "Registers / Initialization" (extension block of 0x100 bytes, mirrored).
-- **Confidence:** probable (board-specific behaviour is from S1 only; S2/S3 describe the Wii Remote)
+- **Confidence:** probable — **single-source** (board-specific behaviour is from S1 only; S2/S3 describe the Wii Remote)
 - **Verification:** conformance test `prt35_address_spaces` (mirroring, error 7 and 8); J+21 step "Init transcript" (one read in each space).
 - **Notes:** The driver never writes EEPROM.
 

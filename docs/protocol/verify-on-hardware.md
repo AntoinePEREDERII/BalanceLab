@@ -1,12 +1,12 @@
 # Verify on hardware — input to the J+21 test plan
 
-The hardware day is **2027-01-06** (J+21): Windows 11 and an Apple Silicon Mac, with the Link if an original ESP32 is available. This list feeds the protocol sections of the J+21 test plan (`docs/hardware/test-plan-j21.md`, to be written). Each step names the facts it settles.
+The hardware day is **2027-01-06** (J+21): Windows 11 and an Apple Silicon Mac, with the Link if an original ESP32 is available. This list feeds the protocol sections of the J+21 test plan, [`docs/hardware/test-plan-j21.md`](../hardware/test-plan-j21.md). The plan uses its own step IDs (`LNK-…`, `MEA-…`); aligning the plan with this list, including the checks it does not have yet (PRT-22, PRT-23, PRT-33 to PRT-38), is tracked in #49. Each step below names the facts it settles.
 
 **Recording rule:** every step is recorded as a `.blrec` (raw reports in and out, with timestamps) so it can be replayed and turned into a golden trace (pseudonym `owner`).
 
 | # | Step | What to do | What to record | Facts |
 |---|---|---|---|---|
-| 1 | Discovery | Press SYNC under the battery cover; scan from Windows and macOS. | Name, address, VID/PID seen by the OS / hidapi. | PRT-02, PRT-03 |
+| 1 | Discovery | Press the SYNC button (note where it is on the board); scan from Windows and macOS. | Name, address, VID/PID seen by the OS / hidapi. | PRT-02, PRT-03 |
 | 2 | Pairing | Pair with the host-address PIN (SYNC). Try the board-address PIN only if the first fails. | Which PIN worked on each OS; time to pair; errors. | PRT-14 |
 | 3 | Identity / Status | Send `15 00`. | Full `0x20`: `LF` flags, `VV`. | PRT-01, PRT-24, PRT-26 |
 | 4 | Init transcript | Run the PRT-32 sequence; one read in EEPROM, one at `0xB00000`, one 24-byte read while streaming. | Every report in and out with timestamps; request→answer latency; error codes; interleaving of data and `0x21`. | PRT-04, PRT-25, PRT-27, PRT-28, PRT-32, PRT-33, PRT-35, PRT-36 |

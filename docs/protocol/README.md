@@ -67,7 +67,7 @@ This dossier is the **only** source of protocol facts for BalanceLab. The codec 
 | PRT-32 | Extension init | `0x55`→`F0`, `0x00`→`FB`, read ID | confirmed | `prt32_extension_init_sequence` | [memory](memory-and-init.md#prt-32--extension-initialisation-sequence-host-side) |
 | PRT-33 | 16-byte read chunks | ⌈N/16⌉ `0x21` reports | confirmed / suspension verify | `prt33_read_chunking` | [memory](memory-and-init.md#prt-33--memory-reads-in-16-byte-chunks) |
 | PRT-34 | Calibration header, CRC, `Tref` | CRC-32 of 28 bytes at `0xA4003C` | probable, single-source | `prt34_calibration_checksum` | [memory](memory-and-init.md#prt-34--calibration-header-checksum-and-reference-temperature) |
-| PRT-35 | Address spaces | EEPROM `0x1700` B; ext regs `0xA400xx`; no IR/speaker | probable | `prt35_address_spaces` | [memory](memory-and-init.md#prt-35--address-spaces-on-the-board) |
+| PRT-35 | Address spaces | EEPROM `0x1700` B; ext regs `0xA400xx`; no IR/speaker | probable, single-source | `prt35_address_spaces` | [memory](memory-and-init.md#prt-35--address-spaces-on-the-board) |
 | PRT-36 | Response timing | undocumented; host timeout 1 s (Linux) | research, single-source | `prt36_response_latency_configurable` | [timing](timing-and-physics.md#prt-36--response-timing) |
 | PRT-37 | Idle power-off | unknown | research, single-source | `prt37_idle_poweroff_configurable` | [timing](timing-and-physics.md#prt-37--power-off-after-inactivity) |
 | PRT-38 | Wii init, `0xA400F1` writes | console writes `0xAA` to `F1`; purpose unknown | research, single-source | `prt38_f1_writes_accepted` | [memory](memory-and-init.md#prt-38--wii-console-init-sequence-and-the-0xa400f1-writes) |

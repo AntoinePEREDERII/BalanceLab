@@ -83,4 +83,4 @@ Sources: see [sources.md](sources.md). "Extension byte n" means the n-th extensi
   2. S7 uses the same thresholds but cites S1, so it is not independent.
 - **Confidence:** research — **single-source**
 - **Verification:** conformance test `prt20_battery_bars`; J+21 step "Battery" (new and weak AA cells; record byte 10, `VV` and the `LF` low-battery bit together).
-- **Notes:** BalanceLab shows bars, not percent, and sets the `low-battery` quality flag on the "empty" bar or on status bit `0x01`.
+- **Notes:** BalanceLab shows bars, not percent. Provisional default until J+21 fixes the threshold (spec §11): the `low-battery` quality flag is set on the "empty" bar or on status bit `0x01`.
