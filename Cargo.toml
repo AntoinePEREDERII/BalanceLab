@@ -11,7 +11,7 @@ repository = "https://github.com/AntoinePEREDERII/BalanceLab"
 publish = false
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 missing_docs = "warn"
 
 [workspace.lints.clippy]

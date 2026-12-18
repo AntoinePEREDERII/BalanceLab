@@ -18,7 +18,7 @@ Thank you for helping. BalanceLab is a small open-source project with a clear go
 ## Development setup
 
 The toolchain arrives with the Foundations milestone (M0). The exact commands live in [`CLAUDE.md`](CLAUDE.md) → *Commands*. In short:
-- Node.js LTS with pnpm (via `corepack enable`);
+- Node.js 26 (Active LTS) with pnpm through corepack: `npm install -g corepack && corepack enable` (Node.js no longer bundles corepack);
 - Rust stable;
 - the Tauri 2 prerequisites for your OS;
 - ESP-IDF, only for firmware work.
