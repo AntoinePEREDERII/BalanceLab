@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "pnpm -r --if-present run build",
-    "e2e": "node -e \"console.log('No end-to-end tests yet: the web shell arrives with issue #3.')\""
+    "e2e": "pnpm --filter @balancelab/web e2e"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
