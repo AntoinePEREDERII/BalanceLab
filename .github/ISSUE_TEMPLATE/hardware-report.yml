@@ -1,0 +1,87 @@
+name: Hardware test report
+description: Results from a real Wii Balance Board, an ESP32 dongle or a Bluetooth adapter.
+labels: ["type:research", "area:hardware", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Real-hardware results are precious: they make the simulator and the app better for everyone.
+        If you follow the test plan (docs/hardware/test-plan-j21.md), give the step numbers.
+        Do not include personal data; recordings should use a pseudonym.
+  - type: input
+    id: steps
+    attributes:
+      label: Test-plan steps covered
+      placeholder: "Steps 1-7, or 'free testing'"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: BalanceLab version or commit (and Link firmware version)
+      placeholder: "v0.1.0, firmware 0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11 x64
+        - Windows 11 ARM64
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+        - Web demo (browser)
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection path
+      options:
+        - BalanceLab Link (ESP32 dongle)
+        - Bluetooth direct
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware details
+      description: ESP32 board model and USB chip, Bluetooth adapter, board model or condition.
+      placeholder: "ESP32-WROOM-32 DevKit (CP2102), Intel AX211, board RVL-WBC-01"
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options:
+        - Works
+        - Partly works
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Observations per step
+      description: What you did, what you expected, what happened. Include reference weights if you weighed something.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      render: text
+  - type: textarea
+    id: recordings
+    attributes:
+      label: Recordings
+      description: Attach .blrec files (zip them if needed) or describe where they are.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Data
+      options:
+        - label: The attached recordings contain no personal data and may be used as test fixtures (CC BY 4.0).
+          required: true

@@ -1,0 +1,79 @@
+name: Bug report
+description: Something in BalanceLab does not work as expected.
+labels: ["type:bug", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do not include personal or health data (names, real patient results).
+        Security problems go through the Security tab → "Report a vulnerability", not here.
+  - type: input
+    id: version
+    attributes:
+      label: BalanceLab version or commit
+      placeholder: "v0.1.0, or dev@abc1234, or web demo"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11 x64
+        - Windows 11 ARM64
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+        - Web demo (browser)
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version (and browser for the web demo)
+      placeholder: "macOS 26.2 / Windows 11 24H2 / Ubuntu 24.04 / Chrome 143"
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection path
+      options:
+        - BalanceLab Link (ESP32 dongle)
+        - Bluetooth direct
+        - Simulator
+        - Replay of a recording
+        - Not related to the board
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or diagnostics
+      description: Use "Copy diagnostics" in the app if available. It contains no personal data.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, recordings (.blrec), hardware details.

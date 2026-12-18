@@ -1,0 +1,44 @@
+# Required check on pull requests into dev (spec §16.5, option A).
+# The Reviewer thread adds the label review:approved after its checklist.
+# New commits after the review remove the label, so the gate fails until the
+# Reviewer looks again. No third-party actions: only the preinstalled gh CLI.
+name: review-gate
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-gate:
+    name: review-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the review:approved label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'review:approved') }}
+        run: |
+          if [ "$ACTION" = "synchronize" ] && [ "$APPROVED" = "true" ]; then
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/review%3Aapproved" > /dev/null
+            echo "::error::New commits arrived after the review, so review:approved was removed. The Reviewer must look again."
+            exit 1
+          fi
+          if [ "$APPROVED" != "true" ]; then
+            echo "::error::Missing label review:approved. The Reviewer thread adds it after its checklist (.claude/commands/review-pr.md)."
+            exit 1
+          fi
+          echo "review:approved is present."

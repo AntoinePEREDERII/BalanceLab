@@ -1,0 +1,9 @@
+[
+  {"title": "M0 Foundations", "due_on": "2026-12-22T12:00:00Z", "description": "Monorepo, tooling, CI skeleton, package stubs with contracts, Tauri and web shells (thread T1). Spec §16.4, §19."},
+  {"title": "M1 MVP for hardware test (v0.1.0-rc)", "due_on": "2027-01-05T12:00:00Z", "description": "Every P0 feature of spec §5: Link firmware and transport, Windows Bluetooth, macOS spike, board session, live measure, stable weighing, recorder, simulator, installers, J+21 test plan."},
+  {"title": "M2 Hardware validation (v0.1.0)", "due_on": "2027-01-15T12:00:00Z", "description": "Hardware day 2027-01-06 (J+21): real-board test plan, golden traces, simulator fidelity report, v0.1.0 release."},
+  {"title": "M3 Health/Physio (v0.2.0)", "due_on": "2027-02-28T12:00:00Z", "description": "P1 health features: profiles, Romberg test, weight distribution, PDF reports, weight tracking (spec §5)."},
+  {"title": "M4 Games & Controller (v0.3.0)", "due_on": "2027-03-31T12:00:00Z", "description": "P1 games and controller features: Targets game, controller mode, Linux Bluetooth, 3D-printable case (spec §5)."},
+  {"title": "M5 Advanced (v0.4+)", "due_on": "2027-06-30T12:00:00Z", "description": "P2 features of spec §5. Due date = end of Q2 2027."},
+  {"title": "Lab", "description": "P3 experiments, unscheduled (spec §5)."}
+]

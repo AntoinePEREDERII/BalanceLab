@@ -1,0 +1,3 @@
+# Default reviewer for every change. Agent threads act with the owner's
+# account, so in practice this routes outside contributions to the maintainer.
+* @AntoinePEREDERII

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://github.com/AntoinePEREDERII/BalanceLab/discussions/categories/q-a
+    about: Ask how to install or use BalanceLab.
+  - name: Ideas and roadmap
+    url: https://github.com/AntoinePEREDERII/BalanceLab/discussions/categories/ideas
+    about: Discuss an idea before opening a feature request.
+  - name: Security vulnerability
+    url: https://github.com/AntoinePEREDERII/BalanceLab/security/advisories/new
+    about: Report security problems privately, never in a public issue.
