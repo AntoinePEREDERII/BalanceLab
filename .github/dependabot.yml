@@ -1,0 +1,51 @@
+# Dependabot version updates (spec §14.4, issue #2).
+# Weekly; minor and patch updates are grouped per ecosystem, majors come alone.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: dev
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [type:chore, area:ci]
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1 only (ADR-001).
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: dev
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [type:chore, area:ci]
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: dev
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [type:chore, area:ci]
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
