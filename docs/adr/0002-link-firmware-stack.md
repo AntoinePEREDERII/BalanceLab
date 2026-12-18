@@ -32,13 +32,13 @@ Both prototypes share a spike-only text console (`firmware/spikes/common/spike_c
 
 ### Build evidence
 
-Built in a cloud session on 2026-12-18 with `firmware/spikes/build.sh`, after `tools/firmware/setup-idf.sh` installed ESP-IDF v5.4.5 (esp32 target only, about 1.5 min on a fresh machine, instant on a second run):
+Built in a cloud session on 2026-12-18 with `firmware/spikes/build.sh --with-bluepad32` (without the flag, only prototype B is fetched and built), after `tools/firmware/setup-idf.sh` installed ESP-IDF v5.4.5 (esp32 target only, about 1.5 min on a fresh machine, instant on a second run):
 
 | Size (bytes) | A. Bluepad32 4.2.0 | B. Bluedroid HID host |
 |---|---|---|
-| Application `.bin` | 638,928 | 642,192 |
-| Flash code (`.text`) | 398,478 | 417,966 |
-| Flash data (`.rodata`) | 121,512 | 105,720 |
+| Application `.bin` | 639,024 | 642,192 |
+| Flash code (`.text`) | 398,534 | 417,966 |
+| Flash data (`.rodata`) | 121,560 | 105,720 |
 | IRAM | 99,058 (75.6 %) | 98,762 (75.4 %) |
 | DRAM (`.data` + `.bss`) | 61,928 (49.7 %) | 36,748 (29.5 %) |
 
@@ -77,7 +77,7 @@ Reasons, in order:
 Consequences:
 - The firmware (#13) owns pairing: PIN reply with both variants selectable (PRT-14 is `verify`), bond storage in NVS, connectable scan mode for reconnection.
 - The board protocol (extension ID, calibration, reporting mode, LED) stays in TypeScript. The Link does not read calibration or choose the reporting mode.
-- Bluepad32 is **not** a dependency. Its prototype stays in `firmware/spikes/` only as the J+21 fallback (section 6), fetched outside the tree by `tools/firmware/fetch-bluepad32.sh`, so no BTstack code is in this repository. Using it in a release needs a new ADR and the owner's decision (`needs-human`).
+- Bluepad32 is **not** a dependency. Its prototype stays in `firmware/spikes/` only as the J+21 fallback (section 6), fetched outside the tree by `tools/firmware/fetch-bluepad32.sh` and built only with `build.sh --with-bluepad32`, so no BTstack code is in this repository or in the default build. Using it in a release needs a new ADR and the owner's decision (`needs-human`).
 - Espressif supports each minor release for 30 months after its first stable release (`SUPPORT_POLICY.md` in ESP-IDF). The v5.4 tag is dated 2024-12-31, so v5.4 is supported until about mid-2027. Bluepad32 4.2.0 supports v5.3 and v5.4 only, which is why the spike pins v5.4.5. With option B nothing ties us to v5.4: #13 should move to v5.5 or v6.x, a one-line change in the installer plus a rebuild.
 
 ## Risks

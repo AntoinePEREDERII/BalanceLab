@@ -111,14 +111,19 @@ static btstack_context_callback_registration_t s_cb_out;
 static btstack_context_callback_registration_t s_cb_misc;
 static uint8_t s_out[OUT_MAX + 1];
 static uint16_t s_out_len;
+// Set by the console task, cleared on the BTstack thread once the report is
+// sent: one output report in flight at a time, so s_out and s_cb_out are never
+// changed while the run loop still holds them.
+static volatile bool s_out_busy;
 
 static void do_send_output(void *ctx) {
     (void)ctx;
     if (!s_dev) {
         spike_console_error("not connected");
-        return;
+    } else {
+        uni_hid_device_send_intr_report(s_dev, s_out, s_out_len);
     }
-    uni_hid_device_send_intr_report(s_dev, s_out, s_out_len);
+    s_out_busy = false;
 }
 
 static void do_scan(void *ctx) {
@@ -154,6 +159,11 @@ static void op_send_output(const uint8_t *report, size_t len) {
         spike_console_error("report too long");
         return;
     }
+    if (s_out_busy) {
+        spike_console_error("previous output report still pending, try again");
+        return;
+    }
+    s_out_busy = true;
     s_out[0] = 0xA2; // DATA | OUTPUT header expected by Bluepad32's sender
     memcpy(&s_out[1], report, len);
     s_out_len = (uint16_t)(len + 1);

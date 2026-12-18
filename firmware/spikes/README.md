@@ -14,10 +14,11 @@ Two throw-away prototypes that compare Bluetooth stacks for the BalanceLab Link.
 
 ```bash
 tools/firmware/setup-idf.sh          # installs ESP-IDF v5.4.5 for esp32, once
-firmware/spikes/build.sh             # host tests, then both prototypes, with sizes
+firmware/spikes/build.sh             # host tests, then prototype B, with its size
+firmware/spikes/build.sh --with-bluepad32   # also prototype A (pulls BTstack, see below)
 ```
 
-`build.sh` also runs `tools/firmware/fetch-bluepad32.sh`, which clones Bluepad32 4.2.0 into `~/.balancelab/deps/` (nothing lands in the repository).
+By default only MIT and Apache-2.0 code is fetched and built. `--with-bluepad32` runs `tools/firmware/fetch-bluepad32.sh`, which clones Bluepad32 4.2.0 and BTstack into `~/.balancelab/deps/` (nothing lands in the repository). BTstack's license allows only non-commercial use: use this option only to compare the stacks.
 
 ## Flash and try (needs an original ESP32)
 
@@ -34,7 +35,7 @@ Commands, one per line:
 | `s` | Scan for about 10 s. Each device found prints `F <address> <class> <name>`. |
 | `c AA:BB:CC:DD:EE:FF` | Connect (prototype B only; Bluepad32 connects by itself during a scan). |
 | `p host` / `p board` | PIN rule for legacy pairing: host or board address reversed (PRT-14, verify). Prototype B only. |
-| `o 12 04 32` | Send a raw output report, report ID first. This example asks for continuous reporting mode `0x32` (PRT-09, verify). |
+| `o 12 04 34` | Send a raw output report, report ID first. This example asks for continuous reporting mode `0x34` (PRT-09, verify). `o 11 10` / `o 11 00` turn the power LED on and off (PRT-10). |
 | `d` | Disconnect. |
 
 The Link prints `I <microseconds> <bytes…>` for every raw input report (report ID first), `L …` for state changes and `E …` for errors. The checks to run are LNK-S1…LNK-S4 in [`docs/hardware/test-plan-j21.md`](../../docs/hardware/test-plan-j21.md).
