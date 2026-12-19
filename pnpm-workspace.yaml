@@ -1,3 +1,5 @@
 packages:
   - apps/*
   - packages/*
+# Refuse to install with a Node.js older than engines.node (ADR-001: Node.js 26).
+engineStrict: true
