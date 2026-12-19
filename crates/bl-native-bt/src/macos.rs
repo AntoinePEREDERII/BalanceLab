@@ -282,7 +282,7 @@ impl PairDelegate {
 ///
 /// [`BtError::Disabled`], [`BtError::BluetoothOff`], [`BtError::NotFound`],
 /// [`BtError::Pairing`] with the OS status, or [`BtError::PairingTimeout`] when macOS
-/// never finishes (expected on macOS 27, ADR-0003).
+/// never finishes (expected on macOS 27, ADR-0003); it says whether the PIN was asked.
 pub fn pair(settings: &MacosBtSettings, address: BdAddr) -> Result<(), BtError> {
     settings.ensure_enabled()?;
     let device = device_at(address)?;
@@ -311,7 +311,9 @@ pub fn pair(settings: &MacosBtSettings, address: BdAddr) -> Result<(), BtError> 
     unsafe { pairing.stop() };
     match delegate.ivars().done.get() {
         Some(code) => check(code, BtError::Pairing),
-        None => Err(BtError::PairingTimeout),
+        None => Err(BtError::PairingTimeout {
+            pin_requested: delegate.ivars().pin_requested.get(),
+        }),
     }
 }
 

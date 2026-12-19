@@ -264,7 +264,10 @@ pub enum BtError {
     /// Pairing failed (OS status code).
     Pairing(i32),
     /// Pairing did not finish in time; on macOS 27 this is the known PIN breakage (ADR-0003).
-    PairingTimeout,
+    PairingTimeout {
+        /// The OS asked us for the PIN before giving up. `false` on macOS 27 (ADR-0003, E3).
+        pin_requested: bool,
+    },
     /// The baseband connection could not be opened (OS status code).
     Connect(i32),
     /// An L2CAP channel could not be opened.
@@ -296,7 +299,7 @@ impl BtError {
             Self::ConnectionLost | Self::Write(_) => Remedy::Reconnect,
             Self::Unsupported
             | Self::BadAddress(_)
-            | Self::PairingTimeout
+            | Self::PairingTimeout { .. }
             | Self::ChannelOpen { .. }
             | Self::Framing(_) => Remedy::UseLink,
         }
@@ -314,7 +317,10 @@ impl fmt::Display for BtError {
             Self::Inquiry(code) => write!(f, "Bluetooth inquiry failed (status {code:#x})"),
             Self::NotFound(addr) => write!(f, "no board known at {addr}"),
             Self::Pairing(code) => write!(f, "pairing failed (status {code:#x})"),
-            Self::PairingTimeout => write!(f, "pairing timed out"),
+            Self::PairingTimeout { pin_requested } => {
+                let asked = if *pin_requested { "after" } else { "without" };
+                write!(f, "pairing timed out {asked} a PIN request")
+            }
             Self::Connect(code) => write!(f, "connection failed (status {code:#x})"),
             Self::ChannelOpen { psm, code } => {
                 write!(
@@ -468,7 +474,13 @@ mod tests {
         assert_eq!(BtError::BluetoothOff.remedy(), Remedy::TurnBluetoothOn);
         assert_eq!(BtError::Pairing(-1).remedy(), Remedy::RetryWithSync);
         assert_eq!(BtError::ConnectionLost.remedy(), Remedy::Reconnect);
-        assert_eq!(BtError::PairingTimeout.remedy(), Remedy::UseLink);
+        assert_eq!(
+            BtError::PairingTimeout {
+                pin_requested: false
+            }
+            .remedy(),
+            Remedy::UseLink
+        );
         assert_eq!(
             BtError::ChannelOpen {
                 psm: PSM_INTERRUPT,
@@ -490,6 +502,13 @@ mod tests {
         assert_eq!(
             BtError::Disabled.to_string(),
             "experimental Bluetooth direct is turned off"
+        );
+        assert_eq!(
+            BtError::PairingTimeout {
+                pin_requested: false
+            }
+            .to_string(),
+            "pairing timed out without a PIN request"
         );
     }
 }
