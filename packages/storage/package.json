@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/storage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Data model, SQLite and IndexedDB repositories, exports.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

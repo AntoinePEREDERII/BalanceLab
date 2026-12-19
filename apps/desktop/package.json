@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tauri 2 desktop shell embedding the shared UI.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

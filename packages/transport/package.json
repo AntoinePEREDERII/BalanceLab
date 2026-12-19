@@ -1,0 +1,14 @@
+{
+  "name": "@balancelab/transport",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Transport contract and its sim, replay, web-serial, webhid and tauri adapters.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

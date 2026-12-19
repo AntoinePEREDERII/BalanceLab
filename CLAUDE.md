@@ -9,8 +9,7 @@ BalanceLab is an open-source desktop app (Windows, macOS, Linux) and web demo. I
 
 ## State of the repository
 
-- **Bootstrap phase.** The 2025 Java prototype (`pom.xml`, `src/`) is archived on branch `archive/prototype-2025`. Thread T1 deletes it from `dev`.
-- Sections marked **(T1)** are completed by the Foundations thread, once the scaffold exists. Until then, the commands below are the plan, not reality.
+- **Scaffold phase (M0).** The pnpm and Cargo workspaces exist, with stubs for every package of the map below. The 2025 Java prototype is archived on branch `archive/prototype-2025`.
 - No real board is available before the hardware day, **2027-01-06** (J+21). Everything is developed and tested against the simulator.
 
 ## Repository map (spec §6.2)
@@ -35,21 +34,28 @@ tools/                 GitHub setup scripts (tools/github), blrec and trace tool
 docs/                  spec, ADRs, protocol dossier, clinical methods, setup, test plans
 ```
 
-## Commands (T1)
+## Commands
 
-Planned. T1 replaces this list with the real commands and keeps it current:
+Toolchains (ADR-001, `docs/adr/0001-tech-stack.md`): Node.js 26 (Active LTS), pnpm 12 through corepack, Rust stable from `rust-toolchain.toml`. Node.js 26 no longer bundles corepack, so install it once.
 
 ```bash
-corepack enable && pnpm install --frozen-lockfile
-pnpm lint && pnpm typecheck
-pnpm test                 # Vitest, all TypeScript packages
-pnpm test:coverage        # enforces 90 % lines on core packages
-pnpm e2e -- --trace off   # Playwright on apps/web with the simulator
+npm install -g corepack && corepack enable    # once per machine
+pnpm install --frozen-lockfile
+pnpm lint                 # ESLint (type-checked) + Prettier check
+pnpm typecheck            # tsc in every package; also checks the contract type tests
+pnpm test                 # Vitest, every package and app
+pnpm test:coverage        # v8 coverage; fails below 90 % lines on the core packages
+pnpm format               # Prettier, write mode
+pnpm build                # builds the packages and apps that have a build script
+pnpm e2e -- --trace off   # placeholder until the web shell exists (issue #3)
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-pnpm --filter desktop tauri dev
 python3 tools/github/sync.py labels --repo AntoinePEREDERII/BalanceLab --dry-run
 ```
+
+One package only: `pnpm --filter @balancelab/protocol typecheck`, `pnpm vitest run --project @balancelab/protocol`.
+
+CI (`.github/workflows/ci.yml`) runs the same commands. Its check names are listed in `docs/setup/required-checks.md`.
 
 ## Architecture invariants
 
