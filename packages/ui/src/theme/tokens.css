@@ -1,0 +1,50 @@
+/*
+ * BalanceLab design tokens. Every colour is #rrggbb so that
+ * contrast.test.ts can check the WCAG AA pairs in both themes.
+ * Components use them through the Tailwind names of styles.css
+ * (bg-surface, text-fg-muted…), never as raw colours.
+ */
+:root,
+[data-theme='light'] {
+  --bl-bg: #f5f7fa;
+  --bl-surface: #ffffff;
+  --bl-surface-muted: #eaeef3;
+  --bl-fg: #141a22;
+  --bl-fg-muted: #4b5565;
+  --bl-border: #d6dce4;
+  --bl-border-strong: #7a8596;
+  --bl-primary: #1c5bb8;
+  --bl-primary-hover: #174c9a;
+  --bl-primary-fg: #ffffff;
+  --bl-focus: #1c5bb8;
+  --bl-info: #1c5bb8;
+  --bl-info-bg: #e3edfb;
+  --bl-success: #1b6a39;
+  --bl-success-bg: #e1f3e7;
+  --bl-warning: #8a4a00;
+  --bl-warning-bg: #fcefd9;
+  --bl-danger: #a52520;
+  --bl-danger-bg: #fbe4e3;
+}
+
+[data-theme='dark'] {
+  --bl-bg: #0e1217;
+  --bl-surface: #161b22;
+  --bl-surface-muted: #202732;
+  --bl-fg: #e7ebf1;
+  --bl-fg-muted: #a6b0bf;
+  --bl-border: #2b333f;
+  --bl-border-strong: #6e7a8b;
+  --bl-primary: #74a9ff;
+  --bl-primary-hover: #94bcff;
+  --bl-primary-fg: #0b1220;
+  --bl-focus: #8dbaff;
+  --bl-info: #8dbaff;
+  --bl-info-bg: #15233a;
+  --bl-success: #6fd39a;
+  --bl-success-bg: #12291b;
+  --bl-warning: #f2b45c;
+  --bl-warning-bg: #2c2011;
+  --bl-danger: #ff9089;
+  --bl-danger-bg: #2f1514;
+}
