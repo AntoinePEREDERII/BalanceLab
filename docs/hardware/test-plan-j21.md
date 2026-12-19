@@ -135,17 +135,17 @@ Run on the Link path on Windows. Repeat MEA-5 on the Mac (MAC-5). Before each bl
 
 ## 6. Windows Bluetooth direct (WBT) — S2
 
-Spec §7.3. Merged from #18 (section 11). **Unplug the Link first**, so that the board cannot reconnect to it.
+Spec §7.3. Merged from #18 (section 11). **Unplug the Link first**, so that the board cannot reconnect to it. What the assistant does at each step, and its failure ids: [`windows-bluetooth-pairing.md`](windows-bluetooth-pairing.md).
 
 | ID | Do | Expected | Facts | Evidence |
 |---|---|---|---|---|
 | WBT-1 | Open the pairing assistant from the connection screen. Start the scan and press SYNC. | The assistant finds `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot. |
-| WBT-2 | Let the assistant pair. | Authentication with PIN = host adapter address reversed succeeds, the HID service is enabled, and the HID device appears. | PRT-14 | Screenshot; app log. |
+| WBT-2 | Let the assistant pair. | Authentication with PIN = host adapter address reversed succeeds, the HID service is enabled, and the HID device appears. If the host PIN is refused twice, the assistant tries the board-address PIN by itself: note which one worked. | PRT-14 | Screenshot; the assistant's diagnostics (they name the PIN variant and the attempts). |
 | WBT-3 | In Device Manager → Human Interface Devices, open the new device → Details → Hardware Ids. | `VID_057E` and `PID_0306`. | PRT-03 | Screenshot. |
 | WBT-4 🔴 | Connect and let the app initialise. | Calibration reads; live values arrive. The diagnostics show which output-report method works (`WriteFile` or `HidD_SetOutputReport`). | PRT-05, PRT-07 | Recording; method noted. |
 | WBT-5 🔴 | Quiet standing 60 s and one weighing with lock. | As MEA-6 and MEA-5 (b). The difference with MEA-5 is noted. | PRT-15, S1 | Recording. |
 | WBT-6 🔴 | Switch the board off and on, press the front button. | The app reconnects without a new pairing. | BRD-02 | Recording. |
-| WBT-7 | **On any failure:** collect, before retrying, (a) the app's "Copy diagnostics" text, (b) PowerShell `Get-PnpDevice -Class Bluetooth,HIDClass \| Format-Table -AutoSize`, (c) a screenshot of Settings → Bluetooth & devices, (d) the adapter model and driver version. Then try the manual pairing procedure documented with #18, once. | The failure is documented with logs and the step where it stops. The known workaround is the Link (LNK). | S2 | Logs attached to the report. |
+| WBT-7 | **On any failure:** collect, before retrying, (a) the app's "Copy diagnostics" text, (b) the filtered PowerShell `Get-PnpDevice` list (no personal device names), (c) a screenshot of Settings → Bluetooth & devices, (d) the adapter model and driver version. Then try the manual pairing procedure, once. Details of each log and the procedure: [`windows-bluetooth-pairing.md`](windows-bluetooth-pairing.md), sections 4 and 5. | The failure is documented with logs and the step where it stops. The known workaround is the Link (LNK). | S2 | Logs attached to the report. |
 | WBT-8 | Clean-up: remove the board from Settings → Bluetooth & devices. | The board no longer appears there, so it cannot connect to Windows during the Mac tests. | — | Note. |
 
 **S2 passes** if WBT-1 to WBT-6 pass, **or** if WBT-7 documents the failure with logs and the Link workaround works.
