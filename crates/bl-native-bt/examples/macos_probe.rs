@@ -1,4 +1,4 @@
-//! J+21 probe for the experimental macOS Bluetooth path (issue #19, ADR-0003).
+//! J+21 probe for the experimental macOS Bluetooth path (issue #19, ADR-0005).
 //!
 //! Exercises `bl_native_bt::macos` without the app, from Terminal:
 //!
@@ -10,7 +10,7 @@
 //!
 //! `stream` sends a status request (`15 00`, PRT-24), then each extra hex argument as an
 //! output report, and prints every input report as `t_us hex`. A `20 …` line proves
-//! that input reports reach user space (ADR-0003, E5). The probe knows no protocol:
+//! that input reports reach user space (ADR-0005, E5). The probe knows no protocol:
 //! the J+21 plan gives the bytes to send, from the dossier.
 //! macOS asks Terminal, not this binary, for the Bluetooth permission.
 

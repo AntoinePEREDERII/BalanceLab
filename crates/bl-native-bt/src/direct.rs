@@ -185,7 +185,7 @@ impl SessionClock {
     }
 }
 
-/// Settings of the experimental macOS Bluetooth direct path (issue #19, ADR-0003).
+/// Settings of the experimental macOS Bluetooth direct path (issue #19, ADR-0005).
 ///
 /// **Off by default.** Every macOS entry point refuses to touch the Bluetooth stack
 /// until `enabled` is true.
@@ -263,9 +263,9 @@ pub enum BtError {
     NotFound(String),
     /// Pairing failed (OS status code).
     Pairing(i32),
-    /// Pairing did not finish in time; on macOS 27 this is the known PIN breakage (ADR-0003).
+    /// Pairing did not finish in time; on macOS 27 this is the known PIN breakage (ADR-0005).
     PairingTimeout {
-        /// The OS asked us for the PIN before giving up. `false` on macOS 27 (ADR-0003, E3).
+        /// The OS asked us for the PIN before giving up. `false` on macOS 27 (ADR-0005, E3).
         pin_requested: bool,
     },
     /// The baseband connection could not be opened (OS status code).

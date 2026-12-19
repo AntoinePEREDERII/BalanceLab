@@ -6,7 +6,7 @@
 //!
 //! - [`direct`]: platform-neutral constants, framing, pairing PIN, settings and errors.
 //! - `macos` (macOS only): the experimental `IOBluetooth` path of issue #19, off by
-//!   default ([`direct::MacosBtSettings`]); see `docs/adr/0003-macos-bluetooth.md`.
+//!   default ([`direct::MacosBtSettings`]); see `docs/adr/0005-macos-bluetooth.md`.
 
 pub mod direct;
 
@@ -29,7 +29,7 @@ mod tests {
         assert_eq!(CRATE_NAME, "bl-native-bt");
     }
 
-    /// macOS stops an app that touches Bluetooth without this key (ADR-0003).
+    /// macOS stops an app that touches Bluetooth without this key (ADR-0005).
     #[test]
     fn macos_bundle_declares_bluetooth_usage() {
         let plist = include_str!("../../../apps/desktop/src-tauri/Info.plist");

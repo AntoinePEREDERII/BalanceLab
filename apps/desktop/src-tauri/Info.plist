@@ -3,7 +3,7 @@
 <!--
   Merged by the Tauri CLI into the generated macOS Info.plist.
   NSBluetoothAlwaysUsageDescription: required before any IOBluetooth call; without it
-  macOS stops the app (issue #19, docs/adr/0003-macos-bluetooth.md).
+  macOS stops the app (issue #19, docs/adr/0005-macos-bluetooth.md).
 -->
 <plist version="1.0">
 <dict>

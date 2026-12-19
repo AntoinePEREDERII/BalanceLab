@@ -1,4 +1,4 @@
-# ADR-003: macOS Bluetooth direct (spike)
+# ADR-005: macOS Bluetooth direct (spike)
 
 - **Status:** accepted as a spike when merged. **Outcome: to confirm on 2027-01-06** (J+21, steps MBT-1 to MBT-8, `docs/hardware/test-plan-j21.md` §8).
 - **Date:** 2026-12-19

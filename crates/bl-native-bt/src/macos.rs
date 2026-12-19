@@ -1,4 +1,4 @@
-//! Experimental macOS Bluetooth direct path through `IOBluetooth` (issue #19, ADR-0003).
+//! Experimental macOS Bluetooth direct path through `IOBluetooth` (issue #19, ADR-0005).
 //!
 //! **Status: spike, off by default, untested on hardware until 2027-01-06 (J+21, MBT
 //! steps).** Every entry point first checks [`MacosBtSettings::ensure_enabled`], so
@@ -8,7 +8,7 @@
 //! 1. [`scan`]: `IOBluetooth` inquiry plus the already-paired devices, filtered on the
 //!    board name (PRT-02).
 //! 2. [`pair`]: `IOBluetoothDevicePair`, answering the PIN request with the binary PIN
-//!    of PRT-14. ADR-0003 explains why this is expected to time out on macOS 27.
+//!    of PRT-14. ADR-0005 explains why this is expected to time out on macOS 27.
 //! 3. [`open`]: baseband connection, then L2CAP channels on PSM `0x11` and `0x13`
 //!    (PRT-21), on a dedicated thread that runs its own run loop. Input packets are
 //!    stripped of `0xA1` and passed on as [`RawReport`]s.
@@ -225,7 +225,7 @@ pub fn scan(settings: &MacosBtSettings) -> Result<Vec<FoundBoard>, BtError> {
 struct PairState {
     /// The 6-byte PIN of PRT-14.
     pin: [u8; 6],
-    /// macOS asked for the PIN (it does not on macOS 27, see ADR-0003).
+    /// macOS asked for the PIN (it does not on macOS 27, see ADR-0005).
     pin_requested: std::cell::Cell<bool>,
     /// Status passed to `devicePairingFinished:error:`, once called.
     done: std::cell::Cell<Option<i32>>,
@@ -282,7 +282,7 @@ impl PairDelegate {
 ///
 /// [`BtError::Disabled`], [`BtError::BluetoothOff`], [`BtError::NotFound`],
 /// [`BtError::Pairing`] with the OS status, or [`BtError::PairingTimeout`] when macOS
-/// never finishes (expected on macOS 27, ADR-0003); it says whether the PIN was asked.
+/// never finishes (expected on macOS 27, ADR-0005); it says whether the PIN was asked.
 pub fn pair(settings: &MacosBtSettings, address: BdAddr) -> Result<(), BtError> {
     settings.ensure_enabled()?;
     let device = device_at(address)?;
