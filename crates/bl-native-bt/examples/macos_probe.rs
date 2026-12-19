@@ -5,11 +5,13 @@
 //! ```text
 //! cargo run -p bl-native-bt --example macos_probe -- scan
 //! cargo run -p bl-native-bt --example macos_probe -- pair 00:1E:35:AA:BB:CC [--board-pin]
-//! cargo run -p bl-native-bt --example macos_probe -- stream 00:1E:35:AA:BB:CC [seconds]
+//! cargo run -p bl-native-bt --example macos_probe -- stream 00:1E:35:AA:BB:CC [seconds] [hex…]
 //! ```
 //!
-//! `stream` sends a status request (`15 00`, PRT-24) and prints every input report as
-//! `t_us hex`. A `20 …` line proves that input reports reach user space (ADR-0003, E5).
+//! `stream` sends a status request (`15 00`, PRT-24), then each extra hex argument as an
+//! output report, and prints every input report as `t_us hex`. A `20 …` line proves
+//! that input reports reach user space (ADR-0003, E5). The probe knows no protocol:
+//! the J+21 plan gives the bytes to send, from the dossier.
 //! macOS asks Terminal, not this binary, for the Bluetooth permission.
 
 #[cfg(target_os = "macos")]
@@ -50,6 +52,9 @@ fn main() -> std::process::ExitCode {
                 let session = macos::open(&settings, address()?, events)?;
                 println!("Channels 0x11 and 0x13 open.");
                 session.send(&[0x15, 0x00])?;
+                for text in args.iter().skip(3).filter(|arg| !arg.starts_with("--")) {
+                    session.send(&parse_hex(text)?)?;
+                }
                 let deadline = Instant::now() + Duration::from_secs(seconds);
                 let mut count = 0u32;
                 while let Some(left) = deadline.checked_duration_since(Instant::now()) {
@@ -72,10 +77,27 @@ fn main() -> std::process::ExitCode {
                 Ok(())
             }
             _ => {
-                eprintln!("usage: macos_probe scan | pair ADDR [--board-pin] | stream ADDR [s]");
+                eprintln!(
+                    "usage: macos_probe scan | pair ADDR [--board-pin] | stream ADDR [s] [hex…]"
+                );
                 Ok(())
             }
         }
+    }
+
+    fn parse_hex(text: &str) -> Result<Vec<u8>, BtError> {
+        let bad = || BtError::Framing(format!("not a hex report: {text:?}"));
+        let digits: Vec<char> = text.chars().filter(|c| !c.is_whitespace()).collect();
+        if digits.is_empty() || !digits.len().is_multiple_of(2) {
+            return Err(bad());
+        }
+        digits
+            .chunks(2)
+            .map(|pair| {
+                let byte: String = pair.iter().collect();
+                u8::from_str_radix(&byte, 16).map_err(|_| bad())
+            })
+            .collect()
     }
 
     let args: Vec<String> = std::env::args().skip(1).collect();
