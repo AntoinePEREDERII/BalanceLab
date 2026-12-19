@@ -5,10 +5,23 @@
   "description": "Tauri 2 desktop shell embedding the shared UI.",
   "license": "MIT",
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@balancelab/ui": "workspace:*",
+    "@tauri-apps/api": "2.13.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
   }
 }

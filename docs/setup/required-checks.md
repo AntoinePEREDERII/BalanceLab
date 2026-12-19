@@ -4,8 +4,9 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 
 | Check name | Workflow | What it runs | `protect-main` | `protect-dev` |
 |---|---|---|---|---|
-| `typescript` | `.github/workflows/ci.yml` | ESLint + Prettier, `tsc` in every package, Vitest with the 90 % coverage threshold on the core packages | required | required |
-| `rust (ubuntu-latest)` | `.github/workflows/ci.yml` | `cargo fmt --check`, `clippy -D warnings`, `cargo test` on Linux | required | required |
+| `typescript` | `.github/workflows/ci.yml` | ESLint + Prettier, `tsc` in every package, Vitest with the 90 % coverage threshold on the core packages, `pnpm build` | required | required |
+| `e2e` | `.github/workflows/ci.yml` | Playwright smoke test on the web build (Chromium, Linux) | required | required |
+| `rust (ubuntu-latest)` | `.github/workflows/ci.yml` | builds the desktop frontend, then `cargo fmt --check`, `clippy -D warnings`, `cargo test` on the whole workspace, the Tauri app included, on Linux | required | required |
 | `rust (windows-latest)` | `.github/workflows/ci.yml` | the same on Windows | required | required |
 | `rust (macos-latest)` | `.github/workflows/ci.yml` | the same on macOS (Apple Silicon) | required | required |
 | `review-gate` | `.github/workflows/review-gate.yml` | the `review:approved` label (spec §16.5) | — | required |
@@ -13,5 +14,5 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 ## Rules for these names
 
 - A job is renamed only together with this file, and the owner updates the rulesets in the same change. Otherwise a ruleset waits forever for a check that no longer runs.
-- New required checks (the Tauri build and the end-to-end test of issue #3, later the release build) are added here by the PR that introduces them, with a note to the owner in the PR description.
+- New required checks (later the release build) are added here by the PR that introduces them, with a note to the owner in the PR description. Issue #3 added `e2e`.
 - When the `GitHub Actions` integration is offered as the source of a check, choose it, so that no other app can satisfy the check.

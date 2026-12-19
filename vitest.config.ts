@@ -9,8 +9,8 @@ export default defineConfig({
     projects: ['packages/*', 'apps/*'],
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**/*.ts', 'apps/*/src/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/*.test-d.ts', '**/*.d.ts'],
+      include: ['packages/*/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
+      exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts', 'apps/*/src/main.tsx'],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: Object.fromEntries(
         CORE_PACKAGES.map((name) => [`packages/${name}/src/**`, { lines: CORE_LINE_THRESHOLD }]),
