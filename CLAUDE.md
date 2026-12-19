@@ -58,6 +58,10 @@ python3 tools/github/sync.py labels --repo AntoinePEREDERII/BalanceLab --dry-run
 
 One package only: `pnpm --filter @balancelab/protocol typecheck`, `pnpm vitest run --project @balancelab/protocol`.
 
+Outside CI, Playwright reuses a server already listening on port 4173: stop any old `pnpm preview` first, or the tests run against a stale build.
+
+pnpm enforces a minimum release age on new package versions. When an install adds `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml`, do not commit them: pin an older version, or wait until the release is old enough. An exclusion needs a recorded decision (ADR or PR text).
+
 In a cloud session, Playwright cannot download its browser: point it at the preinstalled Chromium with `BL_CHROMIUM_PATH=/opt/pw-browsers/chromium-<n>/chrome-linux64/chrome pnpm e2e -- --trace off`.
 
 CI (`.github/workflows/ci.yml`) runs the same commands. Its check names are listed in `docs/setup/required-checks.md`.

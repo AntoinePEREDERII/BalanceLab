@@ -1,11 +1,5 @@
 packages:
   - apps/*
   - packages/*
-minimumReleaseAgeExclude:
-  - '@playwright/test@1.66.1'
-  - i18next@27.2.15
-  - playwright-core@1.66.1
-  - playwright@1.66.1
-
 # Refuse to install with a Node.js older than engines.node (ADR-001: Node.js 26).
 engineStrict: true
