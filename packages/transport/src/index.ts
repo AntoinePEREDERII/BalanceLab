@@ -6,24 +6,32 @@ export type {
   TransportState,
 } from './contract.ts';
 
-import type { TransportKind, TransportState } from './contract.ts';
+export { TRANSPORT_KINDS, TRANSPORT_STATES } from './kinds.ts';
 
-/** Every transport kind of spec §6.3, in the spec's order. */
-export const TRANSPORT_KINDS = [
-  'sim',
-  'replay',
-  'link-serial',
-  'link-webserial',
-  'bt-hid',
-  'webhid',
-] as const satisfies readonly TransportKind[];
-
-/** Every transport state of spec §6.3, in the spec's order. */
-export const TRANSPORT_STATES = [
-  'idle',
-  'connecting',
-  'connected',
-  'reconnecting',
-  'disconnected',
-  'error',
-] as const satisfies readonly TransportState[];
+export {
+  BLREC_CALIBRATION_BYTES,
+  BLREC_FORMAT,
+  BLREC_VERSION,
+  BlrecError,
+  bytesToHex,
+  decodeBlrec,
+  encodeBlrec,
+  parseBlrec,
+  serializeBlrec,
+  type Blrec,
+  type BlrecDirection,
+  type BlrecErrorCode,
+  type BlrecHeader,
+  type BlrecRecord,
+  type BlrecResult,
+} from './blrec/blrec.ts';
+export { recordTransport, type RecordOptions, type Recording } from './replay/recorder.ts';
+export {
+  clockOfTransport,
+  ReplayError,
+  ReplayTransport,
+  type ReplayErrorCode,
+  type ReplayOptions,
+  type SentReport,
+} from './replay/replay.ts';
+export { realScheduler, type Scheduler } from './scheduler.ts';

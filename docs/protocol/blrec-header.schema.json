@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AntoinePEREDERII/BalanceLab/docs/protocol/blrec-header.schema.json",
+  "title": ".blrec v1 header",
+  "description": "First line of a .blrec v1 recording (spec §6.8, docs/protocol/blrec.md, ADR-003). Unknown properties are allowed and ignored by readers.",
+  "type": "object",
+  "required": ["format", "version", "app", "transport", "device", "calibration", "startedAt"],
+  "properties": {
+    "format": { "const": "blrec" },
+    "version": { "const": 1 },
+    "app": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "transport": {
+      "enum": ["sim", "replay", "link-serial", "link-webserial", "bt-hid", "webhid"]
+    },
+    "device": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "linkFirmware": { "type": "string" }
+      }
+    },
+    "calibration": {
+      "description": "Hex of the 24-byte calibration block at 0xA40024 (PRT-05), as read from the board; null when not read.",
+      "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[0-9a-fA-F]{48}$" }]
+    },
+    "startedAt": { "type": "string", "format": "date-time" }
+  }
+}

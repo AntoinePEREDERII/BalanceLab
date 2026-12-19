@@ -10,7 +10,7 @@ Every thread of the BalanceLab Project runs in this environment (spec §16.3). I
 | Scope | Personal (the owner's) |
 | Network access | **Limited**, with **Allow package managers** ticked, plus the 20 hosts below |
 | Environment variables | none (never put secrets in variables) |
-| Setup script | empty at creation; T1 proposes one after testing it (draft below) |
+| Setup script | the script below, approved on 2026-12-18 |
 
 *Allow package managers* covers:
 - GitHub (`github.com`, `api.github.com`, `raw.githubusercontent.com`, `objects.githubusercontent.com`);
@@ -71,25 +71,59 @@ The list is full. When a thread needs a new host, it proposes a swap with the en
 
 ## Setup script
 
-**At creation:** empty.
+**Status:** proposed by thread T1 and approved by the owner on 2026-12-18 (issue #4). It runs as root when a thread's container is built fresh, from the folder that holds the repository checkouts. A resumed container does not run it again.
 
-**Later:** after the scaffold exists, thread T1 runs the script in a fresh session. When every step works, T1 proposes it with the environment tools; the owner approves the card. The script runs as root when a thread's container is built. It starts in the folder that holds the repository checkouts.
-
-Draft (spec §16.3):
+What it does:
+1. installs the Tauri 2 system libraries for Linux, plus Xvfb to start the desktop app without a screen;
+2. installs the latest Node.js 26 from nodejs.org into `/opt` and links `node`, `npm` and `npx` into `~/.local/bin`, which comes before the image's older Node.js on `PATH` (ADR-001);
+3. installs corepack (Node.js 26 no longer bundles it) and enables pnpm in `~/.local/bin`;
+4. runs `pnpm install --frozen-lockfile` in `BalanceLab/`, when the checkout has the scaffold.
 
 ```bash
 #!/usr/bin/env bash
+# BalanceLab cloud environment setup script (issue #4, spec §16.3).
+# Runs as root, from the folder that holds the repository checkouts.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+
+# 1. Tauri 2 system libraries for Linux, plus Xvfb to start the desktop app headless.
 apt-get update -y
 apt-get install -y --no-install-recommends \
   libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
-  libssl-dev patchelf libudev-dev libusb-1.0-0-dev pkg-config
-corepack enable
-if [ -d BalanceLab ]; then (cd BalanceLab && pnpm install --frozen-lockfile); fi
+  libssl-dev patchelf libudev-dev libusb-1.0-0-dev pkg-config xvfb
+
+# 2. Node.js 26 (ADR-001). The image ships an older Node.js, so install the
+#    latest 26.x from nodejs.org and put it first on PATH (~/.local/bin comes
+#    before the image's Node.js).
+NODE_MAJOR=26
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+if ! "$BIN/node" --version 2>/dev/null | grep -q "^v${NODE_MAJOR}\."; then
+  version=$(curl -fsSL https://nodejs.org/dist/index.json \
+    | python3 -c "import json,sys; print(next(r['version'] for r in json.load(sys.stdin) if r['version'].startswith('v${NODE_MAJOR}.')))")
+  curl -fsSL "https://nodejs.org/dist/${version}/node-${version}-linux-x64.tar.xz" | tar -xJ -C /opt
+  ln -sfn "/opt/node-${version}-linux-x64" /opt/node${NODE_MAJOR}
+fi
+for tool in node npm npx; do ln -sf "/opt/node${NODE_MAJOR}/bin/${tool}" "$BIN/${tool}"; done
+export PATH="$BIN:$PATH"
+
+# 3. pnpm through corepack. Node.js 26 no longer bundles corepack.
+npm install -g corepack@latest
+ln -sf "/opt/node${NODE_MAJOR}/bin/corepack" "$BIN/corepack"
+corepack enable --install-directory "$BIN"
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+# 4. Dependencies of the checkout, when it has the scaffold.
+if [ -f BalanceLab/package.json ]; then
+  (cd BalanceLab && pnpm install --frozen-lockfile)
+fi
 ```
 
+**How it was tested:** on 2026-12-18 the whole script ran on a fresh clone of the scaffold branch, from its parent folder, and exited 0 in about 10 s (the apt packages were already present in that container). Afterwards, a shell with the default `PATH` found Node.js 26.15.1 and pnpm 12.30.1 in `~/.local/bin`, and `pnpm test` passed (30 tests) with no manual install. The first thread started after the approval confirms it in a really fresh container; issue #4 records the result.
+
 The ESP-IDF toolchain is large, and only firmware threads need it. So it is **not** in the setup script: firmware threads install it on demand with `tools/firmware/setup-idf.sh` (created by T3).
+
+**Playwright in cloud sessions:** the script does not download Playwright's browser. Use the image's Chromium: `BL_CHROMIUM_PATH=/opt/pw-browsers/chromium-<n>/chrome-linux64/chrome pnpm e2e -- --trace off`.
 
 ## How it was created
 

@@ -1,0 +1,31 @@
+[package]
+name = "balancelab-desktop"
+description = "BalanceLab desktop app: Tauri 2 shell around the shared UI (spec §6.5)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+default-run = "balancelab"
+
+[lib]
+name = "balancelab_desktop"
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[[bin]]
+name = "balancelab"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = [] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

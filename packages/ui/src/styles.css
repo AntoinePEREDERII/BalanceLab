@@ -1,0 +1,51 @@
+/* Minimal shell styles. The design system arrives with thread T6. */
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+}
+.bl-first-run {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+.bl-shell {
+  display: flex;
+  min-height: 100vh;
+}
+.bl-shell nav {
+  min-width: 12rem;
+  padding: 1rem;
+  border-right: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.bl-shell nav ul {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+.bl-shell nav button {
+  width: 100%;
+  padding: 0.5rem;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bl-shell nav button[aria-current='page'] {
+  font-weight: bold;
+}
+.bl-shell main {
+  flex: 1;
+  padding: 1rem 2rem;
+}
+.bl-shell form label {
+  display: block;
+  margin-bottom: 1rem;
+}
+.bl-disclaimer {
+  font-weight: bold;
+}
