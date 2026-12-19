@@ -112,6 +112,17 @@ Spec §7.2. Merged from #11, #13 and #15 (section 11).
 | LNK-9 🔴 | Reconnection 2: unplug the Link USB for 10 s, plug it back. | Clear "Link unplugged" message. The app finds the Link again and reconnects the board. | spec §11 | Recording; screenshot. |
 | LNK-10 | Reconnection 3: close and reopen the app. | The app reconnects through the Link. The bond lives on the Link, so no SYNC press is needed. | PRT-14 | Note. |
 
+**Link stack checks (#11).** They confirm the firmware stack chosen in ADR-002 (ESP-IDF Bluedroid HID host). They need only an original ESP32 flashed with the spike firmware `firmware/spikes/bluedroid-hidh` and a serial monitor at 921600 baud, so they can run before the full firmware (#13) exists, and earlier than J+21 if the owner has a board-compatible ESP32 and a Wii Remote (#31). Commands and output lines are in `firmware/spikes/README.md`.
+
+| ID | Do | Expected | Facts | Evidence |
+|---|---|---|---|---|
+| LNK-S1 🔴 | Type `s`, press the board's SYNC button, then `c <board address>`. Repeat after `p board` if the first try fails. | `L pin reply (host address reversed)` then `L auth ok`. Note which PIN rule works. | PRT-14 | Serial log. |
+| LNK-S2 🔴 | After LNK-S1, watch the lines up to `L connected`. Type `o 11 10`, then `o 11 00` (power LED on, then off: PRT-10). Then type `o 12 04 34` (continuous mode `0x34`, the driver's default, PRT-09) and stand on the board. Repeat with `o 12 04 32` and note any difference. | `L descriptor vid 057e pid 0306` then `L connected … outgoing`, no `E open failed`. The power LED follows the two `o 11` commands, which shows that output reports reach the board. After `o 12 04 34`, `I` lines start with report ID `34` and change with the load; after `o 12 04 32`, with `32`. If the connection drops right after the link comes up, note the last lines: it may be the role-switch problem of ADR-002. | PRT-03, PRT-09, PRT-10, PRT-21 | Serial log; note or photo of the LED. |
+| LNK-S3 🔴 | Let `I` lines run for 60 s with someone standing still. Save the log. | Afterwards, the intervals between `I` timestamps are computed: rate and interval clusters are compared with PRT-15 (1–5, 18, 28 ms) and with WBT-5. | PRT-15 | Serial log file. |
+| LNK-S4 🔴 | Switch the board off with its power button, wait 10 s, switch it on and press the power button again. Do not press SYNC. | `L connected … incoming`: the board reconnects to the Link by itself. | PRT-14 | Serial log. |
+
+If LNK-S1 or LNK-S2 fails, flash `firmware/spikes/bluepad32-raw` and repeat them (connection is automatic during `s`). Write both results in the #11 follow-up; a change of stack needs a new ADR.
+
 ---
 
 ## 5. Measurements (MEA) — S1 and the `verify` facts
@@ -270,7 +281,7 @@ The Link, Windows and macOS issues each ask for J+21 steps. They live in this pl
 
 | Issue | Asks for | Steps here | Owner |
 |---|---|---|---|
-| #11 Link stack spike | pairing, report rate | LNK-3, MEA-6 | T3 Link |
+| #11 Link stack spike | pairing, report rate, reconnection (ADR-002) | LNK-S1…LNK-S4, LNK-3, MEA-6 | T3 Link |
 | #13 Link firmware | flashing, handshake, pairing, live reports, reconnection | SET-1, LNK-1…LNK-10, MAC-3 | T3 Link |
 | #15 Link transports | manual steps, CP210x and CH340 drivers on Windows and macOS | SET-2, LNK-9, MAC-1, MAC-7 | T3 Link |
 | #17 Web flasher | flashing from Chrome/Edge | SET-1 | T3 Link |
