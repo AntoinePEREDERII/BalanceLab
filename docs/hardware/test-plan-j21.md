@@ -172,17 +172,37 @@ Merged from #13 and #15 (section 11). Plug the same Link into the Mac.
 
 ## 8. macOS Bluetooth direct spike (MBT) — S3
 
-Spec §7.3, ADR `docs/adr/0003-macos-bluetooth.md` (#19). **Unplug the Link first.** The outcome is one of: **works**, **partial** (say up to which step) or **not feasible** (say where it stops).
+Spec §7.3, ADR `docs/adr/0003-macos-bluetooth.md` (#19). **Unplug the Link first.** The outcome is one of: **works**, **partial** (say up to which step) or **not feasible** (say where it stops). The ADR's "Outcome" table says which result gives which outcome.
+
+**What to expect.** Public reports say Wii Remote pairing through the public macOS API times out on macOS 27, and that some remotes open their channels but send no input reports (ADR-0003, E3 to E5). A failure at MBT-4 or MBT-5b is therefore a valid, useful result. Note the macOS version (SET-4) next to every result.
+
+**Two ways to run it.** Use the bundled app when the experimental option is wired into it (follow-up issue of #19). Otherwise, or if the app fails, use the probe from Terminal: it calls the same Rust code. It needs Rust (`rustup`) and a clone of the repository; macOS then asks **Terminal** for the Bluetooth permission. Commands below are run from the repository root.
+
+```bash
+cargo run -p bl-native-bt --example macos_probe -- scan
+cargo run -p bl-native-bt --example macos_probe -- pair <address>            # SYNC PIN (PRT-14)
+cargo run -p bl-native-bt --example macos_probe -- pair <address> --board-pin
+cargo run -p bl-native-bt --example macos_probe -- stream <address> 10
+# MBT-6: initialise the extension (PRT-32, writes of PRT-25), then continuous mode 0x32 (PRT-23)
+cargo run -p bl-native-bt --example macos_probe -- stream <address> 60 \
+  1604a400f00155000000000000000000000000000000 \
+  1604a400fb0100000000000000000000000000000000 \
+  120432 > mbt6.txt
+```
+
+The probe always sends a status request (`15 00`, PRT-24) first, then the hex reports given after the duration, in order. It knows no protocol itself.
 
 | ID | Do | Expected | Facts | Evidence |
 |---|---|---|---|---|
-| MBT-1 | In the app settings, turn on the experimental macOS Bluetooth option (off by default). | The option exists and is off before you touch it. | #19 | Screenshot. |
-| MBT-2 | Start a scan. | macOS asks for Bluetooth permission once; grant it. | `NSBluetoothAlwaysUsageDescription` | Screenshot of the prompt. |
-| MBT-3 | Press SYNC. | The inquiry finds `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot. |
-| MBT-4 | Pair. | Pairing completes with the PIN rule of PRT-14. | PRT-14 | App log. |
-| MBT-5 🔴 | Connect. | L2CAP channels open on PSM `0x11` (control) and `0x13` (interrupt). | spec §7.3 | Recording; app log. |
-| MBT-6 🔴 | Let the app initialise, then 60 s quiet standing. | Calibration reads and live reports arrive, as LNK-4 and MEA-6. | PRT-05, PRT-15 | Recording. |
-| MBT-7 | **On any failure:** the app's "Copy diagnostics" text, `log show --last 10m --predicate 'subsystem == "com.apple.bluetooth"' > mbt.log`, and the step where it stops. | The outcome and its evidence are documented. | S3 | Logs. |
+| MBT-1 | App: in the settings, turn on the experimental macOS Bluetooth option. Probe: skip. | The option exists and is off before you touch it. | #19 | Screenshot. |
+| MBT-2 | Start the **bundled** app (not `pnpm tauri dev`), or the probe in Terminal. Start a scan. | macOS asks once for Bluetooth access, naming BalanceLab (or Terminal for the probe); grant it. If there is no prompt and the scan fails with "Bluetooth access was denied", open System Settings → Privacy & Security → Bluetooth and allow it. | `NSBluetoothAlwaysUsageDescription` | Screenshot of the prompt. |
+| MBT-3 | Press SYNC during the scan (probe: `scan`). | The board is listed as `Nintendo RVL-WBC-01`, with its address. Note whether it shows `paired=true` already. | PRT-02 | Screenshot or output. |
+| MBT-4 | Pair; press SYNC first (probe: `pair <address>`). If it fails, try once more with `--board-pin`. | "Paired" within 30 s. On failure, copy the error: "pairing timed out **without** a PIN request" is the known macOS 27 breakage (E3, E4); "**after** a PIN request" means macOS asked and the board refused the PIN. | PRT-14 | Output or app log. |
+| MBT-4b | Optional, only if MBT-4 failed and you choose to: pair the board with another tool of your choice, then check that a new `scan` shows `paired=true`. BalanceLab does not ship or recommend such a tool. | The board is paired outside BalanceLab, so MBT-5 tests streaming alone. If you skip this, the outcome is "not feasible at pairing"; go to MBT-7. | ADR-0003 §6 | Note of the tool and version. |
+| MBT-5 🔴 | Connect (probe: `stream <address> 10`). | "Channels 0x11 and 0x13 open." | PRT-21 | Output or app log. |
+| MBT-5b 🔴 | Right after MBT-5, without touching the board. | At least one input report arrives: the probe sends `15 00` and should print a line starting with `20` (status report). If no report arrives within 5 s, the channels are open but macOS delivers no input (E5): "not feasible", go to MBT-7. | PRT-24, PRT-26 | Output. |
+| MBT-6 🔴 | App: let it initialise, then 60 s quiet standing. Probe: run the 60 s `stream` with the three reports above and stand on the board. | App: calibration reads and live reports arrive, as LNK-4 and MEA-6. Probe: two `22 … 16 00` acknowledgements (PRT-29), then `32 …` lines whose bytes change when you shift your weight; the count at the end is in the thousands. | PRT-05, PRT-15 | Recording (app) or output saved to a file (probe). |
+| MBT-7 | **On any failure:** the app's "Copy diagnostics" text or the probe's output, `log show --last 10m --predicate 'subsystem == "com.apple.bluetooth"' > mbt.log`, the macOS version, and the step where it stops. | The outcome and its evidence are documented. | S3 | Logs. |
 | MBT-8 | Clean-up: remove the board from System Settings → Bluetooth, and turn the experimental option off. | — | — | Note. |
 
 **S3 passes** when the outcome is documented with evidence, whatever it is.
