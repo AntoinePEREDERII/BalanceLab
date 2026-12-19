@@ -12,6 +12,11 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: process.env['CI'] !== undefined,
   retries: 0,
+  // Baselines are updated on purpose only: `pnpm e2e -- --trace off --update-snapshots`.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
+  expect: {
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },
+  },
   reporter: process.env['CI'] === undefined ? 'list' : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://localhost:4173',

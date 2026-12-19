@@ -16,10 +16,10 @@ test('first run shows the disclaimer, then the menu works', async ({ page }) => 
   await expect(menu).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
 
-  await menu.getByRole('button', { name: 'Measure' }).click();
+  await menu.getByRole('link', { name: 'Measure' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Measure');
 
-  await menu.getByRole('button', { name: 'About' }).click();
+  await menu.getByRole('link', { name: 'About' }).click();
   await expect(page.getByTestId('trademark-notice')).toHaveText(TRADEMARK_EN);
 
   // The choice persists: a reload goes straight to the menu.
