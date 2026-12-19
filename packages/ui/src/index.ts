@@ -1,3 +1,10 @@
 export { App, type AppProps } from './App.tsx';
+export { Badge, type BadgeProps } from './components/Badge.tsx';
+export { Button, buttonVariants, type ButtonProps } from './components/Button.tsx';
+export { Card, CardTitle } from './components/Card.tsx';
+export { QUALITY_FLAGS, QualityBadge, type QualityFlag } from './components/QualityBadge.tsx';
+export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl.tsx';
+export { Switch, type SwitchProps } from './components/Switch.tsx';
 export { MEDICAL_DISCLAIMER, TRADEMARK_NOTICE } from './i18n/texts.ts';
+export { cn } from './lib/cn.ts';
 export { SCREENS, visibleScreens, type Screen } from './screens.ts';
