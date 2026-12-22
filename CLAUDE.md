@@ -46,14 +46,23 @@ pnpm typecheck            # tsc in every package; also checks the contract type 
 pnpm test                 # Vitest, every package and app
 pnpm test:coverage        # v8 coverage; fails below 90 % lines on the core packages
 pnpm format               # Prettier, write mode
-pnpm build                # builds the packages and apps that have a build script
-pnpm e2e -- --trace off   # placeholder until the web shell exists (issue #3)
+pnpm build                # builds apps/web and apps/desktop (Vite)
+pnpm e2e -- --trace off   # Playwright smoke test on the web build (builds and serves it)
+pnpm --filter @balancelab/web dev        # web shell on http://localhost:5173
+pnpm --filter @balancelab/desktop tauri dev   # desktop app (Linux needs the Tauri system libraries)
+# The Tauri crate embeds apps/desktop/dist: run `pnpm build` once before the cargo commands.
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python3 tools/github/sync.py labels --repo AntoinePEREDERII/BalanceLab --dry-run
 ```
 
 One package only: `pnpm --filter @balancelab/protocol typecheck`, `pnpm vitest run --project @balancelab/protocol`.
+
+Outside CI, Playwright reuses a server already listening on port 4173: stop any old `pnpm preview` first, or the tests run against a stale build.
+
+pnpm enforces a minimum release age on new package versions. When an install adds `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml`, do not commit them: pin an older version, or wait until the release is old enough. An exclusion needs a recorded decision (ADR or PR text).
+
+In a cloud session, Playwright cannot download its browser: point it at the preinstalled Chromium with `BL_CHROMIUM_PATH=/opt/pw-browsers/chromium-<n>/chrome-linux64/chrome pnpm e2e -- --trace off`.
 
 CI (`.github/workflows/ci.yml`) runs the same commands. Its check names are listed in `docs/setup/required-checks.md`.
 

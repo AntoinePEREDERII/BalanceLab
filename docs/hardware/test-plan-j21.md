@@ -24,7 +24,7 @@ The owner runs the plan on **Windows 11** and on an **Apple Silicon Mac (M2 Pro)
 
   with `<os>` = `win` or `mac` and `<path>` = `link` or `bt`. Keep every recording, including failed ones: a failed recording is evidence.
 - **People.** The subject is the owner, pseudonym `owner`. A volunteer takes part only with consent and is named `volunteer-1`, `volunteer-2`… Never write a real name in a file name, a note or a report.
-- **Body weight is personal data.** Write absolute weights only in the private results sheet. Public reports (issues, PRs) give the **difference** board − reference, unless the owner decides otherwise for his own values.
+- **Body weight is personal data.** Write absolute weights only in the private results sheet. Public reports (issues, PRs) give the **difference** board − reference, unless the owner decides otherwise for their own values.
 - **Expected results** come from the dossier and the spec. When reality differs, that is a finding, not a failure of the day: write what you saw.
 - **Never** edit a recording, drop samples, or mark a step passed from memory.
 
@@ -91,7 +91,7 @@ Order anything missing **before 2026-12-26** so it arrives in time. Issue #31 tr
 | SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI). If it does not, install the vendor driver from the install guide (#27) and note it. | Screenshot; chip and driver noted. |
 | SET-3 | Install BalanceLab on **Windows** and on the **Mac** from the installers. Follow the first-launch steps for unsigned builds (`docs/install.md`). | The app opens on both. The About screen shows the version and both notices. | Screenshots; version and commit. |
 | SET-4 | Note the environment on both computers: OS version and build, Bluetooth adapter, app version, firmware version, board serial number (under the board). On the Mac: `sw_vers` and `system_profiler SPBluetoothDataType`. On Windows: `winver` and Device Manager → Bluetooth. | All noted in the results sheet. | Text. |
-| SET-5 | Board preparation: fresh batteries in, board on the hard floor, power-button side facing the subject. Mark the board centre and the four corners with tape (section 5, MEA-2 and MEA-3). | The power LED lights when the power button is pressed. | Photo of the set-up. |
+| SET-5 | Board preparation: fresh batteries in, board on the hard floor. The subject stands on the board facing its power-button edge, so that front = +y (MEA-2, MEA-7). Mark the board centre and the four corners with tape (section 5, MEA-2 and MEA-3). | The power LED lights when the power button is pressed. | Photo of the set-up. |
 
 ---
 
@@ -102,7 +102,7 @@ Spec §7.2. Merged from #11, #13 and #15 (section 11).
 | ID | Do | Expected | Facts | Evidence |
 |---|---|---|---|---|
 | LNK-1 | Plug the Link. Open the connection screen and choose the Link. | The app finds the Link, completes HELLO / HELLO_ACK and shows the Link protocol version, firmware version and Link Bluetooth address. | Link protocol §7.2 | Screenshot. |
-| LNK-2 | Start a scan from the app. Press the **SYNC** button (under the battery cover). | The board is found, with the Bluetooth name `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot; name. |
+| LNK-2 | Start a scan from the app. Press the **SYNC** button. Its location (expected near the batteries) is not in the dossier yet: note where it is, with a photo. | The board is found, with the Bluetooth name `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot; name; photo of the SYNC button. |
 | LNK-3 🔴 | Pair through the Link with the SYNC button (permanent pairing). | Pairing succeeds with PIN = host (Link) address reversed. The app shows "connected". If the firmware offers the temporary variant (PIN = board address reversed), try it as LNK-3b and note which works. | PRT-14 | Recording; Link LOG lines; which PIN rule worked. |
 | LNK-4 🔴 | Let the app initialise the board. | The extension identifier reads `00 00 A4 20 04 02`. The 24-byte calibration block at `0xA40024` reads without error, and each sensor's points are increasing (0 < 17 < 34 kg). | PRT-01, PRT-04, PRT-05 | Recording (the reads are in it); calibration shown in the app or extracted afterwards. |
 | LNK-5 | Watch the power LED during connection. | The LED follows the app's LED feedback (on when connected). | PRT-10 | Note or photo. |
@@ -111,6 +111,17 @@ Spec §7.2. Merged from #11, #13 and #15 (section 11).
 | LNK-8 🔴 | Reconnection 1: switch the board off with its power button, wait 10 s, switch it on and press the front button. | The app goes to `reconnecting` within about 0.5 s, retries with backoff (0.5 s → 5 s) and reconnects without SYNC. The recording is marked `interrupted`. | BRD-02, spec §11 | Recording; screenshot of the state. |
 | LNK-9 🔴 | Reconnection 2: unplug the Link USB for 10 s, plug it back. | Clear "Link unplugged" message. The app finds the Link again and reconnects the board. | spec §11 | Recording; screenshot. |
 | LNK-10 | Reconnection 3: close and reopen the app. | The app reconnects through the Link. The bond lives on the Link, so no SYNC press is needed. | PRT-14 | Note. |
+
+**Link stack checks (#11).** They confirm the firmware stack chosen in ADR-002 (ESP-IDF Bluedroid HID host). They need only an original ESP32 flashed with the spike firmware `firmware/spikes/bluedroid-hidh` and a serial monitor at 921600 baud, so they can run before the full firmware (#13) exists, and earlier than J+21 if the owner has a board-compatible ESP32 and a Wii Remote (#31). Commands and output lines are in `firmware/spikes/README.md`.
+
+| ID | Do | Expected | Facts | Evidence |
+|---|---|---|---|---|
+| LNK-S1 🔴 | Type `s`, press the board's SYNC button, then `c <board address>`. Repeat after `p board` if the first try fails. | `L pin reply (host address reversed)` then `L auth ok`. Note which PIN rule works. | PRT-14 | Serial log. |
+| LNK-S2 🔴 | After LNK-S1, watch the lines up to `L connected`. Type `o 11 10`, then `o 11 00` (power LED on, then off: PRT-10). Then type `o 12 04 34` (continuous mode `0x34`, the driver's default, PRT-09) and stand on the board. Repeat with `o 12 04 32` and note any difference. | `L descriptor vid 057e pid 0306` then `L connected … outgoing`, no `E open failed`. The power LED follows the two `o 11` commands, which shows that output reports reach the board. After `o 12 04 34`, `I` lines start with report ID `34` and change with the load; after `o 12 04 32`, with `32`. If the connection drops right after the link comes up, note the last lines: it may be the role-switch problem of ADR-002. | PRT-03, PRT-09, PRT-10, PRT-21 | Serial log; note or photo of the LED. |
+| LNK-S3 🔴 | Let `I` lines run for 60 s with someone standing still. Save the log. | Afterwards, the intervals between `I` timestamps are computed: rate and interval clusters are compared with PRT-15 (1–5, 18, 28 ms) and with WBT-5. | PRT-15 | Serial log file. |
+| LNK-S4 🔴 | Switch the board off with its power button, wait 10 s, switch it on and press the power button again. Do not press SYNC. | `L connected … incoming`: the board reconnects to the Link by itself. | PRT-14 | Serial log. |
+
+If LNK-S1 or LNK-S2 fails, flash `firmware/spikes/bluepad32-raw` and repeat them (connection is automatic during `s`). Write both results in the #11 follow-up; a change of stack needs a new ADR.
 
 ---
 
@@ -230,7 +241,7 @@ Results sheet template:
 
 | Criterion | Steps |
 |---|---|
-| S1 Link on Windows and macOS, weight within ±1.0 kg | LNK-1…LNK-7, MEA-4, MEA-5, MAC-1…MAC-5 |
+| S1 Link on Windows and macOS, weight within ±1.0 kg | LNK-1…LNK-7, MEA-5, MAC-1…MAC-5 (MEA-4 is supporting evidence) |
 | S2 Windows Bluetooth direct works or failure documented | WBT-1…WBT-8 |
 | S3 macOS spike outcome documented | MBT-1…MBT-8 |
 | S4 Recordings, replay, golden traces | every 🔴 step, REC-1…REC-3 |
@@ -270,7 +281,7 @@ The Link, Windows and macOS issues each ask for J+21 steps. They live in this pl
 
 | Issue | Asks for | Steps here | Owner |
 |---|---|---|---|
-| #11 Link stack spike | pairing, report rate | LNK-3, MEA-6 | T3 Link |
+| #11 Link stack spike | pairing, report rate, reconnection (ADR-002) | LNK-S1…LNK-S4, LNK-3, MEA-6 | T3 Link |
 | #13 Link firmware | flashing, handshake, pairing, live reports, reconnection | SET-1, LNK-1…LNK-10, MAC-3 | T3 Link |
 | #15 Link transports | manual steps, CP210x and CH340 drivers on Windows and macOS | SET-2, LNK-9, MAC-1, MAC-7 | T3 Link |
 | #17 Web flasher | flashing from Chrome/Edge | SET-1 | T3 Link |
