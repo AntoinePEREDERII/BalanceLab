@@ -88,6 +88,7 @@ fn check(code: i32, make: impl FnOnce(i32) -> BtError) -> Result<(), BtError> {
 fn host_address() -> Result<BdAddr, BtError> {
     // SAFETY: class methods without arguments; a nil result is handled.
     let text = unsafe { IOBluetoothHostController::defaultController() }
+        // SAFETY: getter on the live controller returned above; nil is handled.
         .and_then(|controller| unsafe { controller.addressAsString() })
         .ok_or(BtError::BluetoothOff)?;
     BdAddr::parse(&text.to_string())
@@ -100,10 +101,12 @@ fn as_board(device: &IOBluetoothDevice) -> Option<FoundBoard> {
     if !is_board_name(&name) {
         return None;
     }
+    // SAFETY: getter on the same live device object; nil is handled by `?`.
     let address = unsafe { device.addressString() }?;
     Some(FoundBoard {
         address: BdAddr::parse(&address.to_string()).ok()?,
         name,
+        // SAFETY: getter on the same live device object, returning a plain BOOL.
         paired: unsafe { device.isPaired() },
     })
 }
@@ -297,6 +300,8 @@ pub fn pair(settings: &MacosBtSettings, address: BdAddr) -> Result<(), BtError> 
     // function, and the pairing is stopped before returning.
     let pairing = unsafe { IOBluetoothDevicePair::pairWithDevice(Some(&device)) }
         .ok_or_else(|| BtError::NotFound(address.to_string()))?;
+    // SAFETY: setter and start on the live pairing object; the delegate lives until the
+    // end of this function, after `stop`.
     unsafe {
         pairing.setDelegate(Some(delegate_object));
         check(pairing.start(), BtError::Pairing)?;
