@@ -759,7 +759,7 @@ mod tests {
             result.err().map(|e| e.failure),
             Some(PairingFailure::NoAdapter)
         );
-        assert!(steps.is_empty());
+        assert_eq!(steps, Vec::<PairingStep>::new());
     }
 
     #[test]

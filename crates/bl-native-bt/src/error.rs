@@ -193,7 +193,7 @@ mod tests {
                 "{failure:?}"
             );
         }
-        assert!(PairingFailure::Cancelled.advice().is_empty());
+        assert_eq!(PairingFailure::Cancelled.advice(), Vec::<FailureAdvice>::new());
     }
 
     #[test]
