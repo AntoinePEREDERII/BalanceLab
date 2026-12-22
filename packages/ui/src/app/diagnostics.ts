@@ -3,6 +3,10 @@
  * (.claude/rules/medical-and-trademark.md): no pseudonym, no measurement,
  * no file content. Home-directory names in stack paths are redacted, and
  * the UI shows the whole text before anything is copied.
+ *
+ * The error message is copied as it is, so error messages anywhere in
+ * BalanceLab must never include patient data (pseudonym, birth year,
+ * measurements, file names chosen by the user).
  */
 export interface DiagnosticsInput {
   error: unknown;
