@@ -82,7 +82,7 @@ A rejected frame is dropped; the receiver goes on with the next one. The Link an
 - `state`: `0` idle, `1` scanning, `2` found (one per device found; `name` holds its Bluetooth name when known), `3` connecting, `4` pairing, `5` connected, `6` disconnected. `status` is the Bluetooth status or HCI reason code, `0` for success.
 - `level`: `0` error, `1` warn, `2` info, `3` debug.
 - `code`: `1` bad-frame, `2` unknown-type, `3` unsupported-version, `4` not-connected, `5` bluetooth, `6` busy, `7` bad-request. `0` is not used.
-- `tUs`: microseconds on the ESP32's monotonic clock (`esp_timer_get_time`), taken when the Bluetooth stack hands over the report. It starts at Link boot and only increases. The app uses it for the board's irregular sample timing (PRT-15) and must not assume any rate.
+- `tUs`: microseconds on the ESP32's monotonic clock (`esp_timer_get_time`), taken when the Bluetooth stack hands over the report. It starts at Link boot and only increases. The app uses it for the board's irregular sample timing (PRT-15) and must not assume any rate. The codec decodes it as a `bigint` because the field is 64 bits wide. Since it counts from Link boot, it stays below 2^53 µs (about 285 years) in practice, so the Link transport (#15) converts it to the `number` of `RawReport.tUs` (spec §6.3) with `Number()`, after checking that it is at most `Number.MAX_SAFE_INTEGER`; a larger value is a Link fault, reported as an error and not rounded.
 
 **Transparent bridge.** `REPORT_IN` and `REPORT_OUT` carry the board's reports unchanged. The Link does not read the calibration block, choose the reporting mode or set the LED: the app's driver does, as on every other connection path (architecture invariant 1).
 
