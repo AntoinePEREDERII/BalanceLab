@@ -32,23 +32,38 @@ export interface Cop {
   yMm: number;
 }
 
+export interface CopResult {
+  /** `null` when the total is below `copMinKg`. */
+  cop: Cop | null;
+  /**
+   * The formula fell outside the sensors (a sensor below its 0 kg point,
+   * spec §11) and `cop` was held on the board's edge. The frame must carry
+   * `flags.clamped` (invariant 5): a held COP is not a measurement.
+   */
+  clamped: boolean;
+}
+
+/** Overshoot below this is floating-point rounding, not a clamp. */
+const EDGE_TOLERANCE_MM = 1e-6;
+
 const clamp = (v: number, half: number) => Math.min(half, Math.max(-half, v));
 
 /**
  * Spec §6.4: x = (L/2)·((TR+BR)−(TL+BL))/total, y = (W/2)·((TR+TL)−(BR+BL))/total.
- * Returns `null` when the total is below `copMinKg`. A sensor below its 0 kg
- * point (negative, spec §11) can push the formula past the sensors; the
- * result is then held on the board's edge, since a COP cannot lie outside the
- * supports.
+ * `cop` is `null` when the total is below `copMinKg`. A COP past the sensors
+ * is held on the board's edge and reported with `clamped: true`.
  */
-export function computeCop(kg: Quad<number>, options: CopOptions = {}): Cop | null {
+export function computeCop(kg: Quad<number>, options: CopOptions = {}): CopResult {
   const { lengthMm, widthMm } = options.geometry ?? DEFAULT_GEOMETRY;
   const min = options.copMinKg ?? DEFAULT_COP_MIN_KG;
   const [tr, br, tl, bl] = kg;
   const total = tr + br + tl + bl;
-  if (!(total >= min) || total <= 0) return null;
-  return {
-    xMm: clamp(((lengthMm / 2) * (tr + br - (tl + bl))) / total, lengthMm / 2),
-    yMm: clamp(((widthMm / 2) * (tr + tl - (br + bl))) / total, widthMm / 2),
-  };
+  if (!(total >= min) || total <= 0) return { cop: null, clamped: false };
+  const x = ((lengthMm / 2) * (tr + br - (tl + bl))) / total;
+  const y = ((widthMm / 2) * (tr + tl - (br + bl))) / total;
+  const xMm = clamp(x, lengthMm / 2);
+  const yMm = clamp(y, widthMm / 2);
+  // Rounding can put a load on one sensor a few ulps past the edge: not a clamp.
+  const past = Math.max(Math.abs(x - xMm), Math.abs(y - yMm));
+  return { cop: { xMm, yMm }, clamped: past > EDGE_TOLERANCE_MM };
 }

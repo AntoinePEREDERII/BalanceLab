@@ -1,6 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { computeCop, DEFAULT_COP_MIN_KG, DEFAULT_GEOMETRY } from './cop.ts';
+import { computeCop as computeCopResult, DEFAULT_COP_MIN_KG, DEFAULT_GEOMETRY } from './cop.ts';
+
+const computeCop = (...a: Parameters<typeof computeCopResult>) => computeCopResult(...a).cop;
 
 describe('COP (spec §6.4, hand-computed)', () => {
   it('centred load gives the origin', () => {
@@ -35,9 +37,15 @@ describe('COP (spec §6.4, hand-computed)', () => {
     expect(computeCop([Number.NaN, 0, 0, 0])).toBeNull();
   });
 
-  it('a negative sensor is held on the board edge', () => {
+  it('a negative sensor is held on the board edge and flagged clamped', () => {
     // raw formula: x = 216.5 · (10 − (−5)) / 5 = 649.5 → held at 216.5
-    expect(computeCop([10, 0, -5, 0])?.xMm).toBe(216.5);
+    const r = computeCopResult([10, 0, -5, 0]);
+    expect(r.cop?.xMm).toBe(216.5);
+    expect(r.clamped).toBe(true);
+    expect(computeCopResult([20, 0, 0, 0]).clamped).toBe(false);
+    // fast-check counterexample: rounding lands a few ulps past the edge, not a clamp
+    expect(computeCopResult([0, 0, 0, 199.99999999583326]).clamped).toBe(false);
+    expect(computeCopResult([0.1, 0, 0, 0])).toEqual({ cop: null, clamped: false });
   });
 });
 
@@ -48,8 +56,9 @@ describe('COP properties', () => {
     await fc.assert(
       fc.property(fc.tuple(kg, kg, kg, kg), fc.integer({ min: 200, max: 300 }), (q, w) => {
         const geometry = { lengthMm: 433, widthMm: w };
-        const cop = computeCop(q, { geometry });
+        const { cop, clamped } = computeCopResult(q, { geometry });
         if (cop === null) return;
+        if (q.every((v) => v >= 0)) expect(clamped).toBe(false);
         expect(Math.abs(cop.xMm)).toBeLessThanOrEqual(433 / 2);
         expect(Math.abs(cop.yMm)).toBeLessThanOrEqual(w / 2);
       }),
