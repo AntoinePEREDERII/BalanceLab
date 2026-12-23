@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # Pinned version. Changing it is a deliberate commit: see docs/adr/0002-link-firmware-stack.md.
-PINNED_IDF_VERSION="v5.4.5"
+PINNED_IDF_VERSION="v5.5.7"
 IDF_VERSION="${BL_IDF_VERSION:-$PINNED_IDF_VERSION}"
 IDF_ROOT="${BL_IDF_ROOT:-$HOME/.balancelab/esp-idf}"
 IDF_TARGETS="esp32"

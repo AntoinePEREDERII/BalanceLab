@@ -78,7 +78,7 @@ Consequences:
 - The firmware (#13) owns pairing: PIN reply with both variants selectable (PRT-14 is `verify`), bond storage in NVS, connectable scan mode for reconnection.
 - The board protocol (extension ID, calibration, reporting mode, LED) stays in TypeScript. The Link does not read calibration or choose the reporting mode.
 - Bluepad32 is **not** a dependency. Its prototype stays in `firmware/spikes/` only as the J+21 fallback (section 6), fetched outside the tree by `tools/firmware/fetch-bluepad32.sh` and built only with `build.sh --with-bluepad32`, so no BTstack code is in this repository or in the default build. Using it in a release needs a new ADR and the owner's decision (`needs-human`).
-- Espressif supports each minor release for 30 months after its first stable release (`SUPPORT_POLICY.md` in ESP-IDF). The v5.4 tag is dated 2024-12-31, so v5.4 is supported until about mid-2027. Bluepad32 4.2.0 supports v5.3 and v5.4 only, which is why the spike pins v5.4.5. With option B nothing ties us to v5.4: #13 should move to v5.5 or v6.x, a one-line change in the installer plus a rebuild.
+- Espressif supports each minor release for 30 months after its first stable release (`SUPPORT_POLICY.md` in ESP-IDF). The v5.4 tag is dated 2024-12-31, so v5.4 is supported until about mid-2027. Bluepad32 4.2.0 supports v5.3 and v5.4 only, which is why the spike pins v5.4.5. With option B nothing ties us to v5.4: #13 should move to v5.5 or v6.x, a one-line change in the installer plus a rebuild. **Update 2026-12-23 (#13):** the pin moved to v5.5.7, the latest v5.5 patch release; `firmware/spikes/build.sh --with-bluepad32` still uses v5.4.5.
 
 ## Risks
 
