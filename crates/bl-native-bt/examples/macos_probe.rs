@@ -20,18 +20,24 @@ fn main() -> std::process::ExitCode {
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
-    use bl_native_bt::direct::{BdAddr, BtError, MacosBtSettings, PinMode};
+    use bl_native_bt::direct::{DirectError, MacosBtSettings};
     use bl_native_bt::macos::{self, SessionEvent};
+    use bl_native_bt::{BtAddress, PinSource};
 
-    fn run(args: &[String]) -> Result<(), BtError> {
+    fn run(args: &[String]) -> Result<(), DirectError> {
         let mut settings = MacosBtSettings {
             enabled: true,
             ..MacosBtSettings::default()
         };
         if args.iter().any(|arg| arg == "--board-pin") {
-            settings.pin_mode = PinMode::BoardAddress;
+            settings.pin_source = PinSource::BoardAddressReversed;
         }
-        let address = || BdAddr::parse(args.get(1).map_or("", String::as_str));
+        let address = || -> Result<BtAddress, DirectError> {
+            Ok(args
+                .get(1)
+                .map_or("", String::as_str)
+                .parse::<BtAddress>()?)
+        };
         match args.first().map(String::as_str) {
             Some("scan") => {
                 println!("Scanning; press SYNC on the board now.");
@@ -85,8 +91,8 @@ fn main() -> std::process::ExitCode {
         }
     }
 
-    fn parse_hex(text: &str) -> Result<Vec<u8>, BtError> {
-        let bad = || BtError::Framing(format!("not a hex report: {text:?}"));
+    fn parse_hex(text: &str) -> Result<Vec<u8>, DirectError> {
+        let bad = || DirectError::Framing(format!("not a hex report: {text:?}"));
         let digits: Vec<char> = text.chars().filter(|c| !c.is_whitespace()).collect();
         if digits.is_empty() || !digits.len().is_multiple_of(2) {
             return Err(bad());

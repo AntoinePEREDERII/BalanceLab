@@ -4,8 +4,8 @@
 //! Logic stays in TypeScript; this crate only gives the TypeScript stack access
 //! to the operating system: it finds and pairs the board, then moves raw reports.
 //!
-//! - [`direct`]: platform-neutral constants, framing, pairing PIN, settings and errors
-//!   of the macOS path.
+//! - [`direct`]: platform-neutral constants, framing, settings and errors of the
+//!   macOS path.
 //! - `macos` (macOS only): the experimental `IOBluetooth` path of issue #19, off by
 //!   default ([`direct::MacosBtSettings`]); see `docs/adr/0005-macos-bluetooth.md`.
 //! - [`pairing`]: the OS-independent Windows pairing sequence (issue #18), written
@@ -14,8 +14,10 @@
 //! - [`win32_data`] holds the Win32 error mapping and conversions; it is plain
 //!   data, tested on every OS.
 //!
-//! The two paths still have their own address, error and PIN types; unifying them
-//! is tracked in a separate issue.
+//! Both paths share [`BtAddress`], [`PinSource`] with [`pairing_pin`] (PRT-14) and
+//! the UI remedies of [`Remedy`] (spec §11). Their errors stay separate on purpose:
+//! [`BtError`] is one failed OS call of the pairing sequence, [`direct::DirectError`]
+//! is the outcome of a macOS session step; both map to a [`Remedy`].
 
 mod address;
 mod api;
@@ -36,7 +38,7 @@ pub mod macos;
 
 pub use address::{AddressError, BtAddress};
 pub use api::{BluetoothApi, FoundDevice, HidProbe, PairingClock, SystemClock};
-pub use error::{BtError, BtErrorKind, FailureAdvice, PairingError, PairingFailure};
+pub use error::{BtError, BtErrorKind, FailureAdvice, PairingError, PairingFailure, Remedy};
 pub use pairing::{
     DeviceKind, DiagnosticEntry, Pairer, PairingConfig, PairingOutcome, PairingStep, classify_name,
 };
