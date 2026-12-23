@@ -122,3 +122,43 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
+
+  # BalanceLab Link firmware (issue #13): host tests of the protocol codec and session
+  # against the shared vectors, then the ESP-IDF build. The pinned ESP-IDF version lives in
+  # tools/firmware/setup-idf.sh only; the cache key follows that file.
+  firmware:
+    name: firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Host tests (codec and session, with sanitizers)
+        run: firmware/esp32-link/test/host/run.sh "$RUNNER_TEMP/link-host-tests"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.balancelab/esp-idf
+          key: esp-idf-${{ runner.os }}-${{ hashFiles('tools/firmware/setup-idf.sh') }}
+      - name: Install ESP-IDF
+        run: tools/firmware/setup-idf.sh
+      - name: Build the firmware
+        run: |
+          eval "$(tools/firmware/setup-idf.sh --print-env)"
+          idf.py -C firmware/esp32-link -B "$RUNNER_TEMP/link-build" build
+          idf.py -C firmware/esp32-link -B "$RUNNER_TEMP/link-build" size
+          out="$RUNNER_TEMP/balancelab-link"
+          mkdir -p "$out"
+          cp "$RUNNER_TEMP/link-build/balancelab_link.bin" \
+            "$RUNNER_TEMP/link-build/bootloader/bootloader.bin" \
+            "$RUNNER_TEMP/link-build/partition_table/partition-table.bin" \
+            "$RUNNER_TEMP/link-build/flash_args" \
+            "$RUNNER_TEMP/link-build/flasher_args.json" "$out/"
+          echo "LINK_FIRMWARE_DIR=$out" >> "$GITHUB_ENV"
+      - name: Upload the firmware
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: balancelab-link-firmware
+          path: ${{ env.LINK_FIRMWARE_DIR }}
+          retention-days: 30
+          if-no-files-found: error
