@@ -10,3 +10,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+# MIT. The Linux backend is the pure-Rust hidraw one, so no system libudev is needed.
+# Windows and macOS use the bundled C hidapi (BSD-style licence option).
+hidapi = { version = "2.6.7", default-features = false, features = ["linux-native-basic-udev"] }
