@@ -1,156 +1,96 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { createI18n, detectLanguage, LANGUAGES, type Language } from './i18n/index.ts';
-import { visibleScreens, type Screen } from './screens.ts';
-import { loadSettings, saveSettings, type UiSettings } from './settings.ts';
+import { BrandMark } from './app/BrandMark.tsx';
+import { ErrorBoundary } from './app/ErrorBoundary.tsx';
+import { SettingsContext, useSettings } from './app/settingsContext.ts';
+import { Shell } from './app/Shell.tsx';
+import { Button } from './components/Button.tsx';
+import { createI18n, detectLanguage } from './i18n/index.ts';
+import { createSettingsStore } from './settings.ts';
+import { applyTheme, resolveTheme } from './theme/theme.ts';
 
 export interface AppProps {
   /** Where UI preferences persist. Defaults to `window.localStorage`. */
   storage?: Storage;
-  /** Shown in About, for example "0.0.0 (web)". */
+  /** Shown in About and in diagnostics, for example "0.0.0 (web)". */
   versionLabel?: string;
 }
 
 export function App({ storage = window.localStorage, versionLabel = '' }: AppProps) {
-  const [settings, setSettings] = useState<UiSettings>(() =>
-    loadSettings(storage, detectLanguage(navigator.language)),
+  const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
+  return (
+    <SettingsContext value={store}>
+      <Root versionLabel={versionLabel} />
+    </SettingsContext>
   );
-  const i18n = useMemo(() => createI18n(settings.language), [settings.language]);
+}
 
-  const update = (patch: Partial<UiSettings>) => {
-    setSettings((previous) => {
-      const next = { ...previous, ...patch };
-      saveSettings(storage, next);
-      return next;
-    });
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+function subscribeToSystemTheme(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => undefined;
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener('change', onChange);
+  return () => {
+    query.removeEventListener('change', onChange);
   };
+}
+
+function systemPrefersDark(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
+}
+
+function Root({ versionLabel }: { versionLabel: string }) {
+  const language = useSettings((s) => s.language);
+  const theme = useSettings((s) => s.theme);
+  const firstRunAccepted = useSettings((s) => s.firstRunAccepted);
+  const prefersDark = useSyncExternalStore(subscribeToSystemTheme, systemPrefersDark);
+  const i18n = useMemo(() => createI18n(language), [language]);
+
+  // Layout effects run before the first paint: no light flash, and no
+  // colour transition from the light tokens to the dark ones.
+  useLayoutEffect(() => {
+    applyTheme(document.documentElement, resolveTheme(theme, prefersDark));
+  }, [theme, prefersDark]);
+  useLayoutEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   return (
     <I18nextProvider i18n={i18n}>
-      {settings.firstRunAccepted ? (
-        <Shell settings={settings} update={update} versionLabel={versionLabel} />
-      ) : (
-        <FirstRun
-          onAccept={() => {
-            update({ firstRunAccepted: true });
-          }}
-        />
-      )}
+      <ErrorBoundary context={{ versionLabel, language, theme, screen: 'app' }}>
+        {firstRunAccepted ? <Shell versionLabel={versionLabel} /> : <FirstRun />}
+      </ErrorBoundary>
     </I18nextProvider>
   );
 }
 
-function FirstRun({ onAccept }: { onAccept: () => void }) {
+function FirstRun() {
   const { t } = useTranslation();
+  const update = useSettings((s) => s.update);
   return (
-    <main className="bl-first-run" aria-labelledby="first-run-title">
-      <h1 id="first-run-title">{t('firstRun.title')}</h1>
-      <p className="bl-disclaimer" data-testid="medical-disclaimer">
+    <main
+      className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-12"
+      aria-labelledby="first-run-title"
+    >
+      <BrandMark className="size-14 text-primary" />
+      <h1 id="first-run-title" className="text-3xl font-bold text-fg">
+        {t('firstRun.title')}
+      </h1>
+      <p
+        className="rounded-lg border border-border bg-surface p-5 text-lg font-semibold text-fg"
+        data-testid="medical-disclaimer"
+      >
         {t('firstRun.disclaimer')}
       </p>
-      <button type="button" onClick={onAccept}>
+      <Button
+        className="self-start"
+        onClick={() => {
+          update({ firstRunAccepted: true });
+        }}
+      >
         {t('firstRun.accept')}
-      </button>
+      </Button>
     </main>
   );
-}
-
-interface ShellProps {
-  settings: UiSettings;
-  update: (patch: Partial<UiSettings>) => void;
-  versionLabel: string;
-}
-
-function Shell({ settings, update, versionLabel }: ShellProps) {
-  const { t } = useTranslation();
-  const [screen, setScreen] = useState<Screen>('home');
-  const screens = visibleScreens(settings.showLab);
-  const current = screens.includes(screen) ? screen : 'home';
-
-  return (
-    <div className="bl-shell">
-      <nav aria-label={t('nav.label')}>
-        <strong className="bl-brand">{t('appName')}</strong>
-        <ul>
-          {screens.map((entry) => (
-            <li key={entry}>
-              <button
-                type="button"
-                aria-current={entry === current ? 'page' : undefined}
-                onClick={() => {
-                  setScreen(entry);
-                }}
-              >
-                {t(`nav.${entry}`)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main aria-labelledby="screen-title">
-        <h1 id="screen-title">{t(`nav.${current}`)}</h1>
-        <ScreenBody
-          screen={current}
-          settings={settings}
-          update={update}
-          versionLabel={versionLabel}
-        />
-      </main>
-    </div>
-  );
-}
-
-function ScreenBody({ screen, settings, update, versionLabel }: ShellProps & { screen: Screen }) {
-  const { t } = useTranslation();
-  switch (screen) {
-    case 'home':
-      return <p>{t('home.intro')}</p>;
-    case 'about':
-      return (
-        <>
-          <p className="bl-disclaimer" data-testid="medical-disclaimer">
-            {t('about.disclaimer')}
-          </p>
-          <p data-testid="trademark-notice">{t('about.trademark')}</p>
-          <p>{t('about.license')}</p>
-          {versionLabel === '' ? null : <p>{versionLabel}</p>}
-        </>
-      );
-    case 'settings':
-      return (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-        >
-          <label>
-            {t('settings.language')}{' '}
-            <select
-              value={settings.language}
-              onChange={(event) => {
-                update({ language: event.target.value as Language });
-              }}
-            >
-              {LANGUAGES.map((language) => (
-                <option key={language} value={language}>
-                  {language === 'fr' ? 'Français' : 'English'}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={settings.showLab}
-              onChange={(event) => {
-                update({ showLab: event.target.checked });
-              }}
-            />{' '}
-            {t('settings.showLab')}
-          </label>
-        </form>
-      );
-    default:
-      return <p>{t('placeholder')}</p>;
-  }
 }

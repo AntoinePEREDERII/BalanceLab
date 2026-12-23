@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectLanguage } from './i18n/index.ts';
-import { loadSettings, saveSettings } from './settings.ts';
+import { createSettingsStore, loadSettings, saveSettings } from './settings.ts';
 
 function memoryStorage(initial?: string): Storage {
   const map = new Map<string, string>();
@@ -28,16 +28,18 @@ describe('settings', () => {
     expect(loadSettings(memoryStorage(), 'fr')).toEqual({
       firstRunAccepted: false,
       language: 'fr',
+      theme: 'system',
       showLab: false,
     });
   });
 
   it('round-trips through storage', () => {
     const storage = memoryStorage();
-    saveSettings(storage, { firstRunAccepted: true, language: 'fr', showLab: true });
+    saveSettings(storage, { firstRunAccepted: true, language: 'fr', theme: 'dark', showLab: true });
     expect(loadSettings(storage, 'en')).toEqual({
       firstRunAccepted: true,
       language: 'fr',
+      theme: 'dark',
       showLab: true,
     });
   });
@@ -45,6 +47,28 @@ describe('settings', () => {
   it('ignores corrupt or unknown values', () => {
     expect(loadSettings(memoryStorage('{not json'), 'en').firstRunAccepted).toBe(false);
     expect(loadSettings(memoryStorage('{"language":"de"}'), 'en').language).toBe('en');
+    expect(loadSettings(memoryStorage('{"theme":"neon"}'), 'en').theme).toBe('system');
+  });
+
+  it('keeps settings saved before the theme existed', () => {
+    const settings = loadSettings(
+      memoryStorage('{"firstRunAccepted":true,"language":"fr","showLab":true}'),
+      'en',
+    );
+    expect(settings).toEqual({
+      firstRunAccepted: true,
+      language: 'fr',
+      theme: 'system',
+      showLab: true,
+    });
+  });
+
+  it('writes every store update through to storage', () => {
+    const storage = memoryStorage();
+    const store = createSettingsStore(storage, 'en');
+    store.getState().update({ theme: 'dark', showLab: true });
+    expect(store.getState().theme).toBe('dark');
+    expect(loadSettings(storage, 'en')).toMatchObject({ theme: 'dark', showLab: true });
   });
 
   it('detects French browsers', () => {

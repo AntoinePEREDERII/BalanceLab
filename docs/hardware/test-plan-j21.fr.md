@@ -32,6 +32,7 @@ Résumé du plan [`test-plan-j21.md`](test-plan-j21.md) (en anglais, il fait foi
 - **Station debout immobile** : 60 s, pour le rythme des mesures.
 - **Piles et température** : valeurs brutes, piles neuves puis usagées.
 - **Étiquette sous la planche** : charge maximale. On ne la dépasse jamais.
+- **Bluetooth direct sur Mac (S3)** : un échec est un résultat valable. Sur macOS 27, l'appairage par l'API publique est réputé échouer ; on note à quelle étape ça s'arrête. Un petit outil en ligne de commande (`macos_probe`) permet l'essai même si l'app n'a pas encore l'option.
 
 ## Les règles du jour
 

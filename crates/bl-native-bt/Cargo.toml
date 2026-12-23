@@ -14,3 +14,10 @@ workspace = true
 [target.'cfg(windows)'.dependencies]
 # MIT OR Apache-2.0. Raw Win32 bindings from the windows-rs project.
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Devices_Bluetooth"] }
+
+# Experimental macOS path (issue #19, ADR-0005). The objc2 crates are MIT, or
+# MIT / Apache-2.0 / Zlib, all permissive.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDate", "NSEnumerator", "NSRunLoop", "NSString", "NSObject"] }
+objc2-io-bluetooth = { version = "0.3", default-features = false, features = ["std", "objc2", "objc2-foundation", "Bluetooth", "IOBluetoothDevice", "IOBluetoothDeviceInquiry", "IOBluetoothDevicePair", "IOBluetoothHostController", "IOBluetoothL2CAPChannel", "IOBluetoothObject", "IOBluetoothUserLib"] }

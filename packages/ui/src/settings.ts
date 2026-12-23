@@ -1,10 +1,17 @@
+import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Language } from './i18n/index.ts';
+import { THEME_PREFERENCES, type ThemePreference } from './theme/theme.ts';
 
 /** UI preferences kept on this device. No personal or health data goes here. */
 export interface UiSettings {
   firstRunAccepted: boolean;
   language: Language;
+  theme: ThemePreference;
   showLab: boolean;
+}
+
+export interface SettingsState extends UiSettings {
+  update: (patch: Partial<UiSettings>) => void;
 }
 
 const KEY = 'balancelab.ui.settings.v1';
@@ -13,6 +20,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
   const defaults: UiSettings = {
     firstRunAccepted: false,
     language: fallbackLanguage,
+    theme: 'system',
     showLab: false,
   };
   const raw = storage.getItem(KEY);
@@ -20,11 +28,12 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
     return defaults;
   }
   try {
-    const parsed = JSON.parse(raw) as Partial<UiSettings>;
+    const parsed = JSON.parse(raw) as Partial<Record<keyof UiSettings, unknown>>;
     return {
       firstRunAccepted: parsed.firstRunAccepted === true,
       language:
         parsed.language === 'fr' || parsed.language === 'en' ? parsed.language : fallbackLanguage,
+      theme: THEME_PREFERENCES.find((theme) => theme === parsed.theme) ?? 'system',
       showLab: parsed.showLab === true,
     };
   } catch {
@@ -33,5 +42,20 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
 }
 
 export function saveSettings(storage: Storage, settings: UiSettings): void {
-  storage.setItem(KEY, JSON.stringify(settings));
+  const { firstRunAccepted, language, theme, showLab } = settings;
+  storage.setItem(KEY, JSON.stringify({ firstRunAccepted, language, theme, showLab }));
+}
+
+/** One store per app instance; every change is written through to storage. */
+export function createSettingsStore(
+  storage: Storage,
+  fallbackLanguage: Language,
+): StoreApi<SettingsState> {
+  return createStore<SettingsState>()((set, get) => ({
+    ...loadSettings(storage, fallbackLanguage),
+    update: (patch) => {
+      set(patch);
+      saveSettings(storage, get());
+    },
+  }));
 }
