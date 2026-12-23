@@ -31,3 +31,12 @@ The hardware day is **2027-01-06** (J+21): Windows 11 and an Apple Silicon Mac, 
 Board profile (simulator and driver): `L`, `W` (PRT-17), rated load (PRT-18), reporting mode and continuous flag (PRT-09, PRT-23), temperature compensation on/off (PRT-19), battery thresholds (PRT-20), command timeout and retries (PRT-36), idle power-off (PRT-37), extra init writes (PRT-38), CRC check strict/warn (PRT-34).
 
 Codec thresholds (`packages/protocol`, T2 choices from the ±9.1 N accuracy of PRT-16): `extremeNegativeKg` = 1 kg, below which a sensor's negative load flags the frame `clamped` (spec §11, PRT-06); `copMinKg` = 2 kg, below which the COP is `null` (spec §6.4). J+21 settles both from the empty-board noise and the reference-weight steps.
+
+## Simulator assumptions to compare with the real board
+
+The virtual board (`packages/simulator`, level 1) fills gaps the sources leave open. Each is a simulator choice, not a fact; the J+21 "Init transcript" step compares them with the real board:
+
+- Before the PRT-32 init writes, extension register reads answer error 7, and data reports carry zero extension bytes (the encrypted stream of an uninitialised extension is not modelled).
+- A write to an absent space (IR, speaker, unknown) is acknowledged with result `0x00`; an EEPROM write past `0x16FF` with result `0x08` (PRT-29 non-zero codes are research).
+- Answers come one per `responseDelayMs` (default 2 ms, PRT-36 research), data reports every `sampleIntervalMs` (default 10 ms) with optional seeded jitter; level 2 (#8) replaces this with the PRT-15 distribution.
+- Data reports pause while a read is answered (`suspendDataDuringRead`, PRT-33 verify).

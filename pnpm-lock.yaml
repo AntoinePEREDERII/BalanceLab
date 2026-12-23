@@ -303,7 +303,14 @@ importers:
 
   packages/signal: {}
 
-  packages/simulator: {}
+  packages/simulator:
+    dependencies:
+      '@balancelab/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/storage: {}
 
