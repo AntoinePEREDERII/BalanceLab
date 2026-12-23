@@ -47,6 +47,38 @@ const en = {
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
     experimental: 'Experimental',
     showLab: 'Show the experimental Lab',
+    macosBluetoothDirect: 'Experimental: Bluetooth direct on macOS',
+    macosBluetoothDirectHint: 'The BalanceLab Link is the recommended way to connect on macOS.',
+  },
+  bluetoothError: {
+    link: 'BalanceLab Link',
+    useLinkHint:
+      'The BalanceLab Link works on every computer and is the recommended way to connect.',
+    openSettings: 'Open Settings',
+    enableSetting: {
+      title: 'Bluetooth direct is turned off',
+      body: 'Turn on "Experimental: Bluetooth direct on macOS" in Settings, then try again.',
+    },
+    grantPermission: {
+      title: 'BalanceLab may not use Bluetooth',
+      body: 'Open System Settings → Privacy & Security → Bluetooth, allow BalanceLab, then try again.',
+    },
+    turnBluetoothOn: {
+      title: 'Bluetooth is off',
+      body: 'Turn Bluetooth on in the Control Centre or in System Settings → Bluetooth, then try again.',
+    },
+    retryWithSync: {
+      title: 'The board did not answer',
+      body: 'Press the SYNC button of the board, then try again right away.',
+    },
+    reconnect: {
+      title: 'The connection was lost',
+      body: 'BalanceLab tries to reconnect. Check that the board is on and within a few metres.',
+    },
+    useLink: {
+      title: 'Bluetooth direct does not work here',
+      body: 'This Mac could not keep a direct connection with the board.',
+    },
   },
   quality: {
     label: 'Quality',
@@ -113,6 +145,39 @@ const fr: Texts = {
     themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
     experimental: 'Expérimental',
     showLab: 'Afficher le Labo expérimental',
+    macosBluetoothDirect: 'Expérimental : Bluetooth direct sur macOS',
+    macosBluetoothDirectHint:
+      'Le BalanceLab Link est la manière recommandée de se connecter sur macOS.',
+  },
+  bluetoothError: {
+    link: 'BalanceLab Link',
+    useLinkHint:
+      "Le BalanceLab Link fonctionne sur tous les ordinateurs ; c'est la manière recommandée de se connecter.",
+    openSettings: 'Ouvrir les réglages',
+    enableSetting: {
+      title: 'Le Bluetooth direct est désactivé',
+      body: 'Activez « Expérimental : Bluetooth direct sur macOS » dans les réglages, puis réessayez.',
+    },
+    grantPermission: {
+      title: "BalanceLab n'a pas accès au Bluetooth",
+      body: 'Ouvrez Réglages Système → Confidentialité et sécurité → Bluetooth, autorisez BalanceLab, puis réessayez.',
+    },
+    turnBluetoothOn: {
+      title: 'Le Bluetooth est désactivé',
+      body: 'Activez le Bluetooth dans le Centre de contrôle ou dans Réglages Système → Bluetooth, puis réessayez.',
+    },
+    retryWithSync: {
+      title: "La planche n'a pas répondu",
+      body: 'Appuyez sur le bouton SYNC de la planche, puis réessayez tout de suite.',
+    },
+    reconnect: {
+      title: 'La connexion a été perdue',
+      body: 'BalanceLab essaie de se reconnecter. Vérifiez que la planche est allumée et à quelques mètres.',
+    },
+    useLink: {
+      title: 'Le Bluetooth direct ne fonctionne pas ici',
+      body: "Ce Mac n'a pas pu garder une connexion directe avec la planche.",
+    },
   },
   quality: {
     label: 'Qualité',

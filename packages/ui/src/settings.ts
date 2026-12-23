@@ -8,6 +8,11 @@ export interface UiSettings {
   language: Language;
   theme: ThemePreference;
   showLab: boolean;
+  /**
+   * Experimental Bluetooth direct on macOS (ADR-0005), off by default. The
+   * desktop app passes it to the Bluetooth commands (interface on #57).
+   */
+  macosBluetoothDirect: boolean;
 }
 
 export interface SettingsState extends UiSettings {
@@ -22,6 +27,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
     language: fallbackLanguage,
     theme: 'system',
     showLab: false,
+    macosBluetoothDirect: false,
   };
   const raw = storage.getItem(KEY);
   if (raw === null) {
@@ -35,6 +41,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
         parsed.language === 'fr' || parsed.language === 'en' ? parsed.language : fallbackLanguage,
       theme: THEME_PREFERENCES.find((theme) => theme === parsed.theme) ?? 'system',
       showLab: parsed.showLab === true,
+      macosBluetoothDirect: parsed.macosBluetoothDirect === true,
     };
   } catch {
     return defaults;
@@ -42,8 +49,11 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
 }
 
 export function saveSettings(storage: Storage, settings: UiSettings): void {
-  const { firstRunAccepted, language, theme, showLab } = settings;
-  storage.setItem(KEY, JSON.stringify({ firstRunAccepted, language, theme, showLab }));
+  const { firstRunAccepted, language, theme, showLab, macosBluetoothDirect } = settings;
+  storage.setItem(
+    KEY,
+    JSON.stringify({ firstRunAccepted, language, theme, showLab, macosBluetoothDirect }),
+  );
 }
 
 /** One store per app instance; every change is written through to storage. */
