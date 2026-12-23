@@ -29,3 +29,5 @@ The hardware day is **2027-01-06** (J+21): Windows 11 and an Apple Silicon Mac, 
 ## Facts that stay configurable until verified
 
 Board profile (simulator and driver): `L`, `W` (PRT-17), rated load (PRT-18), reporting mode and continuous flag (PRT-09, PRT-23), temperature compensation on/off (PRT-19), battery thresholds (PRT-20), command timeout and retries (PRT-36), idle power-off (PRT-37), extra init writes (PRT-38), CRC check strict/warn (PRT-34).
+
+Codec thresholds (`packages/protocol`, T2 choices from the ±9.1 N accuracy of PRT-16): `extremeNegativeKg` = 1 kg, below which a sensor's negative load flags the frame `clamped` (spec §11, PRT-06); `copMinKg` = 2 kg, below which the COP is `null` (spec §6.4). J+21 settles both from the empty-board noise and the reference-weight steps.
