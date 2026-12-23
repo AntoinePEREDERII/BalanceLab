@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App, MEDICAL_DISCLAIMER, TRADEMARK_NOTICE } from './index.ts';
 import { loadSettings } from './settings.ts';
@@ -8,11 +8,28 @@ let storage: Storage;
 beforeEach(() => {
   storage = window.localStorage;
   storage.clear();
+  window.location.hash = '';
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete document.documentElement.dataset['theme'];
+});
 
 function acceptFirstRun() {
   fireEvent.click(screen.getByRole('button', { name: 'I understand' }));
+}
+
+/** Follows a menu link the way a browser does: the hash changes, then hashchange fires. */
+function go(name: string) {
+  const link = within(screen.getByRole('navigation')).getByRole('link', { name });
+  act(() => {
+    window.location.hash = link.getAttribute('href') ?? '';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+function heading() {
+  return screen.getByRole('heading', { level: 1 }).textContent;
 }
 
 describe('<App/>', () => {
@@ -23,7 +40,7 @@ describe('<App/>', () => {
 
     acceptFirstRun();
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Home');
+    expect(heading()).toBe('Home');
     expect(loadSettings(storage, 'en').firstRunAccepted).toBe(true);
   });
 
@@ -39,7 +56,9 @@ describe('<App/>', () => {
   it('lists the menu of spec §5 with Lab hidden by default', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
-    const entries = screen.getAllByRole('listitem').map((item) => item.textContent);
+    const entries = within(screen.getByRole('navigation'))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
     expect(entries).toEqual([
       'Home',
       'Measure',
@@ -51,29 +70,46 @@ describe('<App/>', () => {
     ]);
   });
 
-  it('navigates to a placeholder screen', () => {
+  it('navigates to a placeholder screen and marks the current entry', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
-    fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Measure');
+    go('Measure');
+    expect(heading()).toBe('Measure');
     expect(screen.getByText('This screen is not built yet.')).toBeDefined();
+    const current = within(screen.getByRole('navigation')).getByRole('link', { current: 'page' });
+    expect(current.textContent).toBe('Measure');
+  });
+
+  it('opens the screen named in the URL hash', () => {
+    window.location.hash = '#/settings';
+    storage.setItem('balancelab.ui.settings.v1', JSON.stringify({ firstRunAccepted: true }));
+    render(<App storage={storage} />);
+    expect(heading()).toBe('Settings');
+  });
+
+  it('links each module card on Home to its screen', () => {
+    render(<App storage={storage} />);
+    acceptFirstRun();
+    const link = screen.getByRole('link', { name: 'Open: Games' });
+    expect(link.getAttribute('href')).toBe('#/games');
   });
 
   it('shows both notices in About', () => {
     render(<App storage={storage} versionLabel="0.0.0 (test)" />);
     acceptFirstRun();
-    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    go('About');
     expect(screen.getByTestId('medical-disclaimer').textContent).toBe(MEDICAL_DISCLAIMER.en);
     expect(screen.getByTestId('trademark-notice').textContent).toBe(TRADEMARK_NOTICE.en);
     expect(screen.getByText('0.0.0 (test)')).toBeDefined();
   });
 
-  it('switches to French and shows the French notices', () => {
+  it('switches to French, shows the French notices and sets the page language', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fr' } });
-    fireEvent.click(screen.getByRole('button', { name: 'À propos' }));
+    go('Settings');
+    fireEvent.click(screen.getByRole('radio', { name: 'Français' }));
+    expect(document.documentElement.lang).toBe('fr');
+    go('À propos');
     expect(screen.getByTestId('medical-disclaimer').textContent).toBe(MEDICAL_DISCLAIMER.fr);
     expect(screen.getByTestId('trademark-notice').textContent).toBe(TRADEMARK_NOTICE.fr);
   });
@@ -88,9 +124,26 @@ describe('<App/>', () => {
   it('shows Lab once enabled in Settings', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Lab' }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Lab');
+    go('Settings');
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the experimental Lab' }));
+    go('Lab');
+    expect(heading()).toBe('Lab');
+  });
+
+  it('applies and persists the chosen theme', () => {
+    render(<App storage={storage} />);
+    acceptFirstRun();
+    expect(document.documentElement.dataset['theme']).toBe('light');
+    go('Settings');
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(loadSettings(storage, 'en').theme).toBe('dark');
+  });
+
+  it('offers a skip link to the main content', () => {
+    render(<App storage={storage} />);
+    acceptFirstRun();
+    fireEvent.click(screen.getByRole('link', { name: 'Skip to content' }));
+    expect(document.activeElement?.id).toBe('main');
   });
 });
