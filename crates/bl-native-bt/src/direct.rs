@@ -17,8 +17,7 @@ pub const PSM_CONTROL: u16 = 0x11;
 /// L2CAP PSM of the HID interrupt channel, which carries input and output reports (PRT-21).
 pub const PSM_INTERRUPT: u16 = 0x13;
 
-/// Bluetooth name of the board (PRT-02).
-pub const BOARD_NAME: &str = "Nintendo RVL-WBC-01";
+pub use crate::pairing::BOARD_NAME;
 
 /// Transaction header byte before an input report on the air (PRT-21).
 pub const HEADER_INPUT: u8 = 0xA1;
