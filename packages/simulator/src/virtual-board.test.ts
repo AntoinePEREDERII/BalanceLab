@@ -180,7 +180,7 @@ describe('VirtualBoard conformance (one test per PRT fact)', () => {
     expect(out[0]?.bytes[0]).toBe(0x20);
   });
 
-  it('prt29_ack_layout: PRT-22 bit 0x02 asks for 0x22; every write is acknowledged once', () => {
+  it('prt22_ack_request_bit, prt29_ack_layout: bit 0x02 asks for 0x22; every write is acknowledged once', () => {
     const { tx, out } = rig();
     tx('11 12');
     tx(write('eeprom', 0x0000, 'aa'));
@@ -188,6 +188,23 @@ describe('VirtualBoard conformance (one test per PRT fact)', () => {
     w[1] = 0x02;
     tx(w);
     expect(out.map((o) => o.hex)).toEqual(['22 00 00 11 00', '22 00 00 16 00', '22 00 00 16 00']);
+  });
+
+  it('prt22_rumble_bit_ignored: bit 0x01 on any output report changes nothing else', () => {
+    const { tx, init, out, board } = rig();
+    tx('11 11'); // LED 1 + rumble
+    expect(board.leds).toEqual([true, false, false, false]);
+    init();
+    tx('12 05 34', 10); // continuous + rumble
+    expect([board.mode, board.continuous]).toEqual([0x34, true]);
+    out.length = 0;
+    tx('15 01', 3); // status request + rumble
+    expect(out[0]?.hex).toBe('20 00 00 12 00 00 c0');
+    const r = read('registers', 0xa400fa, 6);
+    r[1] = 0x05; // registers + rumble
+    out.length = 0;
+    tx(r, 3);
+    expect(out[0]?.hex.slice(0, 35)).toBe('21 00 00 50 00 fa 00 00 a4 20 04 02');
   });
 
   it('prt23_reporting_mode: power-up mode 0x30 sends nothing until a change', () => {
@@ -359,13 +376,34 @@ describe('VirtualBoard conformance (one test per PRT fact)', () => {
     expect(decoded()).toMatchObject([{ type: 'ack', report: 0x16, result: 8 }]);
   });
 
+  it('prt38_f1_writes_accepted: 0xAA to 0xA400F1 is acknowledged and changes nothing else', () => {
+    const { tx, init, out, decoded, board } = rig();
+    init();
+    board.setLoad([10, 10, 10, 10]);
+    tx('12 00 32', 10);
+    const before = out.at(-1)?.hex;
+    out.length = 0;
+    tx(write('registers', 0xa400f1, 'aa'));
+    tx(write('registers', 0xa400f1, 'aa'));
+    expect(out.map((o) => o.hex)).toEqual(['22 00 00 16 00', '22 00 00 16 00']);
+    expect(board.extensionReady).toBe(true);
+    out.length = 0;
+    tx(read('registers', 0xa40024, 16));
+    tx(read('registers', 0xa400fa, 6));
+    const [cal, id] = decoded();
+    expect(cal?.type === 'read-data' && hex(cal.data).slice(0, 11)).toBe('05 dc 06 40');
+    expect(id?.type === 'read-data' && hex(id.data)).toBe('00 00 a4 20 04 02');
+    tx('12 04 32', 10);
+    expect(out.at(-1)?.hex).toBe(before);
+  });
+
   it('prt36_response_timing: the answer delay comes from the profile', () => {
     const { tx, out } = rig({ responseDelayMs: 7 });
     tx('15 00');
     expect(out[0]?.tUs).toBe(7000);
   });
 
-  it('prt37_idle_power_off: off by default; after idlePowerOffMs when set', () => {
+  it('prt37_idle_poweroff_configurable: off by default; after idlePowerOffMs when set', () => {
     const a = rig();
     a.scheduler.advance(3_600_000);
     expect(a.board.powered).toBe(true);
@@ -379,6 +417,38 @@ describe('VirtualBoard conformance (one test per PRT fact)', () => {
     b.scheduler.advance(1000);
     expect(b.board.powered).toBe(false);
     expect(reasons).toEqual(['idle']);
+  });
+});
+
+/** PRT-16: total force within ±9.1 N, in kg. */
+const ACCURACY_KG = 9.1 / 9.80665;
+
+/** Standard deviation of the converted total over 2,000 continuous 0x32 reports. */
+function totalNoiseKg(profile: Partial<BoardProfile>, seed: number): number {
+  const { tx, init, decoded, board } = rig(profile, seed);
+  init();
+  board.setLoad([15, 15, 15, 15]);
+  tx('12 04 32', 20_000);
+  const totals = decoded().flatMap((r) => {
+    if (r.type !== 'data') return [];
+    const d = decodeBoardData(r.extension);
+    return d.ok ? [convert(d.value.raw, DEFAULT_PROFILE.calibration).totalKg] : [];
+  });
+  expect(totals.length).toBeGreaterThan(1900);
+  const mean = totals.reduce((a, b) => a + b, 0) / totals.length;
+  expect(Math.abs(mean - 60)).toBeLessThan(ACCURACY_KG);
+  return Math.sqrt(totals.reduce((a, t) => a + (t - mean) ** 2, 0) / totals.length);
+}
+
+describe('PRT-16 accuracy', () => {
+  it('prt16_noise_model_within_accuracy: default and moderate noise stay within ±9.1 N', () => {
+    expect(totalNoiseKg({}, 1)).toBeLessThan(1e-9); // default: noiseless, quantisation only
+    // 5 counts ≈ 0.05 kg per sensor: total σ ≈ 0.1 kg, so ±3σ is well inside ±0.93 kg.
+    expect(3 * totalNoiseKg({ noiseRaw: 5 }, 11)).toBeLessThan(ACCURACY_KG);
+  });
+
+  it('prt16: the test detects a noise model beyond the accuracy', () => {
+    expect(3 * totalNoiseKg({ noiseRaw: 40 }, 12)).toBeGreaterThan(ACCURACY_KG);
   });
 });
 
