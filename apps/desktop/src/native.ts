@@ -46,6 +46,8 @@ export interface BtDevice {
   name: string;
   kind: 'board' | 'wiiRemote' | 'other';
   paired: boolean;
+  /** Windows only: the HID path to open with `transport_open`, when the board's HID device is present (#84). */
+  hidPath?: string;
 }
 
 /** Progress of `bt_pair`, sent on its `onStep` channel. */
@@ -63,6 +65,8 @@ export interface PairingResult {
   pinSource: 'host-address-reversed' | 'board-address-reversed' | null;
   authAttempts: number;
   diagnostics: { tMs: number; event: string }[];
+  /** Windows only: the HID path of the paired board, to open with `transport_open` (#84). */
+  hidPath?: string;
 }
 
 /** Events of an open `bt-hid` transport. Reports start with the report ID (PRT-21); clock is `native`. */

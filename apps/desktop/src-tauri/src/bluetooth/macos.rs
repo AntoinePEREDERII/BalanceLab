@@ -65,6 +65,7 @@ pub fn pair(
         pin_source: Some(settings.pin_source.as_str()),
         auth_attempts: 1,
         diagnostics: Vec::new(),
+        hid_path: None,
     })
 }
 

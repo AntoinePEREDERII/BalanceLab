@@ -35,6 +35,10 @@ pub struct BtDevice {
     pub kind: &'static str,
     /// The OS already holds a pairing for it.
     pub paired: bool,
+    /// Windows only: the HID path to pass to `transport_open` when the board's HID
+    /// device is present now (#84). Absent on macOS, where the address is the id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hid_path: Option<String>,
 }
 
 impl BtDevice {
@@ -51,6 +55,7 @@ impl BtDevice {
             name,
             kind,
             paired,
+            hid_path: None,
         }
     }
 }
@@ -137,6 +142,10 @@ pub struct PairingResult {
     pub auth_attempts: u32,
     /// What happened (J+21 steps WBT-2, MBT-4).
     pub diagnostics: Vec<DiagnosticLine>,
+    /// Windows only: the HID path of the paired board, to pass to `transport_open`
+    /// (#84). Absent on macOS, where the address is the id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hid_path: Option<String>,
 }
 
 impl From<&PairingOutcome> for PairingResult {
@@ -152,6 +161,7 @@ impl From<&PairingOutcome> for PairingResult {
                     event: entry.event.clone(),
                 })
                 .collect(),
+            hid_path: None,
         }
     }
 }
@@ -398,6 +408,23 @@ mod tests {
             to_json(&PairingResult::from(&outcome)),
             json!({"pinSource": "board-address-reversed", "authAttempts": 3, "diagnostics": [{"tMs": 12, "event": "start"}]})
         );
+        let with_path = PairingResult {
+            hid_path: Some(r"\\?\hid#board".into()),
+            ..PairingResult::from(&outcome)
+        };
+        assert_eq!(to_json(&with_path)["hidPath"], json!(r"\\?\hid#board"));
+    }
+
+    #[test]
+    fn scan_result_carries_the_hid_path_only_when_known() {
+        let mut device = BtDevice::new(
+            "00:1E:35:01:02:03".into(),
+            "Nintendo RVL-WBC-01".into(),
+            true,
+        );
+        assert!(to_json(&device).get("hidPath").is_none());
+        device.hid_path = Some("path-1".into());
+        assert_eq!(to_json(&device)["hidPath"], json!("path-1"));
     }
 
     #[test]

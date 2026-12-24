@@ -8,7 +8,9 @@ use std::time::Instant;
 
 use bl_native_bt::windows::Win32Bluetooth;
 use bl_native_bt::{BluetoothApi, HidProbe, Pairer, PairingConfig, Remedy, SystemClock};
-use bl_native_hid::{BoardDevice, HidBackend, HidError, HidapiBackend, OutputPolicy, StdClock};
+use bl_native_hid::{
+    BoardDevice, HidBackend, HidError, HidapiBackend, OutputPolicy, StdClock, board_path,
+};
 
 use super::{BtDevice, BtHidEvent, EventSink, OpenBoard, PairingResult, PairingStepEvent};
 use crate::error::NativeError;
@@ -28,7 +30,16 @@ fn hid_error(command: &'static str, error: &HidError) -> NativeError {
     NativeError::bluetooth(command, remedy, error.to_string())
 }
 
-/// `bt_scan` on Windows: one inquiry on the first radio.
+/// The HID path of the board's HID device, if one is present now (#84).
+fn present_board_path() -> Option<String> {
+    let mut backend = HidapiBackend::new().ok()?;
+    let boards = backend.list_boards().ok()?;
+    board_path(&boards).map(str::to_owned)
+}
+
+/// `bt_scan` on Windows: one inquiry on the first radio. A paired board whose HID
+/// device is present carries its `hidPath`, so it can be opened without pairing
+/// again (WBT-6). One board at a time is supported.
 ///
 /// # Errors
 /// The `bluetooth` error of the failed Win32 call.
@@ -38,7 +49,14 @@ pub fn scan(_macos_direct: bool) -> Result<Vec<BtDevice>, NativeError> {
     let found = radio
         .scan(PairingConfig::default().inquiry)
         .map_err(|e| NativeError::from_os("bt_scan", &e))?;
-    Ok(found.iter().map(BtDevice::from).collect())
+    let mut devices: Vec<BtDevice> = found.iter().map(BtDevice::from).collect();
+    if devices.iter().any(|d| d.kind == "board" && d.paired) {
+        let path = present_board_path();
+        for device in devices.iter_mut().filter(|d| d.kind == "board" && d.paired) {
+            device.hid_path.clone_from(&path);
+        }
+    }
+    Ok(devices)
 }
 
 /// Tells the pairing sequence when the board's HID device exists.
@@ -74,7 +92,11 @@ pub fn pair(
             on_step.emit(PairingStepEvent::from(step));
         })
         .map_err(|e| NativeError::from_pairing("bt_pair", &e))?;
-    Ok(PairingResult::from(&outcome))
+    // The sequence ends once a board candidate is listed, so the path is there.
+    Ok(PairingResult {
+        hid_path: present_board_path(),
+        ..PairingResult::from(&outcome)
+    })
 }
 
 type Device = BoardDevice<<HidapiBackend as HidBackend>::Handle, StdClock>;
