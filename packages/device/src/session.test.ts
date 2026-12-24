@@ -329,6 +329,18 @@ describe('BoardSession and the device rows of spec §11', () => {
     },
   );
 
+  it('stop during a long backoff, then start: streaming again within a second', async () => {
+    const { transport, session, run, start } = rig();
+    await start();
+    transport.map = () => null; // every attempt fails: the backoff grows to 5 s
+    await run(20_000);
+    expect(session.state).toBe('reconnecting');
+    await session.stop();
+    transport.map = (b) => b;
+    await start(1000); // without waking the backoff, start() would wait up to 5 s
+    expect(session.state).toBe('streaming');
+  });
+
   it('stop during a slow first open: start rejects with stopped, nothing is sent', async () => {
     const { scheduler, sim, transport, session, run } = rig();
     transport.beforeOpen = () => new Promise((resolve) => scheduler.setTimeout(resolve, 300));

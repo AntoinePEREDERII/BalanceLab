@@ -172,6 +172,7 @@ export class BoardSession {
   #reconnecting = false;
   /** The running reconnect loop: a new start() waits for it to settle (#90). */
   #reconnectTask: Promise<void> | null = null;
+  #backoff: { timer: unknown; resolve: () => void } | null = null;
   #reconnects = 0;
   /** Incremented by stop(): work begun before a stop sees a changed epoch and gives up. */
   #epoch = 0;
@@ -603,8 +604,15 @@ export class BoardSession {
     return this.#state;
   }
 
+  /** A backoff wait that stop() can end early (#delay is used by the reconnect loop only). */
   #delay(ms: number): Promise<void> {
-    return new Promise((resolve) => this.#scheduler.setTimeout(resolve, ms));
+    return new Promise((resolve) => {
+      const timer = this.#scheduler.setTimeout(() => {
+        this.#backoff = null;
+        resolve();
+      }, ms);
+      this.#backoff = { timer, resolve };
+    });
   }
 
   #clearTimers(): void {
@@ -612,6 +620,12 @@ export class BoardSession {
       if (t !== null) this.#scheduler.clearTimeout(t);
     }
     this.#watchdog = this.#statusTimer = null;
+    if (this.#backoff !== null) {
+      // Wake the reconnect loop now: it sees the new state and ends (a start() awaits it).
+      this.#scheduler.clearTimeout(this.#backoff.timer);
+      this.#backoff.resolve();
+      this.#backoff = null;
+    }
   }
 
   #setState(s: SessionState): void {
