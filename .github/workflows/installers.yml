@@ -1,0 +1,194 @@
+# Builds the installers of spec §14.1 (issue #26). It never publishes anything:
+# release.yml calls it, then publishes. It also runs alone on pull requests into dev
+# that change the packaging, and by hand.
+name: installers
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or tag to build. Empty means the commit of the caller's event.
+        type: string
+        default: ''
+    # Signing slots (docs/setup/releasing.md). Unset today: the builds are unsigned.
+    secrets:
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+  pull_request:
+    branches: [dev]
+    paths:
+      - .github/workflows/installers.yml
+      - .github/workflows/release.yml
+      - tools/release/**
+      - apps/desktop/src-tauri/tauri.conf.json
+      - apps/desktop/src-tauri/Info.plist
+      - apps/desktop/src-tauri/icons/**
+      - apps/desktop/src-tauri/locales/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            bundles: nsis,msi
+            out: target/release/bundle
+          - name: windows-arm64
+            os: windows-11-arm
+            bundles: nsis
+            out: target/release/bundle
+          - name: macos-universal
+            os: macos-latest
+            bundles: app,dmg
+            args: --target universal-apple-darwin
+            out: target/universal-apple-darwin/release/bundle
+          # The oldest supported Ubuntu: a build needs a glibc at least as recent as its builder's.
+          - name: linux-x64
+            os: ubuntu-22.04
+            bundles: appimage,deb
+            out: target/release/bundle
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install the Tauri system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
+            libssl-dev patchelf libudev-dev libusb-1.0-0-dev pkg-config xdg-utils
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No dependency or Cargo cache: what this workflow builds is published.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install the toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          if [ "$RUNNER_OS" = macOS ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build the installers
+        env:
+          BUNDLES: ${{ matrix.bundles }}
+          ARGS: ${{ matrix.args }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # Tauri treats an empty variable as a value. Without a certificate, it signs
+          # ad hoc ("signingIdentity": "-" in tauri.conf.json).
+          for slot in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!slot}" ]; then unset "$slot"; fi
+          done
+          # shellcheck disable=SC2086 # ARGS holds zero or two words
+          pnpm --filter @balancelab/desktop tauri build --ci --bundles "$BUNDLES" $ARGS -- --locked
+
+      # Checks the app inside the .dmg, because that is what people install.
+      - name: Architecture guard (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" ${{ matrix.out }}/dmg/*.dmg
+          cp -R "$mount/BalanceLab.app" "$RUNNER_TEMP/BalanceLab.app"
+          hdiutil detach "$mount"
+          tools/release/check-macos-archs.sh "$RUNNER_TEMP/BalanceLab.app"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/BalanceLab.app"
+      - name: The guard refuses a single-architecture app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          for arch in arm64 x86_64; do
+            thin="$RUNNER_TEMP/thin-$arch.app"
+            cp -R "$RUNNER_TEMP/BalanceLab.app" "$thin"
+            lipo "$RUNNER_TEMP/BalanceLab.app/Contents/MacOS/balancelab" -thin "$arch" \
+              -output "$thin/Contents/MacOS/balancelab"
+            code=0
+            # The guard's ::error:: lines are expected here: do not turn them into annotations.
+            tools/release/check-macos-archs.sh "$thin" | sed 's/^::error::/expected: /' || code=$?
+            if [ "$code" -ne 1 ]; then
+              echo "::error::The guard returned $code instead of 1 on an $arch-only app"
+              exit 1
+            fi
+          done
+
+      - name: Gather the installers
+        run: |
+          mkdir installers
+          for kind in nsis/*.exe msi/*.msi dmg/*.dmg appimage/*.AppImage deb/*.deb; do
+            for file in ${{ matrix.out }}/$kind; do
+              if [ -f "$file" ]; then cp "$file" installers/; fi
+            done
+          done
+          ls -l installers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ matrix.name }}
+          path: installers/
+          retention-days: 14
+          if-no-files-found: error
+
+  # One stable check name for rulesets. It runs even when a build failed, and then fails:
+  # GitHub counts a skipped check as passed.
+  collect:
+    name: all installers
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Check the list of files
+        run: tools/release/check-artifacts.sh installers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers
+          path: installers/
+          retention-days: 30
+          if-no-files-found: error

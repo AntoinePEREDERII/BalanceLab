@@ -1,4 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Node runs this package with type stripping (#77): refuse syntax it cannot erase.
+    "erasableSyntaxOnly": true,
+    // For the tests only (node-loading.test.ts); the codec itself uses no Node API.
+    "types": ["node"]
+  },
   "include": ["src"]
 }

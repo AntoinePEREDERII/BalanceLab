@@ -185,6 +185,8 @@ The `project-sync` workflow mirrors labels into the board. It needs a token, bec
 
 ## Part C — after v0.1.0
 
+`docs/setup/releasing.md` explains what each signing secret does.
+
 1. Turn on two-factor authentication on GitHub if needed (SignPath requirement).
 2. Apply to **SignPath Foundation** for free Windows code signing. Publish `docs/code-signing-policy.md` and add the secrets their documentation asks for.
 3. **v0.2:** join the Apple Developer Program, then add the secrets:

@@ -179,7 +179,12 @@ class BodyError extends Error {}
 
 class Reader {
   private at = 0;
-  constructor(private readonly b: Uint8Array) {}
+  // A plain field, not a parameter property: Node runs this file with type stripping,
+  // which accepts only erasable syntax (#77).
+  private readonly b: Uint8Array;
+  constructor(b: Uint8Array) {
+    this.b = b;
+  }
   private need(n: number): void {
     if (this.at + n > this.b.length)
       throw new BodyError(`body too short at byte ${String(this.at)}`);

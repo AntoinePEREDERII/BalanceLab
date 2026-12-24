@@ -10,3 +10,9 @@ export {
   type SimTransportOptions,
 } from './sim-transport.ts';
 export { VirtualBoard, type PowerOffReason, type VirtualBoardOptions } from './virtual-board.ts';
+export {
+  HCI_STATUS,
+  VirtualLink,
+  type VirtualLinkFaults,
+  type VirtualLinkOptions,
+} from './virtual-link.ts';
