@@ -125,7 +125,7 @@ pub fn bt_pair(
         &address,
         macos_bluetooth_direct.unwrap_or(false),
         &on_step,
-        cancel,
+        &cancel,
     )
 }
 
