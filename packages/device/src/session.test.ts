@@ -1,4 +1,10 @@
-import { DEFAULT_PROFILE, SimTransport, type BoardProfile } from '@balancelab/simulator';
+import {
+  DEFAULT_PROFILE,
+  PRT15_LITERATURE_TIMING,
+  SimTransport,
+  startScenario,
+  type BoardProfile,
+} from '@balancelab/simulator';
 import {
   recordTransport,
   ReplayTransport,
@@ -485,6 +491,98 @@ describe('BoardSession and the device rows of spec §11', () => {
     expect(s.frames).toBe(frames.length);
     expect(s.maxIntervalMs).toBeGreaterThan(100);
     expect(s.meanIntervalMs).toBeGreaterThan(9);
+  });
+});
+
+describe('BoardSession over the level 2 simulator models (#8)', () => {
+  it('PRT-15 literature timing: frames keep their irregular intervals, no false gap', async () => {
+    const { session, frames, run, start } = rig({ profile: { timing: PRT15_LITERATURE_TIMING } });
+    await start(400);
+    await run(10_000);
+    expect(session.state).toBe('streaming');
+    const dt = frames.slice(1).map((f, i) => (f.tUs - (frames[i]?.tUs ?? 0)) / 1000);
+    expect(Math.min(...dt)).toBeLessThan(6);
+    expect(Math.max(...dt)).toBeGreaterThan(26);
+    expect(frames.some((f) => f.flags.gapBefore === true)).toBe(false); // every interval < 50 ms
+  });
+
+  it('bursts of lost reports show as gaps, counted in the stats', async () => {
+    const { session, frames, run, start } = rig({
+      profile: { loss: { probability: 0, burstEnter: 0.02, burstExit: 0.1 } },
+      seed: 6,
+    });
+    await start(400);
+    await run(10_000);
+    expect(session.state).toBe('streaming'); // bursts of ~100 ms stay under the 500 ms silence
+    expect(frames.filter((f) => f.flags.gapBefore === true).length).toBeGreaterThan(3);
+    expect(session.stats.gaps).toBeGreaterThan(3);
+  });
+
+  it('a radio dropout longer than the silence threshold: interrupted, then reconnected', async () => {
+    const { session, events, run, start } = rig({
+      profile: { dropouts: [{ startMs: 1000, durationMs: 1500 }] },
+    });
+    await start(400);
+    await run(5000);
+    expect(events.some((e) => e.type === 'interrupted')).toBe(true);
+    expect(events.some((e) => e.type === 'reconnected')).toBe(true);
+    expect(session.state).toBe('streaming');
+  });
+
+  it('battery drain: frames turn low-battery once byte 10 falls below the empty bar (PRT-20)', async () => {
+    const { frames, run, start } = rig({
+      profile: { batteryRaw: 0x6c, batteryDrainRawPerMin: 1, statusBattery: 0x6c },
+    });
+    await start(400);
+    expect(frames.at(-1)?.flags.lowBattery).not.toBe(true);
+    await run(4 * 60_000); // 0x6c - 4 = 0x68, below 0x6a
+    expect(frames.at(-1)?.flags.lowBattery).toBe(true);
+  });
+});
+
+describe('BoardSession over the fault scenarios (#8)', () => {
+  async function scenario(name: 'low-battery' | 'disconnect-mid-test' | 'jump') {
+    const scheduler = new VirtualScheduler();
+    const { transport } = startScenario(name, { scheduler, seed: 3 });
+    const session = new BoardSession({ transport, scheduler });
+    const frames: Frame[] = [];
+    const events: SessionEvent[] = [];
+    session.onFrame((f) => frames.push(f));
+    session.onEvent((e) => events.push(e));
+    const run = async (ms: number) => {
+      for (let t = 0; t < ms; t++) {
+        scheduler.advance(1);
+        await flush();
+      }
+    };
+    const started = session.start();
+    await run(400);
+    await started;
+    return { session, frames, events, run };
+  }
+
+  it('low-battery: every frame carries the flag, and the session warns', async () => {
+    const { frames, events, run } = await scenario('low-battery');
+    await run(2000);
+    expect(frames.length).toBeGreaterThan(50);
+    expect(frames.every((f) => f.flags.lowBattery === true)).toBe(true);
+    expect(events.some((e) => e.type === 'battery')).toBe(true);
+  });
+
+  it('disconnect-mid-test: interrupted at 15 s, back after the dropout, gap flagged', async () => {
+    const { session, frames, events, run } = await scenario('disconnect-mid-test');
+    await run(22_000);
+    expect(events.some((e) => e.type === 'interrupted')).toBe(true);
+    expect(events.some((e) => e.type === 'reconnected')).toBe(true);
+    expect(session.state).toBe('streaming');
+    expect(frames.some((f) => f.flags.gapBefore === true)).toBe(true);
+  });
+
+  it('jump: the flight shows as frames with no COP (total below copMinKg)', async () => {
+    const { frames, run } = await scenario('jump');
+    await run(5000);
+    expect(frames.some((f) => f.cop === null)).toBe(true);
+    expect(frames.at(-1)?.cop).not.toBeNull();
   });
 });
 
