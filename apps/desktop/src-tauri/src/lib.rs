@@ -1,6 +1,7 @@
 //! BalanceLab desktop app: a thin Tauri 2 shell around the shared UI.
 //! Logic lives in TypeScript; this crate only exposes OS access (spec §6.5).
 
+pub mod bluetooth;
 pub mod commands;
 pub mod error;
 
@@ -11,6 +12,7 @@ pub mod error;
 /// Returns the Tauri error when the app cannot start (for example, no webview).
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        .manage(bluetooth::BtState::default())
         .invoke_handler(tauri::generate_handler![
             commands::transport_list,
             commands::transport_open,

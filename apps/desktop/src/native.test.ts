@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNativeError, NATIVE_COMMANDS } from './native.ts';
+import { BLUETOOTH_REMEDIES, isNativeError, NATIVE_COMMANDS } from './native.ts';
 
 describe('native commands (spec §6.5)', () => {
   it('lists the eight commands of the spec', () => {
@@ -26,5 +26,47 @@ describe('native commands (spec §6.5)', () => {
     expect(isNativeError({ kind: 'notImplemented', command: 'reboot', message: '' })).toBe(false);
     expect(isNativeError('boom')).toBe(false);
     expect(isNativeError(null)).toBe(false);
+  });
+
+  it('recognises the Bluetooth and invalid-argument errors', () => {
+    expect(
+      isNativeError({
+        kind: 'bluetooth',
+        command: 'bt_pair',
+        remedy: 'useLink',
+        message: 'pairing timed out without a PIN request',
+      }),
+    ).toBe(true);
+    expect(
+      isNativeError({
+        kind: 'bluetooth',
+        command: 'bt_pair',
+        remedy: 'useLink',
+        message: 'pairing failed: board-not-found',
+        failure: 'board-not-found',
+        advice: ['press-sync-and-retry', 'use-link'],
+      }),
+    ).toBe(true);
+    expect(
+      isNativeError({ kind: 'bluetooth', command: 'bt_scan', remedy: 'reboot', message: '' }),
+    ).toBe(false);
+    expect(
+      isNativeError({
+        kind: 'invalidArgument',
+        command: 'transport_send',
+        message: 'x is not open',
+      }),
+    ).toBe(true);
+  });
+
+  it('pins the six remedy names shared with Rust', () => {
+    expect(BLUETOOTH_REMEDIES).toEqual([
+      'enableSetting',
+      'grantPermission',
+      'turnBluetoothOn',
+      'retryWithSync',
+      'reconnect',
+      'useLink',
+    ]);
   });
 });

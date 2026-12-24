@@ -1,6 +1,7 @@
-//! Tauri commands of spec §6.5. Each one returns `NativeError::NotImplemented`
-//! until a transport thread implements it (T3 for serial, T4 for Bluetooth).
-//! Arguments are placeholders: the implementing thread fixes them.
+//! Tauri commands of spec §6.5. The Bluetooth direct ones (`bt_scan`, `bt_pair`,
+//! `transport_*` with kind `bt-hid`) follow the interface fixed on issue #57; the
+//! others return `NativeError::NotImplemented` until their thread implements them
+//! (T3 for serial, `link-serial`).
 //!
 //! # Errors
 //!
@@ -15,6 +16,12 @@
     reason = "Tauri deserialises command arguments into owned values"
 )]
 
+use tauri::State;
+use tauri::ipc::Channel;
+
+use crate::bluetooth::{
+    BtDevice, BtHidEvent, BtState, PairingResult, PairingStepEvent, SendResult,
+};
 use crate::error::NativeError;
 
 type CommandResult<T> = Result<T, NativeError>;
@@ -25,37 +32,109 @@ pub fn transport_list() -> CommandResult<Vec<String>> {
     Err(NativeError::not_implemented("transport_list"))
 }
 
-/// Opens a transport by id.
-#[tauri::command]
-pub fn transport_open(id: String) -> CommandResult<()> {
-    let _ = id;
+/// Transport kind handled by Bluetooth direct (spec §6.3).
+pub const BT_HID: &str = "bt-hid";
+
+/// Opens a transport. Kind `bt-hid`: `id` is the board address (macOS) or the HID
+/// path (Windows); reports and disconnections arrive on `on_event`.
+#[tauri::command(async)]
+pub fn transport_open(
+    state: State<'_, BtState>,
+    kind: String,
+    id: String,
+    macos_bluetooth_direct: Option<bool>,
+    on_event: Channel<BtHidEvent>,
+) -> CommandResult<()> {
+    if kind != BT_HID {
+        return Err(NativeError::not_implemented("transport_open"));
+    }
+    state.ensure_closed(&id)?;
+    let board = open_bt_hid(
+        &id,
+        macos_bluetooth_direct.unwrap_or(false),
+        &state,
+        on_event,
+    )?;
+    state.insert(id, board)
+}
+
+#[cfg(any(target_os = "macos", windows))]
+fn open_bt_hid(
+    id: &str,
+    macos_direct: bool,
+    state: &BtState,
+    on_event: Channel<BtHidEvent>,
+) -> CommandResult<Box<dyn crate::bluetooth::OpenBoard>> {
+    crate::bluetooth::open(id, macos_direct, state.origin(), on_event)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn open_bt_hid(
+    _id: &str,
+    _macos_direct: bool,
+    _state: &BtState,
+    _on_event: Channel<BtHidEvent>,
+) -> CommandResult<Box<dyn crate::bluetooth::OpenBoard>> {
     Err(NativeError::not_implemented("transport_open"))
 }
 
 /// Sends an output report (`[reportId, ...payload]`) on an open transport.
-#[tauri::command]
-pub fn transport_send(id: String, bytes: Vec<u8>) -> CommandResult<()> {
-    let _ = (id, bytes);
-    Err(NativeError::not_implemented("transport_send"))
+#[tauri::command(async)]
+pub fn transport_send(
+    state: State<'_, BtState>,
+    id: String,
+    bytes: Vec<u8>,
+) -> CommandResult<SendResult> {
+    state.send(&id, &bytes)
 }
 
-/// Closes an open transport.
-#[tauri::command]
-pub fn transport_close(id: String) -> CommandResult<()> {
-    let _ = id;
-    Err(NativeError::not_implemented("transport_close"))
+/// Closes an open transport; an unknown id is a no-op.
+#[tauri::command(async)]
+pub fn transport_close(state: State<'_, BtState>, id: String) -> CommandResult<()> {
+    state.close(&id)
 }
 
 /// Scans for boards over Bluetooth.
-#[tauri::command]
-pub fn bt_scan() -> CommandResult<Vec<String>> {
+#[tauri::command(async)]
+pub fn bt_scan(macos_bluetooth_direct: Option<bool>) -> CommandResult<Vec<BtDevice>> {
+    scan(macos_bluetooth_direct.unwrap_or(false))
+}
+
+#[cfg(any(target_os = "macos", windows))]
+fn scan(macos_direct: bool) -> CommandResult<Vec<BtDevice>> {
+    crate::bluetooth::scan(macos_direct)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn scan(_macos_direct: bool) -> CommandResult<Vec<BtDevice>> {
     Err(NativeError::not_implemented("bt_scan"))
 }
 
-/// Pairs with a board by Bluetooth address.
-#[tauri::command]
-pub fn bt_pair(address: String) -> CommandResult<()> {
-    let _ = address;
+/// Pairs with a board; progress arrives on `on_step`.
+#[tauri::command(async)]
+pub fn bt_pair(
+    address: String,
+    macos_bluetooth_direct: Option<bool>,
+    on_step: Channel<PairingStepEvent>,
+) -> CommandResult<PairingResult> {
+    pair(&address, macos_bluetooth_direct.unwrap_or(false), &on_step)
+}
+
+#[cfg(any(target_os = "macos", windows))]
+fn pair(
+    address: &str,
+    macos_direct: bool,
+    on_step: &Channel<PairingStepEvent>,
+) -> CommandResult<PairingResult> {
+    crate::bluetooth::pair(address, macos_direct, on_step)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn pair(
+    _address: &str,
+    _macos_direct: bool,
+    _on_step: &Channel<PairingStepEvent>,
+) -> CommandResult<PairingResult> {
     Err(NativeError::not_implemented("bt_pair"))
 }
 
@@ -75,30 +154,51 @@ pub fn input_stop() -> CommandResult<()> {
 mod tests {
     use super::*;
 
-    fn command_of(result: Result<impl std::fmt::Debug, NativeError>) -> &'static str {
-        match result.unwrap_err() {
-            NativeError::NotImplemented { command, .. } => command,
+    fn command_of(result: Result<impl std::fmt::Debug, NativeError>) -> Option<&'static str> {
+        match result {
+            Err(NativeError::NotImplemented { command, .. }) => Some(command),
+            _ => None,
         }
     }
 
     #[test]
-    fn every_command_reports_not_implemented() {
-        assert_eq!(command_of(transport_list()), "transport_list");
-        assert_eq!(command_of(transport_open("x".into())), "transport_open");
+    fn unimplemented_commands_say_so() {
+        assert_eq!(command_of(transport_list()), Some("transport_list"));
+        assert_eq!(command_of(input_start()), Some("input_start"));
+        assert_eq!(command_of(input_stop()), Some("input_stop"));
+    }
+
+    #[cfg(not(any(target_os = "macos", windows)))]
+    #[test]
+    fn bluetooth_is_not_implemented_on_this_os() {
+        assert_eq!(command_of(scan(true)), Some("bt_scan"));
+        let channel = Channel::new(|_| Ok(()));
         assert_eq!(
-            command_of(transport_send("x".into(), vec![0x12])),
-            "transport_send"
+            command_of(pair("00:00:00:00:00:00", true, &channel)),
+            Some("bt_pair")
         );
-        assert_eq!(command_of(transport_close("x".into())), "transport_close");
-        assert_eq!(command_of(bt_scan()), "bt_scan");
-        assert_eq!(command_of(bt_pair("00:00:00:00:00:00".into())), "bt_pair");
-        assert_eq!(command_of(input_start()), "input_start");
-        assert_eq!(command_of(input_stop()), "input_stop");
+        let state = BtState::default();
+        let events = Channel::new(|_| Ok(()));
+        assert_eq!(
+            command_of(open_bt_hid("x", true, &state, events)),
+            Some("transport_open")
+        );
+    }
+
+    #[test]
+    fn unknown_ids_are_handled_without_a_board() {
+        let state = BtState::default();
+        assert!(matches!(
+            state.send("x", &[0x15, 0x00]),
+            Err(NativeError::InvalidArgument { .. })
+        ));
+        assert_eq!(state.close("x"), Ok(()));
     }
 
     #[test]
     fn error_serialises_as_the_ui_expects() {
-        let json = serde_json::to_value(NativeError::not_implemented("bt_scan")).unwrap();
+        let json =
+            serde_json::to_value(NativeError::not_implemented("bt_scan")).unwrap_or_default();
         assert_eq!(
             json,
             serde_json::json!({

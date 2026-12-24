@@ -20,7 +20,7 @@ fn main() -> std::process::ExitCode {
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
-    use bl_native_bt::direct::{DirectError, MacosBtSettings};
+    use bl_native_bt::direct::{DirectError, MacosBtSettings, SessionClock};
     use bl_native_bt::macos::{self, SessionEvent};
     use bl_native_bt::{BtAddress, PinSource};
 
@@ -55,7 +55,7 @@ fn main() -> std::process::ExitCode {
             Some("stream") => {
                 let seconds = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(10u64);
                 let (events, inbox) = mpsc::channel();
-                let session = macos::open(&settings, address()?, events)?;
+                let session = macos::open(&settings, address()?, SessionClock::start(), events)?;
                 println!("Channels 0x11 and 0x13 open.");
                 session.send(&[0x15, 0x00])?;
                 for text in args.iter().skip(3).filter(|arg| !arg.starts_with("--")) {
