@@ -62,6 +62,8 @@ export type PairingStep =
 
 /** What `bt_pair` returns. */
 export interface PairingResult {
+  /** Address of the paired board, as in `bt_scan`: the board identity, never the HID path. */
+  address: string;
   pinSource: 'host-address-reversed' | 'board-address-reversed' | null;
   authAttempts: number;
   diagnostics: { tMs: number; event: string }[];

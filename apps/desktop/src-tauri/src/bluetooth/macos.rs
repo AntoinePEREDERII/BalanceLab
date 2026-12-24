@@ -62,6 +62,7 @@ pub fn pair(
     macos::pair(&settings, board).map_err(|error| NativeError::from_direct("bt_pair", &error))?;
     on_step.emit(PairingStepEvent::Paired);
     Ok(PairingResult {
+        address: board.to_string(),
         pin_source: Some(settings.pin_source.as_str()),
         auth_attempts: 1,
         diagnostics: Vec::new(),

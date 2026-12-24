@@ -30,11 +30,17 @@ fn hid_error(command: &'static str, error: &HidError) -> NativeError {
     NativeError::bluetooth(command, remedy, error.to_string())
 }
 
-/// The HID path of the board's HID device, if one is present now (#84).
-fn present_board_path() -> Option<String> {
-    let mut backend = HidapiBackend::new().ok()?;
-    let boards = backend.list_boards().ok()?;
-    board_path(&boards).map(str::to_owned)
+/// The board HID devices present now (#84): the path to open, if any, and how
+/// many board candidates were listed.
+fn present_board_path() -> (Option<String>, usize) {
+    let Some(boards) = HidapiBackend::new()
+        .ok()
+        .and_then(|mut backend| backend.list_boards().ok())
+    else {
+        return (None, 0);
+    };
+    let candidates = boards.iter().filter(|d| d.kind.is_candidate()).count();
+    (board_path(&boards).map(str::to_owned), candidates)
 }
 
 /// `bt_scan` on Windows: one inquiry on the first radio. A paired board whose HID
@@ -51,7 +57,7 @@ pub fn scan(_macos_direct: bool) -> Result<Vec<BtDevice>, NativeError> {
         .map_err(|e| NativeError::from_os("bt_scan", &e))?;
     let mut devices: Vec<BtDevice> = found.iter().map(BtDevice::from).collect();
     if devices.iter().any(|d| d.kind == "board" && d.paired) {
-        let path = present_board_path();
+        let (path, _) = present_board_path();
         for device in devices.iter_mut().filter(|d| d.kind == "board" && d.paired) {
             device.hid_path.clone_from(&path);
         }
@@ -93,10 +99,12 @@ pub fn pair(
         })
         .map_err(|e| NativeError::from_pairing("bt_pair", &e))?;
     // The sequence ends once a board candidate is listed, so the path is there.
+    let (hid_path, candidates) = present_board_path();
     Ok(PairingResult {
-        hid_path: present_board_path(),
+        hid_path,
         ..PairingResult::from(&outcome)
-    })
+    }
+    .noting_hid_candidates(candidates))
 }
 
 type Device = BoardDevice<<HidapiBackend as HidBackend>::Handle, StdClock>;

@@ -19,7 +19,7 @@ The pairing assistant runs this sequence (`bl-native-bt`, `Pairer`):
 | 5 | Enable HID | `BluetoothSetServiceState` with the HID service class (`0x1124`) | 2 attempts. |
 | 6 | Wait for the HID device | hidapi enumeration of VID `0x057E` / PID `0x0306` (PRT-03), every 0.5 s for up to 20 s | `bl-native-hid` then opens it. |
 
-After pairing, `bt_pair` returns the board's HID path (`hidPath`). The app passes that path, not the Bluetooth address, as the `id` of `transport_open`. `bt_scan` also gives `hidPath` for a board that is already paired and whose HID device is present, so the app can reconnect without pairing again (WBT-6). One board at a time is supported: a confirmed board (PRT-02 name) is preferred over an unconfirmed candidate (PRT-03), and a Wii Remote is never chosen.
+After pairing, `bt_pair` returns the board's HID path (`hidPath`). The app passes that path, not the Bluetooth address, as the `id` of `transport_open`. `bt_scan` also gives `hidPath` for a board that is already paired and whose HID device is present, so the app can reconnect without pairing again (WBT-6). `bt_pair` also returns the board's Bluetooth `address`, which the app uses as the board identity (calibration cache); the HID path can change when Windows re-enumerates the device. One board at a time is supported: a confirmed board (PRT-02 name) is preferred over an unconfirmed candidate (PRT-03), and a Wii Remote is never chosen. When several board HID devices are present, `bt_pair` adds a `warning:` line to its diagnostics (WBT-6).
 
 Then `bl-native-hid` sends output reports with `WriteFile` first and falls back to `HidD_SetOutputReport` if Windows refuses it. The method that worked is remembered and shown in the diagnostics (WBT-4).
 
