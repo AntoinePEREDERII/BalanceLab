@@ -5,7 +5,8 @@
 //! initialisation stays in TypeScript (CLAUDE.md, invariant 2).
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use bl_native_bt::{DeviceKind, FoundDevice, PairingOutcome, PairingStep, classify_name};
@@ -13,6 +14,8 @@ use serde::Serialize;
 
 use crate::error::NativeError;
 
+#[cfg(any(windows, test))]
+mod hid_link;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
@@ -35,6 +38,10 @@ pub struct BtDevice {
     pub kind: &'static str,
     /// The OS already holds a pairing for it.
     pub paired: bool,
+    /// Windows only: the HID path to pass to `transport_open` when the board's HID
+    /// device is present now (#84). Absent on macOS, where the address is the id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hid_path: Option<String>,
 }
 
 impl BtDevice {
@@ -51,6 +58,7 @@ impl BtDevice {
             name,
             kind,
             paired,
+            hid_path: None,
         }
     }
 }
@@ -131,17 +139,25 @@ pub struct DiagnosticLine {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PairingResult {
+    /// Address of the paired board, `AA:BB:CC:DD:EE:FF` as in `bt_scan`. The
+    /// app's board identity (calibration cache), never the HID path.
+    pub address: String,
     /// PIN variant that worked, or `None` when an existing pairing was kept.
     pub pin_source: Option<&'static str>,
     /// Authentication attempts made.
     pub auth_attempts: u32,
     /// What happened (J+21 steps WBT-2, MBT-4).
     pub diagnostics: Vec<DiagnosticLine>,
+    /// Windows only: the HID path of the paired board, to pass to `transport_open`
+    /// (#84). Absent on macOS, where the address is the id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hid_path: Option<String>,
 }
 
 impl From<&PairingOutcome> for PairingResult {
     fn from(outcome: &PairingOutcome) -> Self {
         Self {
+            address: outcome.board.to_string(),
             pin_source: outcome.pin_source.map(bl_native_bt::PinSource::as_str),
             auth_attempts: outcome.auth_attempts,
             diagnostics: outcome
@@ -152,7 +168,27 @@ impl From<&PairingOutcome> for PairingResult {
                     event: entry.event.clone(),
                 })
                 .collect(),
+            hid_path: None,
         }
+    }
+}
+
+impl PairingResult {
+    /// Notes in the diagnostics when more than one board HID device is present:
+    /// only one board at a time is supported, and the first one is opened
+    /// (#84, J+21 WBT-6).
+    #[must_use]
+    pub fn noting_hid_candidates(mut self, candidates: usize) -> Self {
+        if candidates > 1 {
+            let t_ms = self.diagnostics.last().map_or(0, |line| line.t_ms);
+            self.diagnostics.push(DiagnosticLine {
+                t_ms,
+                event: format!(
+                    "warning: {candidates} board HID devices present; the first one is used"
+                ),
+            });
+        }
+        self
     }
 }
 
@@ -217,10 +253,13 @@ pub trait OpenBoard: Send {
 
 type Registry = HashMap<String, Box<dyn OpenBoard>>;
 
-/// Bluetooth state kept by the app: the time origin and the open boards.
+/// Bluetooth state kept by the app: the time origin, the open boards and the
+/// cancel flag of the running pairing.
 pub struct BtState {
     origin: Instant,
     open: Mutex<Registry>,
+    /// The cancel flag of the latest pairing; each `bt_pair` gets its own (#85).
+    pair_cancel: Mutex<Arc<AtomicBool>>,
 }
 
 impl Default for BtState {
@@ -228,6 +267,7 @@ impl Default for BtState {
         Self {
             origin: Instant::now(),
             open: Mutex::new(HashMap::new()),
+            pair_cancel: Mutex::new(Arc::new(AtomicBool::new(false))),
         }
     }
 }
@@ -239,6 +279,30 @@ impl std::fmt::Debug for dyn OpenBoard {
 }
 
 impl BtState {
+    /// Starts a pairing and returns its own cancel flag (#85). The pairing
+    /// before it, if still running, is cancelled: two sequences never keep
+    /// running on the same radio, and a cancel sent just before a retry is
+    /// not lost.
+    pub fn begin_pairing(&self) -> Arc<AtomicBool> {
+        let fresh = Arc::new(AtomicBool::new(false));
+        let previous = std::mem::replace(&mut *self.lock_pair_cancel(), Arc::clone(&fresh));
+        previous.store(true, Ordering::SeqCst);
+        fresh
+    }
+
+    /// Asks the latest pairing to stop at its next step. When it has already
+    /// ended this has no effect: the next pairing gets a fresh flag.
+    pub fn cancel_pairing(&self) {
+        self.lock_pair_cancel().store(true, Ordering::SeqCst);
+    }
+
+    fn lock_pair_cancel(&self) -> std::sync::MutexGuard<'_, Arc<AtomicBool>> {
+        // The guarded value is a plain flag, so a poisoned lock is still usable.
+        self.pair_cancel
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     /// The native time origin, one per app run, shared by every open.
     #[must_use]
     pub fn origin(&self) -> Instant {
@@ -341,6 +405,42 @@ mod tests {
     }
 
     #[test]
+    fn a_cancel_before_any_pairing_does_not_reach_the_next_one() {
+        let state = BtState::default();
+        state.cancel_pairing();
+        assert!(!state.begin_pairing().load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_cancel_reaches_the_running_pairing() {
+        let state = BtState::default();
+        let running = state.begin_pairing();
+        state.cancel_pairing();
+        assert!(running.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_retry_after_a_cancel_keeps_the_old_pairing_cancelled() {
+        let state = BtState::default();
+        let old = state.begin_pairing();
+        state.cancel_pairing();
+        let retry = state.begin_pairing();
+        assert!(old.load(Ordering::SeqCst));
+        assert!(!retry.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_new_pairing_cancels_the_one_still_running() {
+        let state = BtState::default();
+        let old = state.begin_pairing();
+        let new = state.begin_pairing();
+        assert!(old.load(Ordering::SeqCst));
+        assert!(!new.load(Ordering::SeqCst));
+        state.cancel_pairing();
+        assert!(new.load(Ordering::SeqCst));
+    }
+
+    #[test]
     fn scan_result_classifies_by_name() {
         let found = FoundDevice {
             address: BtAddress([0, 0x1E, 0x35, 1, 2, 3]),
@@ -396,8 +496,49 @@ mod tests {
         };
         assert_eq!(
             to_json(&PairingResult::from(&outcome)),
-            json!({"pinSource": "board-address-reversed", "authAttempts": 3, "diagnostics": [{"tMs": 12, "event": "start"}]})
+            json!({"address": "00:00:00:00:00:00", "pinSource": "board-address-reversed", "authAttempts": 3, "diagnostics": [{"tMs": 12, "event": "start"}]})
         );
+        let with_path = PairingResult {
+            hid_path: Some(r"\\?\hid#board".into()),
+            ..PairingResult::from(&outcome)
+        };
+        assert_eq!(to_json(&with_path)["hidPath"], json!(r"\\?\hid#board"));
+    }
+
+    #[test]
+    fn several_board_hid_devices_leave_a_warning() {
+        let outcome = PairingOutcome {
+            board: BtAddress([0x00, 0x1E, 0x35, 0x01, 0x02, 0x03]),
+            pin_source: None,
+            auth_attempts: 0,
+            diagnostics: vec![DiagnosticEntry {
+                t_ms: 40,
+                event: "paired".into(),
+            }],
+        };
+        let one = PairingResult::from(&outcome).noting_hid_candidates(1);
+        assert_eq!(one.diagnostics.len(), 1);
+        assert_eq!(one.address, "00:1E:35:01:02:03");
+        let two = PairingResult::from(&outcome).noting_hid_candidates(2);
+        assert_eq!(two.diagnostics.len(), 2);
+        assert_eq!(two.diagnostics[1].t_ms, 40);
+        assert!(
+            two.diagnostics[1]
+                .event
+                .starts_with("warning: 2 board HID devices")
+        );
+    }
+
+    #[test]
+    fn scan_result_carries_the_hid_path_only_when_known() {
+        let mut device = BtDevice::new(
+            "00:1E:35:01:02:03".into(),
+            "Nintendo RVL-WBC-01".into(),
+            true,
+        );
+        assert!(to_json(&device).get("hidPath").is_none());
+        device.hid_path = Some("path-1".into());
+        assert_eq!(to_json(&device)["hidPath"], json!("path-1"));
     }
 
     #[test]

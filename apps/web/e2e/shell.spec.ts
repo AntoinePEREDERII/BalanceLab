@@ -4,6 +4,7 @@ import { choose, openWith, useBaselineFont } from './fixtures.ts';
 
 const MENU_EN = [
   ['Home', '#/home'],
+  ['Connection', '#/connect'],
   ['Measure', '#/measure'],
   ['Health/Physio', '#/health'],
   ['Games', '#/games'],
@@ -15,6 +16,7 @@ const MENU_EN = [
 
 const MENU_FR = [
   'Accueil',
+  'Connexion',
   'Mesure',
   'Santé/Kiné',
   'Jeux',
@@ -94,7 +96,7 @@ test('keyboard: skip link, menu and visible focus', async ({ page }) => {
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Measure');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connection');
 
   await skip.focus();
   await page.keyboard.press('Enter');
@@ -110,7 +112,7 @@ test('reduced motion turns transitions off', async ({ page }) => {
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const hash of ['#/home', '#/settings', '#/about']) {
+  for (const hash of ['#/home', '#/connect', '#/settings', '#/about']) {
     test(`no WCAG A/AA violation: ${hash} in ${theme}`, async ({ page }) => {
       await openWith(page, { firstRunAccepted: true, theme, showLab: true }, hash);
       const results = await new AxeBuilder({ page })

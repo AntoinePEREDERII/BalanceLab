@@ -278,7 +278,7 @@ y = (W/2) · ((TR + TL) − (BR + BL)) / total
 | `bl-native-input` | Synthetic keyboard/mouse for the Controller mode (`enigo`). macOS needs the Accessibility permission. |
 | `bl-native-api` | Local WebSocket server on `127.0.0.1` for external games (P2). |
 
-The Tauri app crate exposes these commands: `transport_list`, `transport_open`, `transport_send`, `transport_close`, `bt_scan`, `bt_pair`, `input_start`, `input_stop`.
+The Tauri app crate exposes these commands: `transport_list`, `transport_open`, `transport_send`, `transport_close`, `bt_scan`, `bt_pair`, `bt_pair_cancel`, `input_start`, `input_stop`.
 
 Tauri plugins: SQL (SQLite), dialog/fs (exports), log, and updater (P2).
 

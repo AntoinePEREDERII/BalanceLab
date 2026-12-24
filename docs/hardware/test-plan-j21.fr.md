@@ -13,12 +13,12 @@ Résumé du plan [`test-plan-j21.md`](test-plan-j21.md) (en anglais, il fait foi
 - Une personne de **60 à 90 kg** (toi, ou un volontaire d'accord).
 - En option : un thermomètre, un multimètre, une Wiimote.
 
-## Le déroulé (environ 5 h)
+## Le déroulé (environ 5 h 30)
 
 | Bloc | Quoi | Où | Durée |
 |---|---|---|---|
 | 1 | Flasher le Link, installer l'app | PC + Mac | 45 min |
-| 2 | Link sur Windows, puis mesures | PC | 2 h |
+| 2 | Link sur Windows, sondes du protocole, puis mesures | PC | 2 h 30 |
 | 3 | Bluetooth direct Windows | PC | 45 min |
 | 4 | Link sur macOS, pesée | Mac | 45 min |
 | 5 | Essai Bluetooth direct macOS | Mac | 30 min |
@@ -31,6 +31,7 @@ Résumé du plan [`test-plan-j21.md`](test-plan-j21.md) (en anglais, il fait foi
 - **Écartement des pieds** : mesuré au mm, pour trancher entre 228 et 238 mm.
 - **Station debout immobile** : 60 s, pour le rythme des mesures.
 - **Piles et température** : valeurs brutes, piles neuves puis usagées.
+- **Sondes du protocole** (LNK-16 à LNK-23) : des commandes tapées dans `link-cli.py` pour vérifier ce que l'app ne montre pas : état des piles, accusés de réception, lectures mémoire, délais de réponse. Pendant la pause, la planche reste connectée sans rien faire 15 min, pour voir si elle s'éteint seule. La sonde LNK-23 (écriture à `0xA400F1`) ne sert que si un capteur reste figé : elle est expérimentale, une seule source dit qu'elle répare un capteur mort, et son effet est sinon inconnu. Dans le doute, on la saute.
 - **Étiquette sous la planche** : charge maximale. On ne la dépasse jamais.
 - **Bluetooth direct sur Mac (S3)** : un échec est un résultat valable. Sur macOS 27, l'appairage par l'API publique est réputé échouer ; on note à quelle étape ça s'arrête. Un petit outil en ligne de commande (`macos_probe`) permet l'essai même si l'app n'a pas encore l'option.
 
