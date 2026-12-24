@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * Host-side tests of the Link session (components/link_protocol/link_session.c):
  * docs/link/serial-protocol.md §2 (receiving), §5 (sessions) and §6 (versioning).

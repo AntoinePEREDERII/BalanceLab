@@ -87,7 +87,7 @@ Order anything missing **before 2026-12-26** so it arrives in time. Issue #31 tr
 
 | ID | Do | Expected | Evidence |
 |---|---|---|---|
-| SET-1 | Flash the Link: plug the ESP32 into the computer with Chrome/Edge, open the flasher page, click Install, choose the serial port. | The flasher reports success. The firmware version is shown. | Screenshot; firmware version. |
+| SET-1 | Flash the Link: plug the ESP32 into the computer with Chrome/Edge, open the flasher page, click Install, choose the serial port. Without the flasher page (#17), use the esptool command of `docs/link/flashing-and-pairing.md` §4. | The flasher reports success. The firmware version is shown. | Screenshot; firmware version. |
 | SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI). If it does not, install the vendor driver from the install guide (#27) and note it. | Screenshot; chip and driver noted. |
 | SET-3 | Install BalanceLab on **Windows** and on the **Mac** from the installers. Follow the first-launch steps for unsigned builds (`docs/install.md`). | The app opens on both. The About screen shows the version and both notices. | Screenshots; version and commit. |
 | SET-4 | Note the environment on both computers: OS version and build, Bluetooth adapter, app version, firmware version, board serial number (under the board). On the Mac: `sw_vers` and `system_profiler SPBluetoothDataType`. On Windows: `winver` and Device Manager → Bluetooth. | All noted in the results sheet. | Text. |
@@ -122,6 +122,16 @@ Spec §7.2. Merged from #11, #13 and #15 (section 11).
 | LNK-S4 🔴 | Switch the board off with its power button, wait 10 s, switch it on and press the power button again. Do not press SYNC. | `L connected … incoming`: the board reconnects to the Link by itself. | PRT-14 | Serial log. |
 
 If LNK-S1 or LNK-S2 fails, flash `firmware/spikes/bluepad32-raw` and repeat them (connection is automatic during `s`). Write both results in the #11 follow-up; a change of stack needs a new ADR.
+
+**Link firmware checks (#13).** They run the real Link firmware (protocol v1) with `tools/firmware/link-cli.py`, without the app, so they can run before #15 and before J+21 on one of the owner's boards (#31). The steps follow `docs/link/flashing-and-pairing.md` (French: `flashing-and-pairing.fr.md`). Start `link-cli.py <port> --log lnk-firmware.jsonl` once and keep the log for all five steps.
+
+| ID | Do | Expected | Facts | Evidence |
+|---|---|---|---|---|
+| LNK-11 | Run `python -m esptool --port <port> chip_id`, then flash `balancelab-link-esp32.bin` at `0x0` (guide §3–§4). Start `link-cli.py`. | `Chip is ESP32-D0WD…`; esptool verifies the hash. `HELLO_ACK protocolVersion=1 firmwareVersion=0.1.0` with the Link's address and `capabilities=3`. The status LED lights (GPIO22 on the LOLIN32 Lite, active-low): if it does not, note which LED does, if any. | Link protocol §5 | Terminal output; note of the LED. |
+| LNK-12 🔴 | `scan 10`, press SYNC, then `connect <address>` (host-pin). If it ends `disconnected`, repeat with `board-pin`. | `found` with the board's address; then `connecting`, `pairing`, `LOG pin reply (host address reversed)`, `connected`. Note which PIN rule works and any status number. | PRT-02, PRT-14 | `lnk-firmware.jsonl`; note. |
+| LNK-13 🔴 | `out 11 10`, then `out 11 00`; then `out 12 04 34` and stand on the board; then `quiet` for 60 s and `verbose`. | The power LED follows the two `out 11` commands. `REPORT_IN` bodies start with report ID `34` (no `A1` header, PRT-21) and change with the load. The count after 60 s is in the thousands. | PRT-09, PRT-10, PRT-21 | Log; note or photo of the LED. |
+| LNK-14 🔴 | From the log of LNK-13, compute the intervals between `tUs` values. | Irregular intervals, compared with PRT-15 (clusters 1–5, 18, 28 ms) and with LNK-S3. `tUs` only increases. | PRT-15 | Interval histogram. |
+| LNK-15 🔴 | Switch the board off with its power button, wait 10 s, switch it on and press the power button. Do not press SYNC. Then unplug the Link USB for 10 s, plug it back, start `link-cli.py` again and repeat the board power cycle. | `LOG board connected to the Link` then `connected` both times: the bond survives a Link reset (stored in NVS). | PRT-14 | Log. |
 
 ---
 
@@ -276,7 +286,7 @@ Facts marked `verify` or `research` in spec §8.3 come first. Facts marked `prob
 |---|---|---|
 | PRT-08 Temperature and battery bytes | verify | MEA-9 |
 | PRT-09 Reporting mode | verify | MEA-9 |
-| PRT-14 Pairing PIN | verify | LNK-3, LNK-10, MAC-3, WBT-2, MBT-4 |
+| PRT-14 Pairing PIN | verify | LNK-3, LNK-10, LNK-12, LNK-15, MAC-3, WBT-2, MBT-4 |
 | PRT-17 Sensor spacing and orientation | verify | MEA-2, MEA-3 |
 | PRT-18 Maximum rated load | verify | MEA-10 |
 | PRT-19 Temperature compensation | research | MEA-9 (temperature byte against room temperature and over time) |
@@ -302,7 +312,7 @@ The Link, Windows and macOS issues each ask for J+21 steps. They live in this pl
 | Issue | Asks for | Steps here | Owner |
 |---|---|---|---|
 | #11 Link stack spike | pairing, report rate, reconnection (ADR-002) | LNK-S1…LNK-S4, LNK-3, MEA-6 | T3 Link |
-| #13 Link firmware | flashing, handshake, pairing, live reports, reconnection | SET-1, LNK-1…LNK-10, MAC-3 | T3 Link |
+| #13 Link firmware | flashing, handshake, pairing, live reports, reconnection | SET-1, LNK-11…LNK-15, LNK-1…LNK-10, MAC-3 | T3 Link |
 | #15 Link transports | manual steps, CP210x and CH340 drivers on Windows and macOS | SET-2, LNK-9, MAC-1, MAC-7 | T3 Link |
 | #17 Web flasher | flashing from Chrome/Edge | SET-1 | T3 Link |
 | #18 Windows Bluetooth | manual steps, which logs to collect | WBT-1…WBT-8 | T4 Windows Bluetooth |

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Consistent Overhead Byte Stuffing (Cheshire and Baker, 1999), without the delimiter. */
 #include "link_protocol.h"
 

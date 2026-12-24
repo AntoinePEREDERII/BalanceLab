@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* The Link side of a serial session (docs/link/serial-protocol.md §2, §5, §6). */
 #include <string.h>
 

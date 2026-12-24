@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Splits the serial byte stream into frames on 0x00 (docs/link/serial-protocol.md §2). */
 #include "link_protocol.h"
 

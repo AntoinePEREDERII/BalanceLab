@@ -8,9 +8,7 @@ use std::time::Instant;
 
 use bl_native_bt::windows::Win32Bluetooth;
 use bl_native_bt::{BluetoothApi, HidProbe, Pairer, PairingConfig, Remedy, SystemClock};
-use bl_native_hid::{
-    BoardDevice, HidBackend, HidError, HidapiBackend, HidapiHandle, OutputPolicy, StdClock,
-};
+use bl_native_hid::{BoardDevice, HidBackend, HidError, HidapiBackend, OutputPolicy, StdClock};
 
 use super::{BtDevice, BtHidEvent, EventSink, OpenBoard, PairingResult, PairingStepEvent};
 use crate::error::NativeError;
@@ -79,7 +77,7 @@ pub fn pair(
     Ok(PairingResult::from(&outcome))
 }
 
-type Device = BoardDevice<HidapiHandle, StdClock>;
+type Device = BoardDevice<<HidapiBackend as HidBackend>::Handle, StdClock>;
 
 struct WindowsBoard {
     device: Arc<Mutex<Device>>,
@@ -95,7 +93,7 @@ impl OpenBoard for WindowsBoard {
             .map_err(|_| NativeError::invalid("transport_send", "device lock is poisoned"))?;
         device
             .send(bytes)
-            .map(|method| method.as_str())
+            .map(bl_native_hid::OutputMethod::as_str)
             .map_err(|e| hid_error("transport_send", &e))
     }
 
