@@ -58,6 +58,56 @@ impl fmt::Display for BtError {
 
 impl std::error::Error for BtError {}
 
+/// What the UI should do about a Bluetooth direct error (spec §11), on every OS.
+/// The UI owns the wording (FR/EN); [`Remedy::as_str`] is its stable key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Remedy {
+    /// Turn the experimental option on first.
+    EnableSetting,
+    /// Grant Bluetooth access in System Settings → Privacy & Security → Bluetooth.
+    GrantPermission,
+    /// Turn Bluetooth on.
+    TurnBluetoothOn,
+    /// Retry, with the SYNC-button instructions (spec §11, "board not answering pairing").
+    RetryWithSync,
+    /// Reconnect with backoff (spec §11, "connection lost").
+    Reconnect,
+    /// Use the BalanceLab Link instead (spec §7.3: the Link is the macOS fallback).
+    UseLink,
+}
+
+impl Remedy {
+    /// Stable key for the UI, in camelCase (`retryWithSync`).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::EnableSetting => "enableSetting",
+            Self::GrantPermission => "grantPermission",
+            Self::TurnBluetoothOn => "turnBluetoothOn",
+            Self::RetryWithSync => "retryWithSync",
+            Self::Reconnect => "reconnect",
+            Self::UseLink => "useLink",
+        }
+    }
+}
+
+impl BtErrorKind {
+    /// The remedy for an OS error of this kind, so that both OS paths share one
+    /// vocabulary (spec §11).
+    #[must_use]
+    pub fn remedy(self) -> Remedy {
+        match self {
+            Self::NoAdapter => Remedy::TurnBluetoothOn,
+            Self::Timeout
+            | Self::AuthenticationRejected
+            | Self::Cancelled
+            | Self::NotFound
+            | Self::Busy => Remedy::RetryWithSync,
+            Self::Other => Remedy::UseLink,
+        }
+    }
+}
+
 /// Where the pairing sequence stopped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairingFailure {
@@ -171,6 +221,42 @@ impl std::error::Error for PairingError {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remedy_keys_are_camel_case() {
+        let keys: Vec<&str> = [
+            Remedy::EnableSetting,
+            Remedy::GrantPermission,
+            Remedy::TurnBluetoothOn,
+            Remedy::RetryWithSync,
+            Remedy::Reconnect,
+            Remedy::UseLink,
+        ]
+        .into_iter()
+        .map(Remedy::as_str)
+        .collect();
+        assert_eq!(
+            keys,
+            [
+                "enableSetting",
+                "grantPermission",
+                "turnBluetoothOn",
+                "retryWithSync",
+                "reconnect",
+                "useLink"
+            ]
+        );
+    }
+
+    #[test]
+    fn os_error_kinds_share_the_remedies() {
+        assert_eq!(BtErrorKind::NoAdapter.remedy(), Remedy::TurnBluetoothOn);
+        assert_eq!(
+            BtErrorKind::AuthenticationRejected.remedy(),
+            Remedy::RetryWithSync
+        );
+        assert_eq!(BtErrorKind::Other.remedy(), Remedy::UseLink);
+    }
 
     #[test]
     fn every_failure_but_cancel_ends_with_the_link_suggestion() {

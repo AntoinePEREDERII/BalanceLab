@@ -80,6 +80,64 @@ const en = {
       body: 'This Mac could not keep a direct connection with the board.',
     },
   },
+  pairing: {
+    title: 'Pair the board over Bluetooth',
+    intro: 'Pairing links the board to this computer. You usually do it once per computer.',
+    prepare: [
+      'Put batteries in the board and switch it on.',
+      'Keep the board close to the computer.',
+      'Press the SYNC button of the board, then start pairing right away.',
+    ],
+    start: 'Start pairing',
+    cancel: 'Cancel',
+    retry: 'Try again',
+    useLink: 'Use the BalanceLab Link',
+    progressLabel: 'Pairing progress',
+    stage: {
+      scan: 'Find the board',
+      authenticate: 'Pair',
+      enableHid: 'Enable the board as an input device',
+      waitHid: 'Wait for the computer',
+    },
+    stageState: { done: 'done', current: 'in progress', pending: 'to do' },
+    step: {
+      scanning: 'Looking for the board (round {{round}})…',
+      found: 'Board found.',
+      removingStale: 'Removing the old pairing of the board…',
+      authenticating: 'Pairing with the board (attempt {{attempt}})…',
+      enablingHidService: 'Enabling the board as an input device…',
+      waitingForHid: 'Waiting for the computer to finish…',
+      paired: 'Paired.',
+      starting: 'Starting…',
+    },
+    pairedTitle: 'The board is paired',
+    pairedBody: 'You can now connect to it.',
+    failedTitle: 'Pairing did not work',
+    failure: {
+      'no-adapter': 'No Bluetooth adapter is available on this computer.',
+      'board-not-found': 'No board answered.',
+      'authentication-failed': 'The board refused the pairing.',
+      'hid-service-failed': 'The computer could not enable the board as an input device.',
+      'hid-device-timeout':
+        'The board paired, but the computer did not finish setting it up in time.',
+      cancelled: 'Pairing was cancelled.',
+      unexpected: 'Pairing stopped because of an unexpected error.',
+    },
+    adviceTitle: 'What you can do',
+    advice: {
+      'check-adapter':
+        'Check that Bluetooth is on and that the computer has a working Bluetooth adapter.',
+      'press-sync-and-retry':
+        'Press the SYNC button of the board again, then try again right away.',
+      'remove-board-in-settings':
+        'Remove the board from the Bluetooth settings of the computer, then try again.',
+      'not-a-balance-board':
+        'The device that answered is a Wii Remote, not a balance board. Press SYNC on the board itself.',
+      'use-link': 'Use the BalanceLab Link: it does not need pairing and works on every computer.',
+    },
+    diagnostics: 'Pairing diagnostics',
+    diagnosticsHint: 'Attach this text to a bug report. It contains no personal data.',
+  },
   quality: {
     label: 'Quality',
     complete: 'Complete',
@@ -178,6 +236,68 @@ const fr: Texts = {
       title: 'Le Bluetooth direct ne fonctionne pas ici',
       body: "Ce Mac n'a pas pu garder une connexion directe avec la planche.",
     },
+  },
+  pairing: {
+    title: 'Appairer la planche en Bluetooth',
+    intro:
+      "L'appairage relie la planche à cet ordinateur. On le fait en général une fois par ordinateur.",
+    prepare: [
+      'Mettez des piles dans la planche et allumez-la.',
+      "Gardez la planche près de l'ordinateur.",
+      "Appuyez sur le bouton SYNC de la planche, puis lancez l'appairage tout de suite.",
+    ],
+    start: "Lancer l'appairage",
+    cancel: 'Annuler',
+    retry: 'Réessayer',
+    useLink: 'Utiliser le BalanceLab Link',
+    progressLabel: "Avancement de l'appairage",
+    stage: {
+      scan: 'Trouver la planche',
+      authenticate: 'Appairer',
+      enableHid: "Activer la planche comme périphérique d'entrée",
+      waitHid: "Attendre l'ordinateur",
+    },
+    stageState: { done: 'fait', current: 'en cours', pending: 'à faire' },
+    step: {
+      scanning: 'Recherche de la planche (tour {{round}})…',
+      found: 'Planche trouvée.',
+      removingStale: "Suppression de l'ancien appairage de la planche…",
+      authenticating: 'Appairage avec la planche (essai {{attempt}})…',
+      enablingHidService: "Activation de la planche comme périphérique d'entrée…",
+      waitingForHid: "L'ordinateur termine la configuration…",
+      paired: 'Appairée.',
+      starting: 'Démarrage…',
+    },
+    pairedTitle: 'La planche est appairée',
+    pairedBody: 'Vous pouvez maintenant vous y connecter.',
+    failedTitle: "L'appairage n'a pas fonctionné",
+    failure: {
+      'no-adapter': "Aucun adaptateur Bluetooth n'est disponible sur cet ordinateur.",
+      'board-not-found': "Aucune planche n'a répondu.",
+      'authentication-failed': "La planche a refusé l'appairage.",
+      'hid-service-failed':
+        "L'ordinateur n'a pas pu activer la planche comme périphérique d'entrée.",
+      'hid-device-timeout':
+        "La planche est appairée, mais l'ordinateur n'a pas fini de la configurer à temps.",
+      cancelled: "L'appairage a été annulé.",
+      unexpected: "L'appairage s'est arrêté à cause d'une erreur inattendue.",
+    },
+    adviceTitle: 'Que faire',
+    advice: {
+      'check-adapter':
+        "Vérifiez que le Bluetooth est activé et que l'ordinateur a un adaptateur Bluetooth qui fonctionne.",
+      'press-sync-and-retry':
+        'Appuyez de nouveau sur le bouton SYNC de la planche, puis réessayez tout de suite.',
+      'remove-board-in-settings':
+        "Retirez la planche des réglages Bluetooth de l'ordinateur, puis réessayez.",
+      'not-a-balance-board':
+        "L'appareil qui a répondu est une Wii Remote, pas une planche d'équilibre. Appuyez sur SYNC sur la planche elle-même.",
+      'use-link':
+        "Utilisez le BalanceLab Link : il n'a pas besoin d'appairage et fonctionne sur tous les ordinateurs.",
+    },
+    diagnostics: "Diagnostic de l'appairage",
+    diagnosticsHint:
+      'Joignez ce texte à un signalement de bug. Il ne contient aucune donnée personnelle.',
   },
   quality: {
     label: 'Qualité',

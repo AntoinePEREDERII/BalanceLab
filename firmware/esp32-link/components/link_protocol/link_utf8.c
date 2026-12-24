@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Strict UTF-8 checks (RFC 3629): no overlongs, no surrogates, nothing over U+10FFFF. */
 #include "link_protocol.h"
 

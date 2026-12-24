@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Firmware version (semantic versioning), sent in HELLO_ACK. Separate from the protocol
  * version (docs/link/serial-protocol.md §6). */
 #pragma once

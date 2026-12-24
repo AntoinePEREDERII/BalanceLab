@@ -142,9 +142,17 @@ export class BtHidTransport implements Transport {
     if (this.#phase === 'opening' || this.#phase === 'open')
       throw new BtHidError('already-open', 'already open');
 
+    const reopening = this.#phase === 'dropped';
     const session = ++this.#session;
     this.#phase = 'opening';
     this.#emitState('connecting');
+    if (reopening) {
+      // Free the old native handle first, in case the native side did not
+      // close it when the link dropped. It may already be gone: ignore errors.
+      await this.#bridge.close({ id: this.#id }).catch(() => undefined);
+      if (this.#currentPhase() !== 'opening')
+        throw new BtHidError('closed', 'closed while reopening');
+    }
     try {
       await this.#bridge.open(
         { kind: 'bt-hid', id: this.#id, macosBluetoothDirect: this.#macos },

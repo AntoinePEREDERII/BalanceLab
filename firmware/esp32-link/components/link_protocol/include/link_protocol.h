@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * BalanceLab Link serial protocol v1: framing and message codec.
  *

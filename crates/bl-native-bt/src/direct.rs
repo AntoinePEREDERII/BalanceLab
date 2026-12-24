@@ -1,5 +1,6 @@
-//! Platform-neutral pieces of Bluetooth direct: constants, framing, pairing PIN,
-//! settings and errors.
+//! Platform-neutral pieces of Bluetooth direct: constants, framing, settings and
+//! errors. Addresses and the pairing PIN are shared with the Windows path
+//! ([`crate::BtAddress`], [`crate::pairing_pin`]).
 //!
 //! The OS modules (`macos`, later `windows` and `linux`) only move bytes. Everything
 //! here is pure and tested on every OS.
@@ -7,13 +8,16 @@
 use std::fmt;
 use std::time::Instant;
 
+use crate::address::AddressError;
+use crate::error::Remedy;
+use crate::pin::PinSource;
+
 /// L2CAP PSM of the HID control channel (PRT-21).
 pub const PSM_CONTROL: u16 = 0x11;
 /// L2CAP PSM of the HID interrupt channel, which carries input and output reports (PRT-21).
 pub const PSM_INTERRUPT: u16 = 0x13;
 
-/// Bluetooth name of the board (PRT-02).
-pub const BOARD_NAME: &str = "Nintendo RVL-WBC-01";
+pub use crate::pairing::BOARD_NAME;
 
 /// Transaction header byte before an input report on the air (PRT-21).
 pub const HEADER_INPUT: u8 = 0xA1;
@@ -29,87 +33,19 @@ pub fn is_board_name(name: &str) -> bool {
     name.trim() == BOARD_NAME
 }
 
-/// A Bluetooth device address, most significant byte first, as people write it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct BdAddr(pub [u8; 6]);
-
-impl BdAddr {
-    /// Parses `11:22:33:44:55:66` or `11-22-33-44-55-66`, in either case.
-    ///
-    /// # Errors
-    ///
-    /// [`BtError::BadAddress`] when the text is not six two-digit hex bytes.
-    pub fn parse(text: &str) -> Result<Self, BtError> {
-        let bad = || BtError::BadAddress(text.to_owned());
-        let parts: Vec<&str> = text.trim().split([':', '-']).collect();
-        if parts.len() != 6 {
-            return Err(bad());
-        }
-        let mut bytes = [0u8; 6];
-        for (byte, part) in bytes.iter_mut().zip(parts) {
-            if part.len() != 2 {
-                return Err(bad());
-            }
-            *byte = u8::from_str_radix(part, 16).map_err(|_| bad())?;
-        }
-        Ok(Self(bytes))
-    }
-
-    /// The bytes in reverse order, least significant first.
-    #[must_use]
-    pub fn reversed(self) -> [u8; 6] {
-        let mut bytes = self.0;
-        bytes.reverse();
-        bytes
-    }
-}
-
-impl fmt::Display for BdAddr {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (index, byte) in self.0.iter().enumerate() {
-            if index > 0 {
-                f.write_str(":")?;
-            }
-            write!(f, "{byte:02X}")?;
-        }
-        Ok(())
-    }
-}
-
-/// Which address the pairing PIN is made of (PRT-14, `verify`: both stay selectable).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum PinMode {
-    /// The host adapter's address, reversed. Used with the board's SYNC button; the
-    /// board then remembers the host (bonding).
-    #[default]
-    HostAddress,
-    /// The board's own address, reversed (temporary pairing on the Wii Remote; unknown
-    /// whether the board supports it).
-    BoardAddress,
-}
-
-/// The 6-byte binary pairing PIN (PRT-14).
-#[must_use]
-pub fn pairing_pin(mode: PinMode, host: BdAddr, board: BdAddr) -> [u8; 6] {
-    match mode {
-        PinMode::HostAddress => host.reversed(),
-        PinMode::BoardAddress => board.reversed(),
-    }
-}
-
 /// Removes the `0xA1` header from a packet read on the interrupt channel, giving the
 /// `RawReport` bytes: report ID, then payload (PRT-21, spec §6.3).
 ///
 /// # Errors
 ///
-/// [`BtError::Framing`] when the packet is empty, has no report ID, or does not start
+/// [`DirectError::Framing`] when the packet is empty, has no report ID, or does not start
 /// with `0xA1`.
-pub fn strip_input_header(packet: &[u8]) -> Result<&[u8], BtError> {
+pub fn strip_input_header(packet: &[u8]) -> Result<&[u8], DirectError> {
     match packet {
         [HEADER_INPUT, report @ ..] if !report.is_empty() => Ok(report),
-        [HEADER_INPUT] => Err(BtError::Framing("input packet has no report ID".into())),
-        [] => Err(BtError::Framing("empty input packet".into())),
-        [other, ..] => Err(BtError::Framing(format!(
+        [HEADER_INPUT] => Err(DirectError::Framing("input packet has no report ID".into())),
+        [] => Err(DirectError::Framing("empty input packet".into())),
+        [other, ..] => Err(DirectError::Framing(format!(
             "input packet starts with {other:#04x}, expected {HEADER_INPUT:#04x}"
         ))),
     }
@@ -120,10 +56,10 @@ pub fn strip_input_header(packet: &[u8]) -> Result<&[u8], BtError> {
 ///
 /// # Errors
 ///
-/// [`BtError::Framing`] when the report is empty.
-pub fn frame_output(report: &[u8]) -> Result<Vec<u8>, BtError> {
+/// [`DirectError::Framing`] when the report is empty.
+pub fn frame_output(report: &[u8]) -> Result<Vec<u8>, DirectError> {
     if report.is_empty() {
-        return Err(BtError::Framing("empty output report".into()));
+        return Err(DirectError::Framing("empty output report".into()));
     }
     let mut packet = Vec::with_capacity(report.len() + 1);
     packet.push(HEADER_OUTPUT);
@@ -175,7 +111,7 @@ impl SessionClock {
     /// # Errors
     ///
     /// As [`strip_input_header`].
-    pub fn report(&self, packet: &[u8]) -> Result<RawReport, BtError> {
+    pub fn report(&self, packet: &[u8]) -> Result<RawReport, DirectError> {
         let t_us = self.now_us();
         Ok(RawReport {
             bytes: strip_input_header(packet)?.to_vec(),
@@ -194,7 +130,7 @@ pub struct MacosBtSettings {
     /// The user turned the experimental option on.
     pub enabled: bool,
     /// Which address the pairing PIN uses (PRT-14).
-    pub pin_mode: PinMode,
+    pub pin_source: PinSource,
     /// Inquiry length in seconds (the Bluetooth inquiry unit is 1.28 s; the OS rounds).
     pub inquiry_seconds: u8,
     /// How long to wait for pairing to finish, in seconds.
@@ -205,7 +141,7 @@ impl Default for MacosBtSettings {
     fn default() -> Self {
         Self {
             enabled: false,
-            pin_mode: PinMode::HostAddress,
+            pin_source: PinSource::HostAddressReversed,
             inquiry_seconds: 10,
             pairing_timeout_seconds: 30,
         }
@@ -217,36 +153,19 @@ impl MacosBtSettings {
     ///
     /// # Errors
     ///
-    /// [`BtError::Disabled`] when `enabled` is false.
-    pub fn ensure_enabled(&self) -> Result<(), BtError> {
+    /// [`DirectError::Disabled`] when `enabled` is false.
+    pub fn ensure_enabled(&self) -> Result<(), DirectError> {
         if self.enabled {
             Ok(())
         } else {
-            Err(BtError::Disabled)
+            Err(DirectError::Disabled)
         }
     }
 }
 
-/// What the UI should do about an error (spec §11).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Remedy {
-    /// Turn the experimental option on first.
-    EnableSetting,
-    /// Grant Bluetooth access in System Settings → Privacy & Security → Bluetooth.
-    GrantPermission,
-    /// Turn Bluetooth on.
-    TurnBluetoothOn,
-    /// Retry, with the SYNC-button instructions (spec §11, "board not answering pairing").
-    RetryWithSync,
-    /// Reconnect with backoff (spec §11, "connection lost").
-    Reconnect,
-    /// Use the BalanceLab Link instead (spec §7.3: the Link is the macOS fallback).
-    UseLink,
-}
-
 /// Errors of Bluetooth direct. OS codes are kept raw for the diagnostics text.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BtError {
+pub enum DirectError {
     /// The experimental option is off.
     Disabled,
     /// Bluetooth direct is not implemented on this OS yet.
@@ -285,7 +204,7 @@ pub enum BtError {
     Framing(String),
 }
 
-impl BtError {
+impl DirectError {
     /// What the UI should offer the user (spec §11).
     #[must_use]
     pub fn remedy(&self) -> Remedy {
@@ -306,7 +225,7 @@ impl BtError {
     }
 }
 
-impl fmt::Display for BtError {
+impl fmt::Display for DirectError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Disabled => write!(f, "experimental Bluetooth direct is turned off"),
@@ -335,15 +254,18 @@ impl fmt::Display for BtError {
     }
 }
 
-impl std::error::Error for BtError {}
+impl std::error::Error for DirectError {}
+
+impl From<AddressError> for DirectError {
+    fn from(error: AddressError) -> Self {
+        Self::BadAddress(error.0)
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn addr(text: &str) -> Result<BdAddr, BtError> {
-        BdAddr::parse(text)
-    }
+    use crate::address::BtAddress;
 
     #[test]
     fn prt21_psms_are_hid_control_and_interrupt() {
@@ -361,53 +283,21 @@ mod tests {
     }
 
     #[test]
-    fn address_parses_colons_and_dashes() -> Result<(), BtError> {
-        let expected = BdAddr([0x11, 0x22, 0x33, 0x44, 0x55, 0x66]);
-        assert_eq!(addr("11:22:33:44:55:66")?, expected);
-        assert_eq!(addr("11-22-33-44-55-66")?, expected);
+    fn prt14_macos_pin_defaults_to_the_sync_variant() {
         assert_eq!(
-            addr("aa-bb-cc-dd-ee-ff")?,
-            BdAddr([0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF])
+            MacosBtSettings::default().pin_source,
+            PinSource::HostAddressReversed
         );
-        assert_eq!(expected.to_string(), "11:22:33:44:55:66");
-        Ok(())
     }
 
     #[test]
-    fn address_rejects_malformed_text() {
-        for text in [
-            "",
-            "11:22:33:44:55",
-            "11:22:33:44:55:66:77",
-            "1:22:33:44:55:66",
-            "zz:22:33:44:55:66",
-        ] {
-            assert_eq!(
-                addr(text),
-                Err(BtError::BadAddress(text.to_owned())),
-                "{text:?}"
-            );
-        }
+    fn address_errors_become_bad_address() {
+        let error = "nope".parse::<BtAddress>().map_err(DirectError::from);
+        assert_eq!(error, Err(DirectError::BadAddress("nope".to_owned())));
     }
 
     #[test]
-    fn prt14_pin_is_the_chosen_address_reversed() -> Result<(), BtError> {
-        let host = addr("11:22:33:44:55:66")?;
-        let board = addr("00:1E:35:AA:BB:CC")?;
-        assert_eq!(
-            pairing_pin(PinMode::HostAddress, host, board),
-            [0x66, 0x55, 0x44, 0x33, 0x22, 0x11]
-        );
-        assert_eq!(
-            pairing_pin(PinMode::BoardAddress, host, board),
-            [0xCC, 0xBB, 0xAA, 0x35, 0x1E, 0x00]
-        );
-        assert_eq!(PinMode::default(), PinMode::HostAddress);
-        Ok(())
-    }
-
-    #[test]
-    fn prt21_input_header_is_stripped() -> Result<(), BtError> {
+    fn prt21_input_header_is_stripped() -> Result<(), DirectError> {
         assert_eq!(
             strip_input_header(&[0xA1, 0x32, 0x00, 0x08])?,
             &[0x32, 0x00, 0x08]
@@ -419,21 +309,21 @@ mod tests {
     fn prt21_bad_input_framing_is_rejected() {
         for packet in [&[][..], &[0xA1], &[0xA2, 0x32], &[0x32, 0x00]] {
             assert!(
-                matches!(strip_input_header(packet), Err(BtError::Framing(_))),
+                matches!(strip_input_header(packet), Err(DirectError::Framing(_))),
                 "{packet:?}"
             );
         }
     }
 
     #[test]
-    fn prt21_output_gets_a2_header() -> Result<(), BtError> {
+    fn prt21_output_gets_a2_header() -> Result<(), DirectError> {
         assert_eq!(frame_output(&[0x15, 0x00])?, vec![0xA2, 0x15, 0x00]);
-        assert!(matches!(frame_output(&[]), Err(BtError::Framing(_))));
+        assert!(matches!(frame_output(&[]), Err(DirectError::Framing(_))));
         Ok(())
     }
 
     #[test]
-    fn output_then_input_framing_round_trips() -> Result<(), BtError> {
+    fn output_then_input_framing_round_trips() -> Result<(), DirectError> {
         for len in 1..=22u8 {
             let report: Vec<u8> = (0..len).collect();
             let mut packet = frame_output(&report)?;
@@ -444,7 +334,7 @@ mod tests {
     }
 
     #[test]
-    fn session_clock_builds_native_reports_in_order() -> Result<(), BtError> {
+    fn session_clock_builds_native_reports_in_order() -> Result<(), DirectError> {
         let clock = SessionClock::start();
         let first = clock.report(&[0xA1, 0x20, 0x00])?;
         let second = clock.report(&[0xA1, 0x32, 0x00])?;
@@ -459,7 +349,7 @@ mod tests {
     fn macos_setting_is_off_by_default() {
         let settings = MacosBtSettings::default();
         assert!(!settings.enabled);
-        assert_eq!(settings.ensure_enabled(), Err(BtError::Disabled));
+        assert_eq!(settings.ensure_enabled(), Err(DirectError::Disabled));
         let on = MacosBtSettings {
             enabled: true,
             ..settings
@@ -469,20 +359,23 @@ mod tests {
 
     #[test]
     fn errors_map_to_spec_section_11_remedies() {
-        assert_eq!(BtError::Disabled.remedy(), Remedy::EnableSetting);
-        assert_eq!(BtError::PermissionDenied.remedy(), Remedy::GrantPermission);
-        assert_eq!(BtError::BluetoothOff.remedy(), Remedy::TurnBluetoothOn);
-        assert_eq!(BtError::Pairing(-1).remedy(), Remedy::RetryWithSync);
-        assert_eq!(BtError::ConnectionLost.remedy(), Remedy::Reconnect);
+        assert_eq!(DirectError::Disabled.remedy(), Remedy::EnableSetting);
         assert_eq!(
-            BtError::PairingTimeout {
+            DirectError::PermissionDenied.remedy(),
+            Remedy::GrantPermission
+        );
+        assert_eq!(DirectError::BluetoothOff.remedy(), Remedy::TurnBluetoothOn);
+        assert_eq!(DirectError::Pairing(-1).remedy(), Remedy::RetryWithSync);
+        assert_eq!(DirectError::ConnectionLost.remedy(), Remedy::Reconnect);
+        assert_eq!(
+            DirectError::PairingTimeout {
                 pin_requested: false
             }
             .remedy(),
             Remedy::UseLink
         );
         assert_eq!(
-            BtError::ChannelOpen {
+            DirectError::ChannelOpen {
                 psm: PSM_INTERRUPT,
                 code: 1
             }
@@ -493,18 +386,18 @@ mod tests {
 
     #[test]
     fn errors_have_readable_messages() {
-        let text = BtError::ChannelOpen {
+        let text = DirectError::ChannelOpen {
             psm: PSM_INTERRUPT,
             code: 0x2bc,
         }
         .to_string();
         assert_eq!(text, "L2CAP channel 0x0013 failed to open (status 0x2bc)");
         assert_eq!(
-            BtError::Disabled.to_string(),
+            DirectError::Disabled.to_string(),
             "experimental Bluetooth direct is turned off"
         );
         assert_eq!(
-            BtError::PairingTimeout {
+            DirectError::PairingTimeout {
                 pin_requested: false
             }
             .to_string(),
