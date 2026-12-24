@@ -308,7 +308,11 @@ importers:
 
   packages/protocol: {}
 
-  packages/signal: {}
+  packages/signal:
+    dependencies:
+      '@balancelab/device':
+        specifier: workspace:*
+        version: link:../device
 
   packages/simulator:
     dependencies:
