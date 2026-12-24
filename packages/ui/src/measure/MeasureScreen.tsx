@@ -12,6 +12,8 @@ import { Card } from '../components/Card.tsx';
 import { QualityBadge } from '../components/QualityBadge.tsx';
 import { useConnection } from '../connection/connectionContext.ts';
 import { hrefFor } from '../app/router.ts';
+import { SimulatorPanel } from '../simulator/SimulatorPanel.tsx';
+import { useSimulator } from '../simulator/simulatorContext.ts';
 import { BoardDiagram } from './BoardDiagram.tsx';
 import { useLiveSnapshot, type AnimationClock } from './useLiveSnapshot.ts';
 
@@ -30,6 +32,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
   const pathId = useConnection((s) => s.pathId);
   const interrupted = useConnection((s) => s.interrupted);
   const lowBattery = useConnection((s) => s.lowBattery);
+  const simulator = useSimulator();
   const live = phase === 'streaming' || phase === 'reconnecting';
   const snapshot = useLiveSnapshot(live ? session : null, { interrupted, lowBattery }, clock);
   const kg = new Intl.NumberFormat(i18n.language, {
@@ -123,6 +126,10 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
                     ? t('connection.batteryLow')
                     : t('connection.batteryOk')}
               </dd>
+              <dt className="text-fg-muted">{t('measure.button')}</dt>
+              <dd data-testid="front-button">
+                {snapshot?.button === true ? t('measure.buttonDown') : t('measure.buttonUp')}
+              </dd>
               <dt className="text-fg-muted">{t('measure.packetLoss')}</dt>
               <dd data-testid="packet-loss">
                 {snapshot === null ? '–' : percent.format(snapshot.lossRate)}
@@ -134,6 +141,9 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
         </div>
       </div>
       <p className="text-sm text-fg-muted">{t('measure.limits')}</p>
+      {simulator !== null && pathId === 'simulator' ? (
+        <SimulatorPanel simulator={simulator} />
+      ) : null}
     </div>
   );
 }
