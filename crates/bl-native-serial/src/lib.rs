@@ -174,11 +174,17 @@ fn open_port(path: &str, baud: u32) -> Result<Box<dyn SerialPort>, serialport::E
         .open()
 }
 
-/// Whether an open failed with ENOTTY ("Not a typewriter").
+/// `serialport` words errno with nix's text, not the system's `strerror`.
+const ENOTTY_NIX_TEXT: &str = "Not a typewriter";
+
+/// Whether an open failed with ENOTTY. `serialport` reports it with nix's text
+/// ("Not a typewriter"); the system's own text ("Inappropriate ioctl for device")
+/// is accepted too.
 fn is_not_a_tty(error: &serialport::Error) -> bool {
-    let enotty = std::io::Error::from_raw_os_error(ENOTTY).to_string();
-    let text = enotty.split(" (os error").next().unwrap_or_default();
-    !text.is_empty() && error.description.starts_with(text)
+    let system = std::io::Error::from_raw_os_error(ENOTTY).to_string();
+    let system = system.split(" (os error").next().unwrap_or_default();
+    error.description.starts_with(ENOTTY_NIX_TEXT)
+        || (!system.is_empty() && error.description.starts_with(system))
 }
 
 /// Where a [`LinkPort`] delivers what it reads. Called from the port's reader thread.
@@ -311,14 +317,16 @@ mod tests {
 
     #[test]
     fn recognises_enotty() {
+        // The exact error `serialport` returned on macOS CI for a pty (nix's errno text).
+        let from_nix = serialport::Error::new(
+            serialport::ErrorKind::Io(ErrorKind::Other),
+            "Not a typewriter",
+        );
+        assert!(is_not_a_tty(&from_nix));
+        // The system's own wording, in case an error comes through std::io instead.
         let text = std::io::Error::from_raw_os_error(ENOTTY).to_string();
-        let message = text
-            .split(" (os error")
-            .next()
-            .unwrap_or_default()
-            .to_owned();
-        let enotty = serialport::Error::new(serialport::ErrorKind::Io(ErrorKind::Other), message);
-        assert!(is_not_a_tty(&enotty));
+        let from_std = serialport::Error::new(serialport::ErrorKind::Io(ErrorKind::Other), text);
+        assert!(is_not_a_tty(&from_std));
         let other = serialport::Error::new(serialport::ErrorKind::NoDevice, "No such file");
         assert!(!is_not_a_tty(&other));
     }
