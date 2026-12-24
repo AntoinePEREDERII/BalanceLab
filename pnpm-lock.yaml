@@ -305,6 +305,9 @@ importers:
 
   packages/simulator:
     dependencies:
+      '@balancelab/link-protocol':
+        specifier: workspace:*
+        version: link:../link-protocol
       '@balancelab/protocol':
         specifier: workspace:*
         version: link:../protocol
