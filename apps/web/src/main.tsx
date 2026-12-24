@@ -1,4 +1,4 @@
-import { App } from '@balancelab/ui';
+import { App, standardPaths } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -8,8 +8,20 @@ if (root === null) {
   throw new Error('BalanceLab: #root element missing from index.html');
 }
 
+// Spec §7.4: Web Serial carries the Link in Chrome and Edge; Firefox and Safari get the simulator.
+const connectionPaths = standardPaths({
+  link: {
+    available: false,
+    reason: 'serial' in navigator ? 'not-in-this-version' : 'browser-unsupported',
+  },
+  bluetooth: { available: false, reason: 'desktop-only' },
+});
+
 createRoot(root).render(
   <StrictMode>
-    <App versionLabel={`${import.meta.env.MODE === 'production' ? '' : 'dev · '}web`} />
+    <App
+      versionLabel={`${import.meta.env.MODE === 'production' ? '' : 'dev · '}web`}
+      connectionPaths={connectionPaths}
+    />
   </StrictMode>,
 );

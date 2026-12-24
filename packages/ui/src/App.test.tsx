@@ -71,7 +71,7 @@ describe('<App/>', () => {
     expect(screen.getByRole('navigation')).toBeDefined();
   });
 
-  it('lists the menu of spec §5 with Lab hidden by default', () => {
+  it('lists the menu of spec §5, plus Connection, with Lab hidden by default', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
     const entries = within(screen.getByRole('navigation'))
@@ -79,6 +79,7 @@ describe('<App/>', () => {
       .map((item) => item.textContent);
     expect(entries).toEqual([
       'Home',
+      'Connection',
       'Measure',
       'Health/Physio',
       'Games',

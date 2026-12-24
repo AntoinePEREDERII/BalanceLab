@@ -1,0 +1,31 @@
+# Connecting the board
+
+Open **Connection** in the menu. The screen lists the ways BalanceLab can reach the board, in this order:
+
+1. **BalanceLab Link** (recommended): the USB dongle that bridges the board. It works the same on every computer.
+2. **Bluetooth direct**: the computer's own Bluetooth, once the board is paired. Desktop app only.
+3. **Simulator**: a virtual board with simulated values, to try BalanceLab without a board.
+4. **Replay**: plays back a `.blrec` recording. Choose the file, then **Connect**.
+
+A path that cannot be used here says why, for example "Available in the desktop app". In this version the Link and Bluetooth direct are not wired yet; the simulator and replay work everywhere.
+
+BalanceLab is compatible with the Wii Balance Board. BalanceLab is not affiliated with, endorsed or sponsored by Nintendo. Wii and Wii Balance Board are trademarks of Nintendo.
+
+## Board status
+
+Once connected, **Board status** shows the path, the adapter, the Link firmware version (Link only) and the battery. With the simulator it also says that the data is simulated.
+
+If the connection is lost, the status reads "Connection lost. Reconnecting…" and BalanceLab retries on its own. Recordings made during the loss are marked **interrupted**.
+
+## When something goes wrong
+
+| Message | What to do |
+|---|---|
+| BalanceLab Link not found | Plug the Link into a USB port, wait a few seconds, then **Try again**. Try another cable or port. |
+| The Link firmware is too old | Open the web flasher guide, update the Link, then connect again. |
+| The board does not answer | Check the batteries and that the board is on. Press its SYNC button, then **Try again** right away, or use the Link. |
+| This device is not a balance board | Switch off other controllers nearby, then **Try again**. |
+| Measurements are blocked | The board's calibration could not be read and none is saved for it. Switch the board off and on, then **Try again**. |
+| This recording cannot be read | The file is not a valid `.blrec` recording. Choose another file. |
+
+BalanceLab is not a medical device. It is a support tool for assessment and rehabilitation and does not provide any diagnosis.
