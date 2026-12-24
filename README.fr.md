@@ -46,7 +46,7 @@ Toutes les données restent sur votre ordinateur : pas de compte, pas de cloud, 
 | Linux (Ubuntu 22.04/24.04 et dérivées) | `.AppImage`, `.deb` |
 | Tout navigateur | Démo web avec planche simulée (accès au matériel dans Chrome/Edge) |
 
-Les premières versions ne sont pas encore signées. Les notes de version expliquent l'étape unique « ouvrir quand même » sur Windows et macOS.
+Les premières versions ne sont pas encore signées. Le [guide d'installation](docs/install.fr.md) explique l'étape unique « ouvrir quand même » sur Windows et macOS. La [politique de support](docs/support-policy.md) (en anglais) liste les versions prises en charge.
 
 ## Feuille de route
 
@@ -84,6 +84,8 @@ Idées, rapports de bugs, comptes rendus de tests matériels et pull requests so
 | Code de l'application et du firmware | [MIT](LICENSE) |
 | Conception matérielle (`hardware/`) | [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt) |
 | Documentation et protocoles cliniques (`docs/`, `packages/clinical/protocols/`) | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+
+Les paquets tiers gardent leur propre licence : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (en anglais). Pour citer BalanceLab, utilisez [CITATION.cff](CITATION.cff).
 
 ## Remerciements
 
