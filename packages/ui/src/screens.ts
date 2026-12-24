@@ -1,6 +1,10 @@
-/** Menu entries of spec §5, in order. Lab is experimental and hidden by default. */
+/**
+ * Menu entries of spec §5, in order. Lab is experimental and hidden by default.
+ * Connection (#21) follows Home: every module needs a board first.
+ */
 export const SCREENS = [
   'home',
+  'connect',
   'measure',
   'health',
   'games',
