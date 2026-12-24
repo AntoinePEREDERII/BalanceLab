@@ -15,6 +15,7 @@ export const NATIVE_COMMANDS = [
   'bt_pair',
   'input_start',
   'input_stop',
+  'recording_save',
 ] as const;
 
 export type NativeCommand = (typeof NATIVE_COMMANDS)[number];
@@ -23,6 +24,7 @@ export type NativeCommand = (typeof NATIVE_COMMANDS)[number];
 export type NativeError =
   | { kind: 'notImplemented'; command: NativeCommand; message: string }
   | { kind: 'invalidArgument'; command: NativeCommand; message: string }
+  | { kind: 'storage'; command: NativeCommand; message: string }
   | {
       kind: 'bluetooth';
       command: NativeCommand;
@@ -74,7 +76,7 @@ export interface SendResult {
   method: 'WriteFile' | 'HidD_SetOutputReport' | 'l2cap';
 }
 
-const ERROR_KINDS = ['notImplemented', 'invalidArgument', 'bluetooth'] as const;
+const ERROR_KINDS = ['notImplemented', 'invalidArgument', 'storage', 'bluetooth'] as const;
 
 export function isNativeError(value: unknown): value is NativeError {
   if (typeof value !== 'object' || value === null) return false;

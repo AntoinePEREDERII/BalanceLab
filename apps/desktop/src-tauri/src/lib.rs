@@ -4,6 +4,7 @@
 pub mod bluetooth;
 pub mod commands;
 pub mod error;
+pub mod recording;
 
 /// Builds and runs the Tauri application.
 ///
@@ -12,6 +13,7 @@ pub mod error;
 /// Returns the Tauri error when the app cannot start (for example, no webview).
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(bluetooth::BtState::default())
         .invoke_handler(tauri::generate_handler![
             commands::transport_list,
@@ -22,6 +24,7 @@ pub fn run() -> tauri::Result<()> {
             commands::bt_pair,
             commands::input_start,
             commands::input_stop,
+            recording::recording_save,
         ])
         .run(tauri::generate_context!())
 }
