@@ -11,6 +11,7 @@ describe('native commands (spec §6.5)', () => {
       'transport_close',
       'bt_scan',
       'bt_pair',
+      'bt_pair_cancel',
       'input_start',
       'input_stop',
     ]);

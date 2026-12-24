@@ -5,7 +5,8 @@
 //! initialisation stays in TypeScript (CLAUDE.md, invariant 2).
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use bl_native_bt::{DeviceKind, FoundDevice, PairingOutcome, PairingStep, classify_name};
@@ -217,10 +218,13 @@ pub trait OpenBoard: Send {
 
 type Registry = HashMap<String, Box<dyn OpenBoard>>;
 
-/// Bluetooth state kept by the app: the time origin and the open boards.
+/// Bluetooth state kept by the app: the time origin, the open boards and the
+/// cancel flag of the running pairing.
 pub struct BtState {
     origin: Instant,
     open: Mutex<Registry>,
+    /// The cancel flag of the latest pairing; each `bt_pair` gets its own (#85).
+    pair_cancel: Mutex<Arc<AtomicBool>>,
 }
 
 impl Default for BtState {
@@ -228,6 +232,7 @@ impl Default for BtState {
         Self {
             origin: Instant::now(),
             open: Mutex::new(HashMap::new()),
+            pair_cancel: Mutex::new(Arc::new(AtomicBool::new(false))),
         }
     }
 }
@@ -239,6 +244,30 @@ impl std::fmt::Debug for dyn OpenBoard {
 }
 
 impl BtState {
+    /// Starts a pairing and returns its own cancel flag (#85). The pairing
+    /// before it, if still running, is cancelled: two sequences never keep
+    /// running on the same radio, and a cancel sent just before a retry is
+    /// not lost.
+    pub fn begin_pairing(&self) -> Arc<AtomicBool> {
+        let fresh = Arc::new(AtomicBool::new(false));
+        let previous = std::mem::replace(&mut *self.lock_pair_cancel(), Arc::clone(&fresh));
+        previous.store(true, Ordering::SeqCst);
+        fresh
+    }
+
+    /// Asks the latest pairing to stop at its next step. When it has already
+    /// ended this has no effect: the next pairing gets a fresh flag.
+    pub fn cancel_pairing(&self) {
+        self.lock_pair_cancel().store(true, Ordering::SeqCst);
+    }
+
+    fn lock_pair_cancel(&self) -> std::sync::MutexGuard<'_, Arc<AtomicBool>> {
+        // The guarded value is a plain flag, so a poisoned lock is still usable.
+        self.pair_cancel
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     /// The native time origin, one per app run, shared by every open.
     #[must_use]
     pub fn origin(&self) -> Instant {
@@ -338,6 +367,42 @@ mod tests {
         fn close(self: Box<Self>) {
             self.0.store(true, Ordering::SeqCst);
         }
+    }
+
+    #[test]
+    fn a_cancel_before_any_pairing_does_not_reach_the_next_one() {
+        let state = BtState::default();
+        state.cancel_pairing();
+        assert!(!state.begin_pairing().load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_cancel_reaches_the_running_pairing() {
+        let state = BtState::default();
+        let running = state.begin_pairing();
+        state.cancel_pairing();
+        assert!(running.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_retry_after_a_cancel_keeps_the_old_pairing_cancelled() {
+        let state = BtState::default();
+        let old = state.begin_pairing();
+        state.cancel_pairing();
+        let retry = state.begin_pairing();
+        assert!(old.load(Ordering::SeqCst));
+        assert!(!retry.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_new_pairing_cancels_the_one_still_running() {
+        let state = BtState::default();
+        let old = state.begin_pairing();
+        let new = state.begin_pairing();
+        assert!(old.load(Ordering::SeqCst));
+        assert!(!new.load(Ordering::SeqCst));
+        state.cancel_pairing();
+        assert!(new.load(Ordering::SeqCst));
     }
 
     #[test]

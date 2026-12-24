@@ -63,14 +63,14 @@ pub fn pair(
     _address: &str,
     _macos_direct: bool,
     on_step: &impl EventSink<PairingStepEvent>,
+    cancel: &AtomicBool,
 ) -> Result<PairingResult, NativeError> {
     let mut radio =
         Win32Bluetooth::open_first_radio().map_err(|e| NativeError::from_os("bt_pair", &e))?;
     let mut probe = HidPresence(HidapiBackend::new().ok());
-    let cancel = AtomicBool::new(false);
     let pairer = Pairer::new(PairingConfig::default(), SystemClock::new());
     let outcome = pairer
-        .run(&mut radio, &mut probe, &cancel, &mut |step| {
+        .run(&mut radio, &mut probe, cancel, &mut |step| {
             on_step.emit(PairingStepEvent::from(step));
         })
         .map_err(|e| NativeError::from_pairing("bt_pair", &e))?;
