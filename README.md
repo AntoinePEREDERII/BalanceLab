@@ -2,9 +2,9 @@
 
 **Open-source balance and weight assessment for physiotherapy, using a Wii Balance Board.**
 
-[Français](README.fr.md) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Spec](docs/superpowers/specs/2026-12-16-balancelab-design.md)
+**[Try the web demo](https://antoineperederii.github.io/BalanceLab/)** · [Français](README.fr.md) · [Roadmap](#roadmap) · [Contributing](CONTRIBUTING.md) · [Spec](docs/superpowers/specs/2026-12-16-balancelab-design.md)
 
-> **Status: under construction.** The first release (v0.1.0, with installers for Windows, macOS and Linux) is planned for January 2027, right after the first real-hardware test session. Nothing is downloadable yet.
+> **Status: under construction.** The first release (v0.1.0, with installers for Windows, macOS and Linux) is planned for January 2027, right after the first real-hardware test session. Nothing is downloadable yet. The web demo follows the development branch: it shows the app shell today, and the simulated board arrives with the Measure screen.
 
 > **BalanceLab is not a medical device. It is a support tool for assessment and rehabilitation and does not provide any diagnosis.**
 >
