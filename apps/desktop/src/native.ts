@@ -1,3 +1,4 @@
+import { isBluetoothRemedy, type BluetoothRemedy } from '@balancelab/ui';
 import { invoke } from '@tauri-apps/api/core';
 
 /**
@@ -17,18 +18,6 @@ export const NATIVE_COMMANDS = [
 ] as const;
 
 export type NativeCommand = (typeof NATIVE_COMMANDS)[number];
-
-/** Remedy keys of `bl_native_bt::Remedy` (spec §11). */
-export const BLUETOOTH_REMEDIES = [
-  'enableSetting',
-  'grantPermission',
-  'turnBluetoothOn',
-  'retryWithSync',
-  'reconnect',
-  'useLink',
-] as const;
-
-export type BluetoothRemedy = (typeof BLUETOOTH_REMEDIES)[number];
 
 /** Error shapes serialised by `src-tauri/src/error.rs`. Keep both in step. */
 export type NativeError =
@@ -99,9 +88,7 @@ export function isNativeError(value: unknown): value is NativeError {
   ) {
     return false;
   }
-  return (
-    kind !== 'bluetooth' || (BLUETOOTH_REMEDIES as readonly unknown[]).includes(candidate['remedy'])
-  );
+  return kind !== 'bluetooth' || isBluetoothRemedy(candidate['remedy']);
 }
 
 /** Calls a native command; rejects with a `NativeError` from the Rust side. */

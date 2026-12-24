@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BLUETOOTH_REMEDIES, isNativeError, NATIVE_COMMANDS } from './native.ts';
+import { BLUETOOTH_REMEDIES } from '@balancelab/ui';
+import { isNativeError, NATIVE_COMMANDS } from './native.ts';
 
 describe('native commands (spec §6.5)', () => {
   it('lists the eight commands of the spec', () => {
@@ -59,7 +60,7 @@ describe('native commands (spec §6.5)', () => {
     ).toBe(true);
   });
 
-  it('pins the six remedy names shared with Rust', () => {
+  it('shares the six remedy names of src-tauri/src/error.rs with the UI', () => {
     expect(BLUETOOTH_REMEDIES).toEqual([
       'enableSetting',
       'grantPermission',
