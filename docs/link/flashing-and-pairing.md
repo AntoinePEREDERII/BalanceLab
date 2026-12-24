@@ -12,7 +12,7 @@ BalanceLab is compatible with the Wii Balance Board. BalanceLab is not affiliate
 
   | Board | Use | Status LED |
   |---|---|---|
-  | WEMOS LOLIN32 Lite (or clone) | recommended | GPIO22 (the firmware default) |
+  | WEMOS LOLIN32 Lite (or clone) | recommended | GPIO22 (the firmware default; to verify, LNK-11) |
   | ESP32-CAM on its ESP32-CAM-MB USB base | fallback | GPIO33: needs a build with that option (`firmware/esp32-link/README.md`) |
   | ESP32 DevKit (WROOM-32) | fine | often GPIO2: needs a build with that option |
 
@@ -72,7 +72,7 @@ The status LED lights while this session is open. A line `(dropped frame: …)` 
 ## 6. Pair the board
 
 1. Type `scan 10`, then press the board's **SYNC** button (expected near the batteries; LNK-2 records where it is).
-2. Within a few seconds a line `LINK_STATE state=found address=00:… name=Nintendo RVL-WBC-01` appears (the name may be empty). Note the address.
+2. Within a few seconds a line `LINK_STATE state=found address=xx:xx:… name=Nintendo RVL-WBC-01` appears (the name may be empty). Note the address.
 3. Type `connect <address>` (the default rule is `host-pin`: the PIN is the Link's own address reversed, PRT-14).
 4. Expected: `LINK_STATE state=connecting`, `LINK_STATE state=pairing`, `LOG … pin reply (host address reversed)`, then `LINK_STATE state=connected`.
 5. If it ends with `state=disconnected` instead, press SYNC again and type `connect <address> board-pin`. Note which rule worked: it settles PRT-14.

@@ -46,7 +46,7 @@ The build targets the plain `esp32` chip with 4 MB of flash. Serial uses UART0 (
 
 | Board | Status LED (`idf.py menuconfig` → BalanceLab Link) | Notes |
 |---|---|---|
-| WEMOS LOLIN32 Lite (and clones) | GPIO22, active-low (default) | Owner's primary Link board. CH340 USB-serial. |
+| WEMOS LOLIN32 Lite (and clones) | GPIO22, active-low (default) | Recommended. CH340 USB-serial. |
 | ESP32-CAM (AI-Thinker) on an ESP32-CAM-MB base | GPIO33, active-low | Fallback. The MB base provides the USB-serial chip. |
 | ESP32 DevKit (WROOM-32) | often GPIO2, active-high | Check the board's schematic. |
 

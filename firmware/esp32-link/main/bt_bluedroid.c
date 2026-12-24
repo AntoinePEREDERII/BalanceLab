@@ -5,7 +5,7 @@
  * esp_hidh_api.h); the behaviour lives in link_bridge.c, which is host-tested.
  *
  * Not yet run against a real board: pairing, report rate and reconnection are J+21 steps
- * (docs/hardware/test-plan-j21.md, LNK-F steps).
+ * (docs/hardware/test-plan-j21.md, steps LNK-11 to LNK-15).
  */
 #include "bt_bluedroid.h"
 

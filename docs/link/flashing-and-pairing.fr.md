@@ -12,7 +12,7 @@ BalanceLab est compatible avec la Wii Balance Board. BalanceLab n'est ni affili�
 
   | Carte | Usage | LED d'état |
   |---|---|---|
-  | WEMOS LOLIN32 Lite (ou clone) | recommandée | GPIO22 (valeur par défaut du firmware) |
+  | WEMOS LOLIN32 Lite (ou clone) | recommandée | GPIO22 (valeur par défaut du firmware ; à vérifier, LNK-11) |
   | ESP32-CAM sur sa base USB ESP32-CAM-MB | secours | GPIO33 : demande un build avec cette option (`firmware/esp32-link/README.md`) |
   | ESP32 DevKit (WROOM-32) | convient | souvent GPIO2 : demande un build avec cette option |
 
@@ -72,7 +72,7 @@ La LED d'état s'allume tant que cette session est ouverte. Une ligne `(dropped 
 ## 6. Appairer la planche
 
 1. Tapez `scan 10`, puis appuyez sur le bouton **SYNC** de la planche (sans doute près des piles ; LNK-2 note son emplacement).
-2. En quelques secondes, une ligne `LINK_STATE state=found address=00:… name=Nintendo RVL-WBC-01` apparaît (le nom peut être vide). Notez l'adresse.
+2. En quelques secondes, une ligne `LINK_STATE state=found address=xx:xx:… name=Nintendo RVL-WBC-01` apparaît (le nom peut être vide). Notez l'adresse.
 3. Tapez `connect <adresse>` (la règle par défaut est `host-pin` : le code PIN est l'adresse du Link à l'envers, PRT-14).
 4. Attendu : `LINK_STATE state=connecting`, `LINK_STATE state=pairing`, `LOG … pin reply (host address reversed)`, puis `LINK_STATE state=connected`.
 5. Si cela finit plutôt par `state=disconnected`, appuyez de nouveau sur SYNC et tapez `connect <adresse> board-pin`. Notez la règle qui a marché : elle tranche PRT-14.
