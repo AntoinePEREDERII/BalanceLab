@@ -486,7 +486,7 @@ export class BoardSession {
         void this.stop();
         return;
       }
-      void this.#reconnectLoop();
+      this.#startReconnect();
     }
   }
 
