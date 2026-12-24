@@ -94,8 +94,11 @@ function envelope(t: number, points: readonly (readonly [number, number])[]): nu
   return points.at(-1)?.[1] ?? 0;
 }
 
-/** The body's state at `tMs`, from its configuration alone (no randomness, no sway). */
-export function bodyStateAt(config: BodyConfig, tMs: number): BodyState {
+/**
+ * The body's state at `tMs`, from its configuration alone (no randomness, no sway).
+ * `sway`, when given, replaces the condition of the configuration and of its events.
+ */
+export function bodyStateAt(config: BodyConfig, tMs: number, sway?: SwayCondition): BodyState {
   const events = [...(config.events ?? [])].sort((a, b) => a.startMs - b.startMs);
   const halfFeet = (config.footSpacingMm ?? 200) / 2;
   let share = config.rightShare ?? 0.5;
@@ -163,6 +166,7 @@ export function bodyStateAt(config: BodyConfig, tMs: number): BodyState {
       }
     }
   }
+  if (sway !== undefined) condition = sway;
   const x =
     condition.singleLeg === undefined
       ? (2 * share - 1) * halfFeet
@@ -204,11 +208,40 @@ export interface BodySimulatorOptions {
   geometry?: BoardGeometry;
 }
 
-/** Runs the body model on the scheduler and feeds the loads to a board. Seeded. */
+/** Body settings a running `BodySimulator` can change (#105). */
+export type BodyUpdate = Partial<
+  Pick<BodyConfig, 'massKg' | 'footSpacingMm' | 'feetYMm' | 'rightShare'>
+>;
+
+/** What the control panel shows of a running `BodySimulator`. */
+export interface BodyControlState {
+  massKg: number;
+  rightShare: number;
+  copOffsetMm: { x: number; y: number };
+  /** The sway in force now: the override, or the condition from the configuration. */
+  sway: SwayCondition;
+  /** Some load is on the board now. */
+  onBoard: boolean;
+}
+
+const DEFAULT_STEP_MS = 800;
+
+/**
+ * Runs the body model on the scheduler and feeds the loads to a board. Seeded.
+ *
+ * Live controls (#105) take effect from the next step. They never restart the
+ * sway process or its random stream, so the same seed and the same calls at the
+ * same virtual times give the same loads.
+ */
 export class BodySimulator {
   readonly #o: BodySimulatorOptions;
   readonly #prng: Prng;
   readonly #stepMs: number;
+  #body: BodyConfig;
+  #swayOverride: SwayCondition | null = null;
+  #copOffset = { x: 0, y: 0 };
+  /** Live step on and off: a multiplier on the load, ramping between 0 and 1. */
+  #presence = { from: 1, to: 1, startMs: 0, durationMs: 1 };
   #t0 = 0;
   #timer: unknown = null;
   #sway = { x: 0, y: 0 };
@@ -217,6 +250,7 @@ export class BodySimulator {
 
   constructor(options: BodySimulatorOptions) {
     this.#o = options;
+    this.#body = { ...options.body };
     this.#prng = createPrng(options.seed ?? 1);
     this.#stepMs = options.stepMs ?? 2;
   }
@@ -236,10 +270,63 @@ export class BodySimulator {
     return { ...this.#cop };
   }
 
+  get state(): BodyControlState {
+    return {
+      massKg: this.#body.massKg,
+      rightShare: this.#body.rightShare ?? 0.5,
+      copOffsetMm: { ...this.#copOffset },
+      sway: this.#state().condition,
+      onBoard: this.#loads.some((kg) => kg > 0),
+    };
+  }
+
+  /** Changes the body from the next step. Events already scheduled keep their times. */
+  update(patch: BodyUpdate): void {
+    const { massKg, rightShare, footSpacingMm } = patch;
+    if (massKg !== undefined && !(Number.isFinite(massKg) && massKg >= 0))
+      throw new RangeError(`massKg must be ≥ 0, got ${String(massKg)}`);
+    if (rightShare !== undefined && !(rightShare >= 0 && rightShare <= 1))
+      throw new RangeError(`rightShare must be in [0, 1], got ${String(rightShare)}`);
+    if (footSpacingMm !== undefined && !(Number.isFinite(footSpacingMm) && footSpacingMm >= 0))
+      throw new RangeError(`footSpacingMm must be ≥ 0, got ${String(footSpacingMm)}`);
+    this.#body = { ...this.#body, ...patch };
+  }
+
+  /**
+   * Overrides the sway: a named condition or custom values. It wins over the
+   * configuration and its `condition` events until called with null.
+   */
+  setSway(sway: ConditionName | SwayCondition | null): void {
+    if (sway === null || typeof sway === 'string') {
+      this.#swayOverride = sway === null ? null : SWAY_CONDITIONS[sway];
+      return;
+    }
+    const { stdMm, tauS } = sway;
+    if (!(stdMm.x >= 0 && stdMm.y >= 0 && tauS > 0))
+      throw new RangeError('sway needs stdMm ≥ 0 and tauS > 0');
+    this.#swayOverride = { ...sway, stdMm: { ...stdMm } };
+  }
+
+  /** A held offset added to the mean COP, mm. `{ x: 0, y: 0 }` clears it. */
+  setCopOffset(offsetMm: { x: number; y: number }): void {
+    this.#copOffset = { ...offsetMm };
+  }
+
+  /** The load ramps up to the body mass from now. Scripted events still apply. */
+  stepOn(durationMs = DEFAULT_STEP_MS): void {
+    this.#rampPresence(1, durationMs);
+  }
+
+  /** The load ramps down to zero from now. */
+  stepOff(durationMs = DEFAULT_STEP_MS): void {
+    this.#rampPresence(0, durationMs);
+  }
+
   start(): void {
     this.stop();
     this.#t0 = this.#o.scheduler.now();
-    const c = bodyStateAt(this.#o.body, 0).condition;
+    this.#presence = { from: 1, to: 1, startMs: 0, durationMs: 1 };
+    const c = this.#state().condition;
     // Start from the stationary distribution, so the first seconds are not special.
     this.#sway = { x: c.stdMm.x * this.#prng.normal(), y: c.stdMm.y * this.#prng.normal() };
     this.#step();
@@ -250,8 +337,24 @@ export class BodySimulator {
     this.#timer = null;
   }
 
+  #rampPresence(to: number, durationMs: number): void {
+    if (!(Number.isFinite(durationMs) && durationMs > 0))
+      throw new RangeError(`durationMs must be > 0, got ${String(durationMs)}`);
+    const now = this.elapsedMs;
+    this.#presence = { from: this.#presenceAt(now), to, startMs: now, durationMs };
+  }
+
+  #presenceAt(t: number): number {
+    const p = this.#presence;
+    return p.from + (p.to - p.from) * smooth((t - p.startMs) / p.durationMs);
+  }
+
+  #state(): BodyState {
+    return bodyStateAt(this.#body, this.elapsedMs, this.#swayOverride ?? undefined);
+  }
+
   #step(): void {
-    const state = bodyStateAt(this.#o.body, this.elapsedMs);
+    const state = this.#state();
     const { stdMm, tauS } = state.condition;
     // Exact OU update over one step: x ← a·x + σ·√(1 − a²)·N(0, 1).
     const a = Math.exp(-this.#stepMs / 1000 / tauS);
@@ -260,8 +363,12 @@ export class BodySimulator {
       x: a * this.#sway.x + stdMm.x * k * this.#prng.normal(),
       y: a * this.#sway.y + stdMm.y * k * this.#prng.normal(),
     };
-    this.#cop = { x: state.copMm.x + this.#sway.x, y: state.copMm.y + this.#sway.y };
-    this.#loads = loadsFor(this.#o.body.massKg * state.factor, this.#cop, this.#o.geometry);
+    this.#cop = {
+      x: state.copMm.x + this.#copOffset.x + this.#sway.x,
+      y: state.copMm.y + this.#copOffset.y + this.#sway.y,
+    };
+    const factor = state.factor * this.#presenceAt(this.elapsedMs);
+    this.#loads = loadsFor(this.#body.massKg * factor, this.#cop, this.#o.geometry);
     this.#o.setLoad(this.#loads);
     this.#timer = this.#o.scheduler.setTimeout(() => {
       this.#step();

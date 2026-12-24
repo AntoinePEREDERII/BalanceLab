@@ -7,9 +7,11 @@ export {
   loadsFor,
   SWAY_CONDITIONS,
   type BodyConfig,
+  type BodyControlState,
   type BodyEvent,
   type BodySimulatorOptions,
   type BodyState,
+  type BodyUpdate,
   type ConditionName,
   type SwayCondition,
 } from './body.ts';
