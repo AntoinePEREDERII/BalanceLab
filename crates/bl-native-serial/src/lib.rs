@@ -17,6 +17,12 @@ pub use serialport::SerialPort;
 /// Serial speed of the Link.
 pub const LINK_BAUD_RATE: u32 = 921_600;
 
+/// Speed used when the system refuses 921600 baud on a pseudo-terminal (macOS).
+const PTY_FALLBACK_BAUD_RATE: u32 = 115_200;
+
+/// ENOTTY, the same number on Linux and macOS.
+const ENOTTY: i32 = 25;
+
 /// How long one read waits before it checks whether the port is closing.
 const READ_TIMEOUT: Duration = Duration::from_millis(50);
 
@@ -156,6 +162,23 @@ fn sort_ports(ports: &mut [PortInfo]) {
     });
 }
 
+fn open_port(path: &str, baud: u32) -> Result<Box<dyn SerialPort>, serialport::Error> {
+    serialport::new(path, baud)
+        .data_bits(serialport::DataBits::Eight)
+        .parity(serialport::Parity::None)
+        .stop_bits(serialport::StopBits::One)
+        .flow_control(serialport::FlowControl::None)
+        .timeout(READ_TIMEOUT)
+        .open()
+}
+
+/// Whether an open failed with ENOTTY ("Not a typewriter").
+fn is_not_a_tty(error: &serialport::Error) -> bool {
+    let enotty = std::io::Error::from_raw_os_error(ENOTTY).to_string();
+    let text = enotty.split(" (os error").next().unwrap_or_default();
+    !text.is_empty() && error.description.starts_with(text)
+}
+
 /// Where a [`LinkPort`] delivers what it reads. Called from the port's reader thread.
 pub trait ByteSink: Send + 'static {
     /// Bytes read from the Link, in whatever chunks the system returns.
@@ -177,13 +200,13 @@ impl LinkPort {
     /// # Errors
     /// When the port does not exist, is busy, or cannot be configured.
     pub fn open(path: &str, sink: impl ByteSink) -> Result<Self, SerialError> {
-        let writer = serialport::new(path, LINK_BAUD_RATE)
-            .data_bits(serialport::DataBits::Eight)
-            .parity(serialport::Parity::None)
-            .stop_bits(serialport::StopBits::One)
-            .flow_control(serialport::FlowControl::None)
-            .timeout(READ_TIMEOUT)
-            .open()?;
+        let writer = match open_port(path, LINK_BAUD_RATE) {
+            // macOS sets 921600 baud with the IOSSIOSPEED ioctl, which a pseudo-terminal
+            // (the virtual Link, docs/link/virtual-link.md) refuses with ENOTTY. A pty
+            // has no line speed, so a standard one does the same job there.
+            Err(e) if is_not_a_tty(&e) => open_port(path, PTY_FALLBACK_BAUD_RATE)?,
+            other => other?,
+        };
         let reader_port = writer.try_clone()?;
         let closing = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&closing);
@@ -281,6 +304,20 @@ mod tests {
             paths,
             ["/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyACM0", "/dev/ttyS0"]
         );
+    }
+
+    #[test]
+    fn recognises_enotty() {
+        let text = std::io::Error::from_raw_os_error(ENOTTY).to_string();
+        let message = text
+            .split(" (os error")
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+        let enotty = serialport::Error::new(serialport::ErrorKind::Io(ErrorKind::Other), message);
+        assert!(is_not_a_tty(&enotty));
+        let other = serialport::Error::new(serialport::ErrorKind::NoDevice, "No such file");
+        assert!(!is_not_a_tty(&other));
     }
 
     #[test]
