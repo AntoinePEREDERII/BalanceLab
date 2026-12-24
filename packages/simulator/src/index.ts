@@ -1,2 +1,12 @@
 /** Virtual board, virtual Link, body model, scenarios and faults. */
 export const PACKAGE_NAME = '@balancelab/simulator';
+
+export { createPrng, type Prng } from './prng.ts';
+export { DEFAULT_PROFILE, makeProfile, rawFromKg, type BoardProfile } from './profile.ts';
+export {
+  SimTransport,
+  SimTransportError,
+  type SimTransportErrorCode,
+  type SimTransportOptions,
+} from './sim-transport.ts';
+export { VirtualBoard, type PowerOffReason, type VirtualBoardOptions } from './virtual-board.ts';
