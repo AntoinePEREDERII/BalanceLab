@@ -1,6 +1,6 @@
 # ADR-006: Third-party licenses beyond the standard list
 
-- **Status:** proposed. The owner decides, by merging or by answering the `needs-human` comment on #27.
+- **Status:** accepted by the owner on 2026-12-24, for the three cases below.
 - **Date:** 2026-12-24
 - **Issue:** #27
 - **Rules:** `.claude/rules/clean-room.md`, "Dependencies": a license outside MIT, BSD, Apache-2.0, ISC, Zlib and MPL-2.0 needs an ADR and the owner's approval.
