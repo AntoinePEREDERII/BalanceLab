@@ -170,6 +170,9 @@ export class BoardSession {
   #watchdog: unknown = null;
   #statusTimer: unknown = null;
   #reconnecting = false;
+  /** The running reconnect loop: a new start() waits for it to settle (#90). */
+  #reconnectTask: Promise<void> | null = null;
+  #backoff: { timer: unknown; resolve: () => void } | null = null;
   #reconnects = 0;
   /** Incremented by stop(): work begun before a stop sees a changed epoch and gives up. */
   #epoch = 0;
@@ -218,8 +221,12 @@ export class BoardSession {
 
   /** Opens the transport and initialises the board. Resolves once streaming or blocked. */
   async start(signal?: AbortSignal): Promise<void> {
-    if (this.#state !== 'idle' && this.#state !== 'stopped') {
-      throw new DeviceError('stopped', `cannot start from ${this.#state}`);
+    this.#ensureStartable();
+    // An attempt begun before stop() may still be opening the transport. Let it settle (it
+    // closes what it opened), so it cannot close the transport this start opens.
+    if (this.#reconnectTask !== null) {
+      await this.#reconnectTask;
+      this.#ensureStartable(); // another start() may have run meanwhile
     }
     this.#unsubscribe = [
       this.#transport.onReport((r) => {
@@ -238,6 +245,13 @@ export class BoardSession {
       if (epoch === this.#epoch) await this.stop();
       else await this.#closeQuietly(); // stop() ran during open(): close what it opened
       throw e;
+    }
+  }
+
+  #ensureStartable(): void {
+    const s = this.#now();
+    if (s !== 'idle' && s !== 'stopped') {
+      throw new DeviceError('stopped', `cannot start from ${s}`);
     }
   }
 
@@ -455,7 +469,7 @@ export class BoardSession {
 
   #onTransportState(s: TransportState): void {
     if ((s === 'disconnected' || s === 'error') && this.#state === 'streaming') {
-      void this.#reconnectLoop();
+      this.#startReconnect();
     }
   }
 
@@ -531,8 +545,16 @@ export class BoardSession {
     if (this.#watchdog !== null) this.#scheduler.clearTimeout(this.#watchdog);
     this.#watchdog = this.#scheduler.setTimeout(() => {
       this.#watchdog = null;
-      if (this.#state === 'streaming') void this.#reconnectLoop();
+      if (this.#state === 'streaming') this.#startReconnect();
     }, this.#reconnect.silenceMs);
+  }
+
+  #startReconnect(): void {
+    if (this.#reconnecting) return;
+    const task = this.#reconnectLoop().finally(() => {
+      if (this.#reconnectTask === task) this.#reconnectTask = null;
+    });
+    this.#reconnectTask = task;
   }
 
   async #reconnectLoop(): Promise<void> {
@@ -582,8 +604,15 @@ export class BoardSession {
     return this.#state;
   }
 
+  /** A backoff wait that stop() can end early (#delay is used by the reconnect loop only). */
   #delay(ms: number): Promise<void> {
-    return new Promise((resolve) => this.#scheduler.setTimeout(resolve, ms));
+    return new Promise((resolve) => {
+      const timer = this.#scheduler.setTimeout(() => {
+        this.#backoff = null;
+        resolve();
+      }, ms);
+      this.#backoff = { timer, resolve };
+    });
   }
 
   #clearTimers(): void {
@@ -591,6 +620,12 @@ export class BoardSession {
       if (t !== null) this.#scheduler.clearTimeout(t);
     }
     this.#watchdog = this.#statusTimer = null;
+    if (this.#backoff !== null) {
+      // Wake the reconnect loop now: it sees the new state and ends (a start() awaits it).
+      this.#scheduler.clearTimeout(this.#backoff.timer);
+      this.#backoff.resolve();
+      this.#backoff = null;
+    }
   }
 
   #setState(s: SessionState): void {

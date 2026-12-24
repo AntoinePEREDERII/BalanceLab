@@ -55,6 +55,18 @@ pub fn rank_devices(mut devices: Vec<HidDeviceInfo>) -> Vec<HidDeviceInfo> {
     devices
 }
 
+/// The path to open for the board: the first confirmed board, else the first
+/// unconfirmed candidate (PRT-02, PRT-03). Wii Remotes are never chosen. One
+/// board at a time is supported.
+#[must_use]
+pub fn board_path(devices: &[HidDeviceInfo]) -> Option<&str> {
+    devices
+        .iter()
+        .find(|d| d.kind == DeviceMatch::Board)
+        .or_else(|| devices.iter().find(|d| d.kind == DeviceMatch::Unconfirmed))
+        .map(|d| d.path.as_str())
+}
+
 /// The real backend on hidapi.
 pub struct HidapiBackend {
     api: HidApi,
@@ -168,6 +180,20 @@ mod tests {
         ]);
         let paths: Vec<&str> = ranked.iter().map(|d| d.path.as_str()).collect();
         assert_eq!(paths, vec!["board", "maybe", "remote"]);
+    }
+
+    #[test]
+    fn board_path_prefers_a_confirmed_board_and_never_a_wii_remote() {
+        let unconfirmed = info("maybe", DeviceMatch::Unconfirmed);
+        let board = info("board", DeviceMatch::Board);
+        let remote = info("remote", DeviceMatch::WiiRemote);
+        assert_eq!(
+            board_path(&[remote.clone(), unconfirmed.clone(), board]),
+            Some("board")
+        );
+        assert_eq!(board_path(&[remote.clone(), unconfirmed]), Some("maybe"));
+        assert_eq!(board_path(&[remote]), None);
+        assert_eq!(board_path(&[]), None);
     }
 
     #[test]
