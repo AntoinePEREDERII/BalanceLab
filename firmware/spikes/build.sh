@@ -12,6 +12,8 @@ with_bp32=false
 if [ "${1:-}" = "--with-bluepad32" ]; then
   with_bp32=true
   shift
+  # Bluepad32 4.2.0 supports ESP-IDF v5.3 and v5.4 only (ADR-002).
+  export BL_IDF_VERSION="${BL_IDF_VERSION:-v5.4.5}"
 fi
 out="${1:-/tmp/bl-spikes}"
 protos="bluedroid-hidh"
