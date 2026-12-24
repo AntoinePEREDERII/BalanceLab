@@ -4,6 +4,7 @@
  * the simulator. Everything the Link sends is simulated.
  */
 import {
+  createTauriLinkPort,
   createWebSerialPort,
   LinkError,
   LinkTransport,
@@ -202,6 +203,77 @@ describeTransportContract('link-webserial (virtual Link)', () => {
       await flush();
     },
   };
+});
+
+/**
+ * The desktop app's native serial commands, faked over the virtual Link: what
+ * `transport_open` / `transport_send` / `transport_close` with kind `link-serial` do.
+ */
+function fakeTauri(link: VirtualLink, scheduler: VirtualScheduler) {
+  const calls: string[] = [];
+  let emit: ((m: unknown) => void) | undefined;
+  link.onData((bytes) => emit?.({ type: 'data', bytes: Array.from(bytes) }));
+  const api = {
+    channel: (onMessage: (m: unknown) => void) => onMessage,
+    invoke: <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
+      calls.push(command);
+      if (command === 'transport_open') {
+        expect(args).toMatchObject({ kind: 'link-serial', id: '/dev/ttyUSB0' });
+        emit = args?.['onEvent'] as (m: unknown) => void;
+      } else if (command === 'transport_send') {
+        link.write(Uint8Array.from(args?.['bytes'] as number[]));
+        scheduler.advance(150);
+      } else if (command === 'transport_close') {
+        emit = undefined;
+      }
+      return Promise.resolve(undefined as T);
+    },
+  };
+  const unplug = () => emit?.({ type: 'lost', error: { kind: 'serial', remedy: 'replugLink' } });
+  return { api, calls, unplug };
+}
+
+describeTransportContract('link-serial (desktop commands, virtual Link)', () => {
+  const scheduler = new VirtualScheduler();
+  const board = new VirtualBoard({ scheduler, profile: { address: BOARD }, seed: 7 });
+  const link = new VirtualLink({ scheduler, boards: [board], seed: 3 });
+  const transport = new LinkTransport({
+    kind: 'link-serial',
+    port: createTauriLinkPort(fakeTauri(link, scheduler).api, '/dev/ttyUSB0'),
+    scheduler,
+    boardAddress: BOARD,
+  });
+  return {
+    transport,
+    produceReports: async () => {
+      await transport.send(STATUS_REQUEST);
+      scheduler.advance(50);
+      await flush();
+    },
+  };
+});
+
+describe('LinkTransport over the desktop commands', () => {
+  it('reports a lost port from the native side as unplugged, and closes it', async () => {
+    const scheduler = new VirtualScheduler();
+    const board = new VirtualBoard({ scheduler, profile: { address: BOARD }, seed: 7 });
+    const link = new VirtualLink({ scheduler, boards: [board], seed: 3 });
+    const tauri = fakeTauri(link, scheduler);
+    const transport = new LinkTransport({
+      kind: 'link-serial',
+      port: createTauriLinkPort(tauri.api, '/dev/ttyUSB0'),
+      scheduler,
+      boardAddress: BOARD,
+    });
+    const states: TransportState[] = [];
+    transport.onState((s) => states.push(s));
+    await transport.open();
+    tauri.unplug();
+    await flush();
+    expect(states.at(-1)).toBe('disconnected');
+    expect(transport.lastError?.kind).toBe('unplugged');
+    expect(tauri.calls.at(-1)).toBe('transport_close');
+  });
 });
 
 describe('LinkTransport over the virtual Link', () => {

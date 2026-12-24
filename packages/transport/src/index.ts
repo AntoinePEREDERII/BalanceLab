@@ -47,10 +47,15 @@ export {
   type TauriApi,
 } from './bt-hid/bt-hid.ts';
 export {
+  createTauriLinkPort,
   LINK_BAUD_RATE,
   LINK_USB_BRIDGES,
   linkUsbBridge,
+  listTauriSerialPorts,
   type LinkPort,
+  type TauriSerialApi,
+  type TauriSerialEvent,
+  type TauriSerialPortEntry,
 } from './link/link-port.ts';
 export {
   DEFAULT_MIN_FIRMWARE,

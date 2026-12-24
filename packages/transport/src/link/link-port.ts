@@ -42,3 +42,82 @@ export function linkUsbBridge(usbVendorId?: number, usbProductId?: number): stri
     (b) => b.usbVendorId === usbVendorId && b.usbProductId === usbProductId,
   )?.chip;
 }
+
+/** One event of the desktop app's `transport_open` channel, kind `link-serial`. */
+export type TauriSerialEvent = { type: 'data'; bytes: number[] } | { type: 'lost'; error: unknown };
+
+/** What {@link createTauriLinkPort} needs from `@tauri-apps/api/core`. */
+export interface TauriSerialApi {
+  invoke<T>(command: string, args?: Record<string, unknown>): Promise<T>;
+  /** Builds a Tauri `Channel` whose messages go to `onMessage`. */
+  channel(onMessage: (message: unknown) => void): unknown;
+}
+
+/** A serial port as the desktop app's `transport_list` returns it. */
+export interface TauriSerialPortEntry {
+  kind: 'link-serial';
+  /** Port path, to open. */
+  id: string;
+  label: string;
+  usbVendorId?: number;
+  usbProductId?: number;
+  /** Known USB-to-UART bridge: a likely Link. */
+  bridge?: string;
+}
+
+/** The desktop app's serial ports, known Link bridges first (`transport_list`). */
+export function listTauriSerialPorts(api: TauriSerialApi): Promise<TauriSerialPortEntry[]> {
+  return api.invoke<TauriSerialPortEntry[]>('transport_list');
+}
+
+/**
+ * A {@link LinkPort} on the desktop app's native serial layer: the commands
+ * `transport_open`, `transport_send` and `transport_close` with kind `link-serial`.
+ * The native side only moves bytes; the Link session frames them.
+ */
+export function createTauriLinkPort(api: TauriSerialApi, path: string): LinkPort {
+  const dataListeners = new Set<(bytes: Uint8Array) => void>();
+  const lostListeners = new Set<(error: unknown) => void>();
+  let session = 0;
+  let open = false;
+  return {
+    async open() {
+      const current = ++session;
+      await api.invoke('transport_open', {
+        kind: 'link-serial',
+        id: path,
+        onEvent: api.channel((message) => {
+          if (current !== session) return;
+          const event = message as TauriSerialEvent;
+          if (event.type === 'data') {
+            const bytes = Uint8Array.from(event.bytes);
+            for (const l of [...dataListeners]) l(bytes);
+          } else {
+            open = false;
+            for (const l of [...lostListeners]) l(event.error);
+            void api.invoke('transport_close', { id: path }).catch(() => undefined);
+          }
+        }),
+      });
+      open = true;
+    },
+    async write(bytes) {
+      if (!open) throw new Error('the serial port is not open');
+      await api.invoke('transport_send', { id: path, bytes: Array.from(bytes) });
+    },
+    onData(listener) {
+      dataListeners.add(listener);
+      return () => dataListeners.delete(listener);
+    },
+    onLost(listener) {
+      lostListeners.add(listener);
+      return () => lostListeners.delete(listener);
+    },
+    async close() {
+      if (!open) return;
+      open = false;
+      session++;
+      await api.invoke('transport_close', { id: path });
+    },
+  };
+}

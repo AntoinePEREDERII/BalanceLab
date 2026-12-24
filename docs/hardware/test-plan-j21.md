@@ -88,7 +88,7 @@ Order anything missing **before 2026-12-26** so it arrives in time. Issue #31 tr
 | ID | Do | Expected | Evidence |
 |---|---|---|---|
 | SET-1 | Flash the Link: plug the ESP32 into the computer with Chrome/Edge, open the flasher page, click Install, choose the serial port. Without the flasher page (#17), use the esptool command of `docs/link/flashing-and-pairing.md` §4. | The flasher reports success. The firmware version is shown. | Screenshot; firmware version. |
-| SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI). If it does not, install the vendor driver from the install guide (#27) and note it. | Screenshot; chip and driver noted. |
+| SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI); the LOLIN32 Lite is expected to show `USB-SERIAL CH340`. If no port appears, try another cable first (H2), then install the chip maker's driver (WCH for CH340/CH9102, Silicon Labs for CP210x) and note it. In the app, the port list shows the chip name next to the port (`transport_list`). | Screenshot; chip, driver version, and whether Windows installed it by itself. |
 | SET-3 | Install BalanceLab on **Windows** and on the **Mac** from the installers. Follow the first-launch steps for unsigned builds (`docs/install.md`). | The app opens on both. The About screen shows the version and both notices. | Screenshots; version and commit. |
 | SET-4 | Note the environment on both computers: OS version and build, Bluetooth adapter, app version, firmware version, board serial number (under the board). On the Mac: `sw_vers` and `system_profiler SPBluetoothDataType`. On Windows: `winver` and Device Manager → Bluetooth. | All noted in the results sheet. | Text. |
 | SET-5 | Board preparation: fresh batteries in, board on the hard floor. The subject stands on the board facing its power-button edge, so that front = +y (MEA-2, MEA-7). Mark the board centre and the four corners with tape (section 5, MEA-2 and MEA-3). | The power LED lights when the power button is pressed. | Photo of the set-up. |
@@ -179,7 +179,7 @@ Merged from #13 and #15 (section 11). Plug the same Link into the Mac.
 
 | ID | Do | Expected | Facts | Evidence |
 |---|---|---|---|---|
-| MAC-1 | Plug the Link. In Terminal: `ls /dev/cu.*`. | A new `/dev/cu.*` port appears for the USB-serial chip. If not, install the vendor driver from the install guide and note it. | — | Output pasted. |
+| MAC-1 | Plug the Link. In Terminal: `ls /dev/cu.*`. | A new port appears for the USB-serial chip: `/dev/cu.usbserial-…` with the driver built into macOS, or `/dev/cu.wchusbserial…` with the WCH driver. If none appears, try another cable, then install the chip maker's driver (WCH for CH340/CH9102, Silicon Labs for CP210x) and note it. Use the `cu.` device, not `tty.`. | — | Output pasted; whether a driver was installed, and which. |
 | MAC-2 | Open the app, choose the Link. | HELLO / HELLO_ACK as LNK-1. | Link protocol | Screenshot. |
 | MAC-3 🔴 | Connect the board. | The board reconnects through the bond stored on the Link, with no SYNC press. If SYNC is needed, note it and pair as LNK-3. | PRT-14 | Recording. |
 | MAC-4 🔴 | Live view, empty board, 30 s; then tare. | As LNK-7 and MEA-1. | PRT-07 | Recording. |

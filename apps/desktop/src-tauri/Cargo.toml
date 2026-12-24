@@ -22,6 +22,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 bl-native-bt = { path = "../../../crates/bl-native-bt" }
+bl-native-serial = { path = "../../../crates/bl-native-serial" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
 
