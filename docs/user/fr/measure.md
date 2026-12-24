@@ -14,6 +14,16 @@ BalanceLab est compatible avec la Wii Balance Board. BalanceLab n'est ni affili�
 - **Capteurs** : la charge sur chacun des quatre coins, dans l'unité choisie.
 - **Indicateurs** : connexion, piles, paquets perdus et nombre de trous de plus de 50 ms entre deux rapports.
 
+## Enregistrer et relire
+
+- **Enregistrer** démarre un enregistrement des rapports bruts de la planche. **Arrêter** le termine. Vous pouvez changer d'écran pendant ce temps.
+- **Sauvegarder l'enregistrement** écrit un fichier `.blrec`. L'application de bureau demande où ; la version web le télécharge. D'ici là, l'enregistrement n'est qu'en mémoire : BalanceLab vous avertit avant la fermeture de la page. **Supprimer** demande une confirmation.
+- Si le fichier ne peut pas être sauvegardé, par exemple sur un disque plein, l'enregistrement reste en mémoire. Utilisez **L'exporter maintenant** pour le sauvegarder dans un autre dossier ou sur un autre disque.
+- Si la connexion est perdue pendant l'enregistrement, le fichier est marqué **Interrompu**, et il le reste à la relecture.
+- Pour relire un fichier, choisissez **Relecture** dans [Connexion](connection.md), puis ouvrez **Mesure**. Vous pouvez mettre en pause, lire et changer la vitesse (de 0,5× à 4×). La vitesse ne change que l'affichage : les valeurs sont les mêmes.
+
+Le fichier contient les rapports, la calibration de la planche, la date et le nom de la planche. Il ne contient ni le nom d'un patient, ni l'adresse Bluetooth de la planche. Si les valeurs peuvent être rattachées à une personne, traitez le fichier comme une donnée de santé.
+
 Les valeurs sont indicatives. « Stable » veut dire que la lecture ne bouge plus, pas qu'elle est exacte. La planche est un capteur de niveau recherche (environ ±9 N, PRT-16) et son échantillonnage est irrégulier (PRT-15).
 
 Dans la démo web, le simulateur porte une charge synthétique fixe de 74 kg ; ce n'est pas l'enregistrement d'une personne.

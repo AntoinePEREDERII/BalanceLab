@@ -14,6 +14,16 @@ BalanceLab is compatible with the Wii Balance Board. BalanceLab is not affiliate
 - **Sensors**: the load on each of the four corners, in the chosen unit.
 - **Indicators**: connection, battery, packet loss and the number of gaps over 50 ms between reports.
 
+## Record and replay
+
+- **Record** starts a recording of the raw board reports. **Stop** ends it. You can move to another screen meanwhile.
+- **Save the recording** writes a `.blrec` file. The desktop app asks where; the web version downloads it. The recording stays only in memory until then, so BalanceLab warns before the page closes. **Discard** asks for a confirmation.
+- If the file cannot be saved, for example on a full disk, the recording stays in memory. Use **Export it now** to save it to another folder or drive.
+- If the connection is lost during the recording, the file is marked **Interrupted**, and it still is when you replay it.
+- To replay a file, choose **Replay** in [Connection](connection.md), then open **Measure**. You can pause, play, and change the speed (0.5× to 4×). The speed changes only the display: the values are the same.
+
+The file holds the reports, the board's calibration, the date and the board's name. It does not hold a patient's name or the board's Bluetooth address. If the values can be linked to a person, treat the file as health data.
+
 The values are indicative. "Stable" means that the reading is steady, not that it is exact. The board is a research-grade sensor (about ±9 N, PRT-16) and samples irregularly (PRT-15).
 
 In the web demo the simulator carries a fixed synthetic load of 74 kg; it is not a recording of a person.

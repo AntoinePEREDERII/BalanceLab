@@ -34,7 +34,7 @@ export function ReplayCard({ replay }: { replay: ReplayTransport }) {
         <span className="text-fg tabular-nums">{position}</span>
       </div>
       <progress
-        className="h-2 w-full accent-primary"
+        className="h-2 w-full appearance-none overflow-hidden rounded-full bg-surface-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-muted [&::-webkit-progress-value]:bg-primary"
         aria-label={t('replay.progress')}
         max={Math.max(1, replay.durationMs)}
         value={positionMs}
