@@ -4,6 +4,7 @@ import { SegmentedControl } from '../../components/SegmentedControl.tsx';
 import { Switch } from '../../components/Switch.tsx';
 import { LANGUAGES } from '../../i18n/index.ts';
 import { THEME_PREFERENCES } from '../../theme/theme.ts';
+import { usePlatform } from '../platformContext.ts';
 import { useSettings } from '../settingsContext.ts';
 
 export function SettingsScreen() {
@@ -11,6 +12,8 @@ export function SettingsScreen() {
   const language = useSettings((s) => s.language);
   const theme = useSettings((s) => s.theme);
   const showLab = useSettings((s) => s.showLab);
+  const macosBluetoothDirect = useSettings((s) => s.macosBluetoothDirect);
+  const platform = usePlatform();
   const update = useSettings((s) => s.update);
 
   return (
@@ -51,6 +54,18 @@ export function SettingsScreen() {
             update({ showLab: checked });
           }}
         />
+        {platform === 'macos' ? (
+          <div className="mt-2">
+            <Switch
+              label={t('settings.macosBluetoothDirect')}
+              checked={macosBluetoothDirect}
+              onChange={(checked) => {
+                update({ macosBluetoothDirect: checked });
+              }}
+            />
+            <p className="ml-14 text-fg-muted">{t('settings.macosBluetoothDirectHint')}</p>
+          </div>
+        ) : null}
       </Card>
     </div>
   );

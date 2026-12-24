@@ -1,0 +1,2 @@
+/* French text of the macOS Bluetooth permission prompt (issue #58, ADR-0005). */
+"NSBluetoothAlwaysUsageDescription" = "BalanceLab utilise le Bluetooth pour se connecter directement à votre planche d'équilibre (option expérimentale, désactivée par défaut).";

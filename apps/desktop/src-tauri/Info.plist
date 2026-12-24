@@ -4,9 +4,16 @@
   Merged by the Tauri CLI into the generated macOS Info.plist.
   NSBluetoothAlwaysUsageDescription: required before any IOBluetooth call; without it
   macOS stops the app (issue #19, docs/adr/0005-macos-bluetooth.md).
+  CFBundleLocalizations: lets macOS use locales/fr.lproj/InfoPlist.strings,
+  which tauri.conf.json copies into the bundle (issue #58).
 -->
 <plist version="1.0">
 <dict>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>fr</string>
+  </array>
   <key>NSBluetoothAlwaysUsageDescription</key>
   <string>BalanceLab uses Bluetooth to connect directly to your balance board (experimental option, off by default).</string>
 </dict>

@@ -9,10 +9,11 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 | `rust (ubuntu-latest)` | `.github/workflows/ci.yml` | builds the desktop frontend, then `cargo fmt --check`, `clippy -D warnings`, `cargo test` on the whole workspace, the Tauri app included, on Linux | required | required |
 | `rust (windows-latest)` | `.github/workflows/ci.yml` | the same on Windows | required | required |
 | `rust (macos-latest)` | `.github/workflows/ci.yml` | the same on macOS (Apple Silicon) | required | required |
+| `firmware` | `.github/workflows/ci.yml` | host tests of the Link protocol codec and session (sanitizers, shared vectors), then the ESP-IDF build of `firmware/esp32-link`; uploads the `.bin` | required | required |
 | `review-gate` | `.github/workflows/review-gate.yml` | the `review:approved` label (spec §16.5) | — | required |
 
 ## Rules for these names
 
 - A job is renamed only together with this file, and the owner updates the rulesets in the same change. Otherwise a ruleset waits forever for a check that no longer runs.
-- New required checks (later the release build) are added here by the PR that introduces them, with a note to the owner in the PR description. Issue #3 added `e2e`.
+- New required checks (later the release build) are added here by the PR that introduces them, with a note to the owner in the PR description. Issue #3 added `e2e`; issue #13 added `firmware`.
 - When the `GitHub Actions` integration is offered as the source of a check, choose it, so that no other app can satisfy the check.
