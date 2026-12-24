@@ -32,6 +32,10 @@
       "description": "Hex of the 24-byte calibration block at 0xA40024 (PRT-05), as read from the board; null when not read.",
       "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[0-9a-fA-F]{48}$" }]
     },
-    "startedAt": { "type": "string", "format": "date-time" }
+    "startedAt": { "type": "string", "format": "date-time" },
+    "interrupted": {
+      "description": "True when the connection was lost during the recording (ADR-007). Absent or false otherwise.",
+      "type": "boolean"
+    }
   }
 }

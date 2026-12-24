@@ -34,6 +34,11 @@ export {
   type ReplayOptions,
   type SentReport,
 } from './replay/replay.ts';
+export {
+  SessionRecorder,
+  type RecordingInfo,
+  type SessionRecorderOptions,
+} from './replay/session-recorder.ts';
 export { realScheduler, type Scheduler } from './scheduler.ts';
 export {
   BtHidError,

@@ -116,6 +116,12 @@ export interface BoardSessionOptions {
   /** Status request period while streaming, for the battery flag (PRT-24, PRT-26). 0 = never. */
   statusIntervalMs?: number;
   reconnect?: Partial<ReconnectOptions>;
+  /**
+   * The transport replays a recording: stream at once with the recording's own
+   * calibration. Nothing is sent, a silence is a pause, and the end of the
+   * recording stops the session instead of reconnecting (REC-01).
+   */
+  playback?: { calibration: Calibration };
 }
 
 const DEFAULT_RECONNECT: ReconnectOptions = {
@@ -152,6 +158,7 @@ export class BoardSession {
   readonly #gapMs: number;
   readonly #statusIntervalMs: number;
   readonly #reconnect: ReconnectOptions;
+  readonly #playback: BoardSessionOptions['playback'];
 
   readonly #frameListeners = new Set<(f: Frame) => void>();
   readonly #stateListeners = new Set<(s: SessionState) => void>();
@@ -190,6 +197,7 @@ export class BoardSession {
     this.#gapMs = options.gapMs ?? 50;
     this.#statusIntervalMs = options.statusIntervalMs ?? 30_000;
     this.#reconnect = { ...DEFAULT_RECONNECT, ...options.reconnect };
+    this.#playback = options.playback;
   }
 
   get state(): SessionState {
@@ -261,6 +269,11 @@ export class BoardSession {
 
   async #initialise(epoch: number): Promise<void> {
     this.#ensureLive(epoch);
+    if (this.#playback !== undefined) {
+      this.#calibration = this.#playback.calibration;
+      this.#setState('streaming');
+      return;
+    }
     this.#setState('initialising');
     // PRT-32 notes: start with a status request (PRT-24), answered by 0x20 (PRT-26).
     const status = await this.#request(
@@ -438,7 +451,7 @@ export class BoardSession {
     if (r.type === 'status') {
       this.#onStatus(r);
       // PRT-23/PRT-26: after an unsolicited status, data reporting must be set again.
-      if (this.#state === 'streaming') {
+      if (this.#state === 'streaming' && this.#playback === undefined) {
         void this.#send({
           type: 'reporting-mode',
           mode: this.#mode,
@@ -448,15 +461,25 @@ export class BoardSession {
       }
       return;
     }
-    if (r.type === 'data' && r.mode === this.#mode && this.#state === 'streaming') {
+    if (r.type === 'data' && this.#accepts(r.mode) && this.#state === 'streaming') {
       this.#onData(r.extension, raw.tUs);
     }
   }
 
   #onTransportState(s: TransportState): void {
     if ((s === 'disconnected' || s === 'error') && this.#state === 'streaming') {
+      if (this.#playback !== undefined) {
+        void this.stop();
+        return;
+      }
       void this.#reconnectLoop();
     }
+  }
+
+  /** A recording may come from a session in the other PRT-09 mode. */
+  #accepts(mode: number): boolean {
+    if (this.#playback === undefined) return mode === this.#mode;
+    return mode === INPUT_BUTTONS_EXT8 || mode === INPUT_BUTTONS_EXT19;
   }
 
   // ── Streaming ─────────────────────────────────────────────────────────
@@ -528,6 +551,7 @@ export class BoardSession {
   // ── Reconnection (BRD-02, spec §11) ───────────────────────────────────
 
   #armWatchdog(): void {
+    if (this.#playback !== undefined) return;
     if (this.#watchdog !== null) this.#scheduler.clearTimeout(this.#watchdog);
     this.#watchdog = this.#scheduler.setTimeout(() => {
       this.#watchdog = null;

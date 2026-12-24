@@ -190,6 +190,74 @@ describe('ReplayTransport (spec §9, level 3)', () => {
   });
 });
 
+describe('ReplayTransport playback controls (REC-01)', () => {
+  it('pauses and resumes where it stopped', async () => {
+    const { scheduler, transport, reports, states } = setup();
+    await transport.open();
+    scheduler.advance(5); // report at 2 ms delivered
+    transport.pause();
+    expect(transport.paused).toBe(true);
+    expect(transport.positionMs).toBeCloseTo(5, 6);
+    scheduler.advance(10_000);
+    expect(reports).toHaveLength(1);
+    expect(states.at(-1)).toBe('connected');
+    transport.resume();
+    scheduler.advance(7);
+    expect(reports).toHaveLength(2); // 12 ms of recording
+    scheduler.advance(18);
+    expect(reports).toHaveLength(3);
+    expect(states.at(-1)).toBe('disconnected');
+    expect(transport.positionMs).toBe(transport.durationMs);
+  });
+
+  it('changes speed while playing, without a jump, and while paused', async () => {
+    const { scheduler, transport, reports } = setup();
+    await transport.open();
+    scheduler.advance(4);
+    transport.setSpeed(2);
+    expect(transport.speed).toBe(2);
+    expect(transport.positionMs).toBeCloseTo(4, 6);
+    scheduler.advance(4); // 4 + 2 × 4 = 12 ms
+    expect(reports).toHaveLength(2);
+    transport.pause();
+    transport.setSpeed(0.5);
+    scheduler.advance(1000);
+    expect(transport.positionMs).toBeCloseTo(12, 6);
+    transport.resume();
+    scheduler.advance(35);
+    expect(reports).toHaveLength(2);
+    scheduler.advance(1); // 12 + 0.5 × 36 = 30 ms
+    expect(reports).toHaveLength(3);
+    expect(() => {
+      transport.setSpeed(0);
+    }).toThrow(ReplayError);
+  });
+
+  it('knows its duration and position before, during and after', async () => {
+    const { scheduler, transport } = setup(SESSION, Number.POSITIVE_INFINITY);
+    expect(transport.durationMs).toBe(30);
+    expect(transport.positionMs).toBe(0);
+    transport.pause(); // nothing to pause yet
+    expect(transport.paused).toBe(false);
+    await transport.open();
+    expect(transport.positionMs).toBe(0);
+    scheduler.advance(0);
+    expect(transport.positionMs).toBe(30);
+    expect(setup({ header: HEADER, records: [] }).transport.durationMs).toBe(0);
+  });
+
+  it('can be closed while paused', async () => {
+    const { scheduler, transport, states } = setup();
+    await transport.open();
+    transport.pause();
+    await transport.close();
+    transport.resume();
+    scheduler.advance(100);
+    expect(states.at(-1)).toBe('disconnected');
+    expect(scheduler.pending).toBe(0);
+  });
+});
+
 describe('ReplayTransport listener errors', () => {
   it('a throwing listener neither stops playback nor starves the others', async () => {
     const deferred: (() => void)[] = [];

@@ -8,6 +8,7 @@ import {
 import {
   recordTransport,
   ReplayTransport,
+  SessionRecorder,
   type RawReport,
   type Transport,
   type TransportState,
@@ -623,5 +624,70 @@ describe('BoardSession is transport-agnostic (invariant 1)', () => {
     expect(replayed.map((f) => f.kg)).toEqual(
       liveFrames.slice(0, replayed.length).map((f) => f.kg),
     );
+  });
+});
+
+describe('BoardSession playback of a recording (REC-01)', () => {
+  /** Records a running session from its middle, as the recorder of the UI does. */
+  async function recordFromTheMiddle() {
+    const scheduler = new VirtualScheduler();
+    const { transport } = startScenario('simple-weighing', { scheduler, seed: 5 });
+    const recorder = new SessionRecorder(transport, { nowMs: () => scheduler.now() });
+    const session = new BoardSession({ transport: recorder.transport, scheduler });
+    const run = async (ms: number) => {
+      for (let t = 0; t < ms; t++) {
+        scheduler.advance(1);
+        await flush();
+      }
+    };
+    const started = session.start();
+    await run(2500);
+    await started;
+    const frames: Frame[] = [];
+    const calibration = session.calibration;
+    if (calibration === null) throw new Error('no calibration');
+    recorder.start({
+      app: { name: 'BalanceLab', version: 'test' },
+      deviceName: DEFAULT_PROFILE.name,
+      calibration: null,
+      startedAt: '2026-12-24T00:00:00.000Z',
+    });
+    session.onFrame((f) => frames.push(f));
+    await run(1500);
+    const recording = recorder.stop();
+    await session.stop();
+    return { recording, frames, calibration };
+  }
+
+  it('gives the same frames, without a handshake, with a pause and at another speed', async () => {
+    const { recording, frames, calibration } = await recordFromTheMiddle();
+    const scheduler = new VirtualScheduler();
+    const transport = new ReplayTransport(recording, { scheduler });
+    const session = new BoardSession({ transport, scheduler, playback: { calibration } });
+    const states: SessionState[] = [];
+    const events: SessionEvent[] = [];
+    const replayed: Frame[] = [];
+    session.onState((s) => states.push(s));
+    session.onEvent((e) => events.push(e));
+    session.onFrame((f) => replayed.push(f));
+    await session.start();
+    expect(session.state).toBe('streaming');
+    scheduler.advance(400);
+    await flush();
+    transport.pause();
+    scheduler.advance(60_000); // far over the silence limit: not a lost connection
+    await flush();
+    expect(session.state).toBe('streaming');
+    transport.setSpeed(4);
+    transport.resume();
+    scheduler.advance(2000);
+    await flush();
+    const content = (f: Frame) => ({ ...f, seq: 0 });
+    expect(frames.length).toBeGreaterThan(50);
+    expect(replayed.map(content)).toEqual(frames.map(content));
+    expect(states).toEqual(['connecting', 'streaming', 'stopped']); // the end is not a disconnect
+    expect(events.filter((e) => e.type !== 'battery' && e.type !== 'button')).toEqual([]);
+    expect(transport.sent).toEqual([]);
+    expect(scheduler.pending).toBe(0);
   });
 });

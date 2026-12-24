@@ -18,6 +18,7 @@ describe('blrec-header.schema.json', () => {
     expect(schema.properties.format.const).toBe(BLREC_FORMAT);
     expect(schema.properties.version.const).toBe(BLREC_VERSION);
     expect(schema.properties.transport.enum).toEqual([...TRANSPORT_KINDS]);
+    expect(schema.properties.interrupted.type).toBe('boolean');
     expect(schema.properties.device.required).toEqual(['name']);
     expect(Object.keys(schema.properties.device.properties)).toEqual([
       'name',
