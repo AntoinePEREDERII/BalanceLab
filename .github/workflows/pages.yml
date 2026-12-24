@@ -60,6 +60,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @balancelab/web build
+          cp THIRD_PARTY_NOTICES.md apps/web/dist/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.source.outputs.deploy == 'true'
         with:

@@ -131,6 +131,12 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
+      # Fails on a dependency whose license is outside .claude/rules/clean-room.md.
+      - name: Third-party licenses
+        if: runner.os == 'Linux'
+        run: |
+          node --test tools/licenses/
+          node tools/licenses/notices.mjs
 
   # BalanceLab Link firmware (issue #13): host tests of the protocol codec and session
   # against the shared vectors, then the ESP-IDF build. The pinned ESP-IDF version lives in
