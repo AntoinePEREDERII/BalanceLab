@@ -38,5 +38,10 @@ The virtual board (`packages/simulator`, level 1) fills gaps the sources leave o
 
 - Before the PRT-32 init writes, extension register reads answer error 7, and data reports carry zero extension bytes (the encrypted stream of an uninitialised extension is not modelled).
 - A write to an absent space (IR, speaker, unknown) is acknowledged with result `0x00`; an EEPROM write past `0x16FF` with result `0x08` (PRT-29 non-zero codes are research).
-- Answers come one per `responseDelayMs` (default 2 ms, PRT-36 research), data reports every `sampleIntervalMs` (default 10 ms) with optional seeded jitter; level 2 (#8) replaces this with the PRT-15 distribution.
+- Answers come one per `responseDelayMs` (default 2 ms, PRT-36 research), data reports every `sampleIntervalMs` (default 10 ms) with optional seeded jitter.
+- Level 2 (#8) models, each off by default and set in the board profile:
+  - `timing: PRT15_LITERATURE_TIMING`: three regimes (fast 1–5 ms with some 18 ms intervals, moderate 18 ms, slow 28 ms) that alternate with exponential dwell times of 2, 4 and 4 s. The clusters follow S11 (PRT-15, single-source); the widths, weights and dwell times are simulator choices. The J+21 "Timing" histograms replace them.
+  - `loss`: data reports lost one by one or in bursts (Gilbert–Elliott). Acks and status reports are never lost: the real link may behave otherwise.
+  - `dropouts`: windows without data reports while the board stays powered.
+  - `offsetDriftRawPerMin`, `temperatureDriftRawPerMin` (PRT-19) and `batteryDrainRawPerMin` (PRT-20) change linearly with time since power-on. `lowBatteryRaw` turns on the PRT-26 status flag below a byte-10 value; the real threshold is unknown.
 - Data reports pause while a read is answered (`suspendDataDuringRead`, PRT-33 verify).
