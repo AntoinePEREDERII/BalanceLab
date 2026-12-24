@@ -288,6 +288,24 @@ describe('BodySimulator live controls', () => {
     }).toThrow(RangeError);
   });
 
+  it('start() again: the step ramp resets, the other controls stay', () => {
+    const { sim } = runBody({ massKg: 70 }, 2000, [
+      [
+        500,
+        (s) => {
+          s.update({ massKg: 50 });
+          s.setSway('foam');
+          s.stepOff(100);
+        },
+      ],
+    ]);
+    expect(total(sim.loads)).toBe(0);
+    sim.start();
+    expect(total(sim.loads)).toBeCloseTo(50, 6);
+    expect(sim.state.sway).toEqual(SWAY_CONDITIONS.foam);
+    sim.stop();
+  });
+
   it('stepOff in a scripted scenario: the live ramp multiplies the scripted load', () => {
     // simple-weighing steps on at 1 s; a live step-off at 3 s takes the load away.
     const scheduler = new VirtualScheduler();
@@ -313,6 +331,15 @@ describe('BodySimulator live controls', () => {
     }).toThrow(RangeError);
     expect(() => {
       sim.update({ footSpacingMm: Number.NaN });
+    }).toThrow(RangeError);
+    expect(() => {
+      sim.update({ feetYMm: Number.NaN });
+    }).toThrow(RangeError);
+    expect(() => {
+      sim.setCopOffset({ x: Number.NaN, y: 0 });
+    }).toThrow(RangeError);
+    expect(() => {
+      sim.setCopOffset({ x: 0, y: Number.POSITIVE_INFINITY });
     }).toThrow(RangeError);
   });
 

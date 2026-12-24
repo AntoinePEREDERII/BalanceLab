@@ -80,4 +80,6 @@ transport.board.setBattery({ batteryRaw: 0x70, statusBattery: 0x90, batteryLow: 
 | `setNoise` | The standard deviation of the noise added to each raw sensor value. |
 | `setBattery` | Fields left out keep their current value. The profile's battery drain restarts from that value and from now. |
 
+Calling `body.start()` again restarts from time 0: it resets the `stepOn` and `stepOff` ramp, so the body is on the board again, but keeps `update`, `setSway` and `setCopOffset`.
+
 The board's `profile` stays as it was built; the live values are kept apart and read back with `board.noiseRaw` and `board.battery`. Everything these calls produce is simulated data.

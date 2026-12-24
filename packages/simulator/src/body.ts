@@ -282,13 +282,15 @@ export class BodySimulator {
 
   /** Changes the body from the next step. Events already scheduled keep their times. */
   update(patch: BodyUpdate): void {
-    const { massKg, rightShare, footSpacingMm } = patch;
+    const { massKg, rightShare, footSpacingMm, feetYMm } = patch;
     if (massKg !== undefined && !(Number.isFinite(massKg) && massKg >= 0))
       throw new RangeError(`massKg must be ≥ 0, got ${String(massKg)}`);
     if (rightShare !== undefined && !(rightShare >= 0 && rightShare <= 1))
       throw new RangeError(`rightShare must be in [0, 1], got ${String(rightShare)}`);
     if (footSpacingMm !== undefined && !(Number.isFinite(footSpacingMm) && footSpacingMm >= 0))
       throw new RangeError(`footSpacingMm must be ≥ 0, got ${String(footSpacingMm)}`);
+    if (feetYMm !== undefined && !Number.isFinite(feetYMm))
+      throw new RangeError(`feetYMm must be finite, got ${String(feetYMm)}`);
     this.#body = { ...this.#body, ...patch };
   }
 
@@ -309,6 +311,8 @@ export class BodySimulator {
 
   /** A held offset added to the mean COP, mm. `{ x: 0, y: 0 }` clears it. */
   setCopOffset(offsetMm: { x: number; y: number }): void {
+    if (!Number.isFinite(offsetMm.x) || !Number.isFinite(offsetMm.y))
+      throw new RangeError('the COP offset must be finite');
     this.#copOffset = { ...offsetMm };
   }
 
@@ -322,6 +326,10 @@ export class BodySimulator {
     this.#rampPresence(0, durationMs);
   }
 
+  /**
+   * Starts, or restarts, from time 0. A restart resets the stepOn/stepOff ramp
+   * (the body is on the board again) but keeps `update`, `setSway` and `setCopOffset`.
+   */
   start(): void {
     this.stop();
     this.#t0 = this.#o.scheduler.now();
