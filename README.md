@@ -39,7 +39,7 @@ Every result comes with a quality indicator. The app is honest about the board's
 | Linux (Ubuntu 22.04/24.04 and derivatives) | `.AppImage`, `.deb` |
 | Any browser | Web demo with a simulated board (hardware access in Chrome/Edge) |
 
-The first versions are not code-signed yet. The release notes explain the one-time "open anyway" step on Windows and macOS.
+The first versions are not code-signed yet. The [install guide](docs/install.md) explains the one-time "open anyway" step on Windows and macOS. The [support policy](docs/support-policy.md) lists the supported versions.
 
 ## Roadmap
 
@@ -72,6 +72,8 @@ Ideas, bug reports, hardware test reports and pull requests are welcome. Start w
 | App and firmware code | [MIT](LICENSE) |
 | Hardware designs (`hardware/`) | [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt) |
 | Documentation and clinical protocols (`docs/`, `packages/clinical/protocols/`) | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+
+Third-party packages keep their own licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). To cite BalanceLab, use [CITATION.cff](CITATION.cff).
 
 ## Acknowledgements
 
