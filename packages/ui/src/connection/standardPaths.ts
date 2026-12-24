@@ -4,6 +4,7 @@
  * the Link and Bluetooth direct are usable; their adapters come in later
  * issues, so until then they only carry an availability.
  */
+import type { Quad } from '@balancelab/protocol';
 import { SimTransport } from '@balancelab/simulator';
 import { parseBlrec, ReplayTransport } from '@balancelab/transport';
 import type { ConnectionPath, PathAvailability, PathId } from './paths.ts';
@@ -14,7 +15,16 @@ export interface StandardPathsOptions {
   bluetooth: PathAvailability;
   /** Simulator seed, so a demo or a test is reproducible. */
   seed?: number;
+  /** Static load on the virtual board, kg per sensor (TR, BR, TL, BL). Default: the demo load. */
+  simulatorLoadKg?: Quad<number>;
 }
+
+/**
+ * Synthetic demo load: 74 kg, slightly to the left and to the front, so the
+ * Measure screen shows something. Not a recording of a person. The body
+ * model of the simulator (#8) will replace it with a moving scenario.
+ */
+export const SIMULATOR_DEMO_LOAD_KG: Quad<number> = [18, 17, 20, 19];
 
 function notBuilt(id: PathId, availability: PathAvailability): ConnectionPath {
   return {
@@ -38,6 +48,7 @@ export function standardPaths({
   link,
   bluetooth,
   seed = 1,
+  simulatorLoadKg = SIMULATOR_DEMO_LOAD_KG,
 }: StandardPathsOptions): ConnectionPath[] {
   return [
     notBuilt('link', link),
@@ -45,7 +56,11 @@ export function standardPaths({
     {
       id: 'simulator',
       availability: { available: true },
-      createTransport: () => new SimTransport({ seed }),
+      createTransport: () => {
+        const sim = new SimTransport({ seed });
+        sim.board.setLoad(simulatorLoadKg);
+        return sim;
+      },
     },
     {
       id: 'replay',

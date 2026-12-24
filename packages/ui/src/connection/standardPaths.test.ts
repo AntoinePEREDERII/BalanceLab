@@ -2,7 +2,8 @@
 import { serializeBlrec, type Blrec } from '@balancelab/transport';
 import { describe, expect, it } from 'vitest';
 import { ConnectionProblemError } from './problems.ts';
-import { replayFromFile, standardPaths } from './standardPaths.ts';
+import { SimTransport } from '@balancelab/simulator';
+import { replayFromFile, SIMULATOR_DEMO_LOAD_KG, standardPaths } from './standardPaths.ts';
 
 const off = { available: false, reason: 'not-in-this-version' } as const;
 
@@ -37,6 +38,15 @@ describe('standard paths', () => {
     ]);
     const sim = await paths[2]?.createTransport();
     expect(sim?.kind).toBe('sim');
+    // The demo load is on the virtual board: raw values above the 0 kg points.
+    if (!(sim instanceof SimTransport)) throw new Error('expected the simulator');
+    const zero = standardPaths({ link: off, bluetooth: off, simulatorLoadKg: [0, 0, 0, 0] });
+    const empty = await zero[2]?.createTransport();
+    if (!(empty instanceof SimTransport)) throw new Error('expected the simulator');
+    sim.board.rawValues().forEach((raw, i) => {
+      expect(raw).toBeGreaterThan(empty.board.rawValues()[i] ?? Infinity);
+    });
+    expect(SIMULATOR_DEMO_LOAD_KG.reduce((a, b) => a + b, 0)).toBe(74);
     expect(paths[3]?.needsFile).toBe(true);
     expect(await problemOf(Promise.resolve().then(() => paths[0]?.createTransport()))).toBe(
       'unknown',

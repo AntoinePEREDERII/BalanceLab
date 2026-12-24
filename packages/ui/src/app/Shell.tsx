@@ -8,6 +8,7 @@ import { SCREEN_ICONS } from './icons.ts';
 import { usePlatform } from './platformContext.ts';
 import { hrefFor, screenFromHash, useHash } from './router.ts';
 import { ConnectionScreen } from '../connection/ConnectionScreen.tsx';
+import { MeasureScreen } from '../measure/MeasureScreen.tsx';
 import { AboutScreen } from './screens/AboutScreen.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
@@ -102,6 +103,8 @@ function ScreenBody({ screen, versionLabel }: { screen: Screen; versionLabel: st
       return <HomeScreen />;
     case 'connect':
       return <ConnectionScreen />;
+    case 'measure':
+      return <MeasureScreen />;
     case 'settings':
       return <SettingsScreen />;
     case 'about':

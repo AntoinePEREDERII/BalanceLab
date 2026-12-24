@@ -331,6 +331,9 @@ importers:
       '@balancelab/device':
         specifier: workspace:*
         version: link:../device
+      '@balancelab/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       '@balancelab/simulator':
         specifier: workspace:*
         version: link:../simulator
