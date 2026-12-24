@@ -35,5 +35,5 @@ When the board drops, the state goes to `disconnected` and the port stays open, 
 ## Tests
 
 - **TypeScript:** `packages/simulator/src/link-transport.test.ts` runs both kinds against the in-memory virtual Link, with the shared Transport contract suite. `link-serial` goes through a fake of the Tauri commands; `link-webserial` goes through a fake `SerialPort` with web streams.
-- **Rust:** `crates/bl-native-serial/tests/virtual_link.rs` opens the virtual Link over a pty ([virtual Link](virtual-link.md)) on Linux and macOS. The frames it sends and expects come from the shared vectors.
+- **Rust:** `crates/bl-native-serial/tests/virtual_link.rs` opens the virtual Link over a pty ([virtual Link](virtual-link.md)) on Linux and macOS. The frames it sends and expects come from the shared vectors. macOS refuses to set a speed on a pty (ENOTTY). On that error only, `LinkPort::open` opens the port again without setting a speed, and reports it through `ByteSink::notice`. The desktop app forwards it as a `notice` event, and the session keeps it in `diagnostics.portNotices`. A real adapter that took this path would show it there, which explains a Link that does not answer.
 - **Hardware:** J+21 steps SET-2, LNK-1 to LNK-10, MAC-1 and MAC-7 (`docs/hardware/test-plan-j21.md`).

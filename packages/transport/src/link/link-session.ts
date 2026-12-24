@@ -101,6 +101,8 @@ export interface LinkDiagnostics {
   logs: { level: string; text: string }[];
   /** REPORT_OUT the Link refused because no board was connected. */
   reportsRefused: number;
+  /** Notes from the serial port's native side, most recent last (LinkPort.onNotice). */
+  portNotices: string[];
 }
 
 type Phase = 'idle' | 'starting' | 'ready' | 'failed' | 'closed';
@@ -135,6 +137,7 @@ export class LinkSession {
     linkErrors: [],
     logs: [],
     reportsRefused: 0,
+    portNotices: [],
   };
 
   constructor(port: LinkPort, options: LinkSessionOptions = {}) {
@@ -195,6 +198,9 @@ export class LinkSession {
         this.#port.onLost((cause) => {
           this.#onLost(cause);
         }),
+        this.#port.onNotice?.((text) => {
+          push(this.#diagnostics.portNotices, text, this.#logLimit);
+        }) ?? noop,
       ];
       await this.#port.open(signal).catch((cause: unknown) => {
         throw cause instanceof LinkError
@@ -516,6 +522,10 @@ function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
   out.set(a);
   out.set(b, a.length);
   return out;
+}
+
+function noop(): void {
+  // nothing to unsubscribe
 }
 
 function push<T>(list: T[], item: T, limit: number): void {

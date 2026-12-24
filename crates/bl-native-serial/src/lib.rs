@@ -22,6 +22,11 @@ pub const LINK_BAUD_RATE: u32 = 921_600;
 /// IOSSIOSPEED ioctl, which it otherwise issues for every speed above 0.
 const PTY_FALLBACK_BAUD_RATE: u32 = 0;
 
+/// What [`ByteSink::notice`] receives when the fallback is used.
+pub const PTY_FALLBACK_NOTICE: &str = "the port refused 921600 baud (ENOTTY), as a \
+    pseudo-terminal does: opened without setting a speed. On a real Link adapter, \
+    the Link will not answer.";
+
 /// ENOTTY, the same number on Linux and macOS.
 const ENOTTY: i32 = 25;
 
@@ -193,6 +198,8 @@ pub trait ByteSink: Send + 'static {
     fn data(&self, bytes: &[u8]);
     /// The port failed while open (unplugged, I/O error). Not called after `close`.
     fn lost(&self, error: SerialError);
+    /// A note about how the port was set up, for diagnostics. Called from `open`.
+    fn notice(&self, _text: &str) {}
 }
 
 /// An open serial port to a Link, with a reader thread.
@@ -213,7 +220,13 @@ impl LinkPort {
             // (the virtual Link, docs/link/virtual-link.md) refuses with ENOTTY. A pty
             // has no line speed, so opening it without setting one does the same job.
             // A real USB serial port never takes this path.
-            Err(e) if is_not_a_tty(&e) => open_port(path, PTY_FALLBACK_BAUD_RATE)?,
+            Err(e) if is_not_a_tty(&e) => {
+                let port = open_port(path, PTY_FALLBACK_BAUD_RATE)?;
+                // Expected for the virtual Link; a real adapter here would explain a
+                // failed HELLO, so say so in the session diagnostics.
+                sink.notice(PTY_FALLBACK_NOTICE);
+                port
+            }
             other => other?,
         };
         let reader_port = writer.try_clone()?;

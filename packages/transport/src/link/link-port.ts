@@ -13,6 +13,12 @@ export interface LinkPort {
   onData(listener: (bytes: Uint8Array) => void): () => void;
   /** The port went away while open: unplugged, or an I/O error. Not called after `close`. */
   onLost(listener: (error: unknown) => void): () => void;
+  /**
+   * Notes from the native side about how the port was set up, for diagnostics:
+   * for example that it refused 921600 baud and was opened without a speed.
+   * Optional: Web Serial has none.
+   */
+  onNotice?(listener: (text: string) => void): () => void;
   /** Closes the port. Idempotent. */
   close(): Promise<void>;
 }
@@ -44,7 +50,10 @@ export function linkUsbBridge(usbVendorId?: number, usbProductId?: number): stri
 }
 
 /** One event of the desktop app's `transport_open` channel, kind `link-serial`. */
-export type TauriSerialEvent = { type: 'data'; bytes: number[] } | { type: 'lost'; error: unknown };
+export type TauriSerialEvent =
+  | { type: 'data'; bytes: number[] }
+  | { type: 'lost'; error: unknown }
+  | { type: 'notice'; message: string };
 
 /** What {@link createTauriLinkPort} needs from `@tauri-apps/api/core`. */
 export interface TauriSerialApi {
@@ -78,6 +87,7 @@ export function listTauriSerialPorts(api: TauriSerialApi): Promise<TauriSerialPo
 export function createTauriLinkPort(api: TauriSerialApi, path: string): LinkPort {
   const dataListeners = new Set<(bytes: Uint8Array) => void>();
   const lostListeners = new Set<(error: unknown) => void>();
+  const noticeListeners = new Set<(text: string) => void>();
   let session = 0;
   let open = false;
   return {
@@ -92,6 +102,8 @@ export function createTauriLinkPort(api: TauriSerialApi, path: string): LinkPort
           if (event.type === 'data') {
             const bytes = Uint8Array.from(event.bytes);
             for (const l of [...dataListeners]) l(bytes);
+          } else if (event.type === 'notice') {
+            for (const l of [...noticeListeners]) l(event.message);
           } else {
             open = false;
             for (const l of [...lostListeners]) l(event.error);
@@ -112,6 +124,10 @@ export function createTauriLinkPort(api: TauriSerialApi, path: string): LinkPort
     onLost(listener) {
       lostListeners.add(listener);
       return () => lostListeners.delete(listener);
+    },
+    onNotice(listener) {
+      noticeListeners.add(listener);
+      return () => noticeListeners.delete(listener);
     },
     async close() {
       if (!open) return;

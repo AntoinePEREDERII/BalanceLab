@@ -67,6 +67,11 @@ pub enum SerialEvent {
         /// Why.
         error: NativeError,
     },
+    /// A note about how the port was set up, for the session diagnostics.
+    Notice {
+        /// The note, in English.
+        message: String,
+    },
 }
 
 struct Sink<S>(S);
@@ -81,6 +86,12 @@ impl<S: EventSink<SerialEvent>> ByteSink for Sink<S> {
     fn lost(&self, error: SerialError) {
         self.0.emit(SerialEvent::Lost {
             error: NativeError::from_serial("transport_open", &error),
+        });
+    }
+
+    fn notice(&self, text: &str) {
+        self.0.emit(SerialEvent::Notice {
+            message: text.to_owned(),
         });
     }
 }
@@ -233,6 +244,19 @@ mod tests {
                 "kind": "serial", "command": "transport_open", "remedy": "replugLink",
                 "message": "device lost"
             }})
+        );
+    }
+
+    #[test]
+    fn port_notices_reach_the_ui() {
+        let events = Events::default();
+        Sink(events.clone()).notice("opened without setting a speed");
+        let sent = events.0.lock().map(|v| v.clone()).unwrap_or_default();
+        assert_eq!(
+            sent.iter()
+                .map(|e| serde_json::to_value(e).unwrap_or_default())
+                .collect::<Vec<_>>(),
+            [serde_json::json!({"type": "notice", "message": "opened without setting a speed"})]
         );
     }
 

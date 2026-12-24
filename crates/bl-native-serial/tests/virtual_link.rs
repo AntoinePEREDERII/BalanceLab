@@ -10,7 +10,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use bl_native_serial::{ByteSink, LinkPort, SerialError};
+use bl_native_serial::{ByteSink, LinkPort, PTY_FALLBACK_NOTICE, SerialError};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -29,6 +29,21 @@ impl ByteSink for ToChannel {
     }
     fn lost(&self, _: SerialError) {
         let _ = self.0.send(Event::Lost);
+    }
+}
+
+/// [`ToChannel`] that also keeps the port's notices.
+struct WithNotices(ToChannel, Sender<String>);
+
+impl ByteSink for WithNotices {
+    fn data(&self, bytes: &[u8]) {
+        self.0.data(bytes);
+    }
+    fn lost(&self, error: SerialError) {
+        self.0.lost(error);
+    }
+    fn notice(&self, text: &str) {
+        let _ = self.1.send(text.to_owned());
     }
 }
 
@@ -132,12 +147,20 @@ fn read_types(events: &Receiver<Event>, until: u8, within: Duration) -> Vec<u8> 
 fn hello_gets_hello_ack_over_the_pty() -> TestResult {
     let link = VirtualLink::start()?;
     let (tx, rx) = channel();
-    let mut port = LinkPort::open(&link.path, ToChannel(tx))?;
+    let (notice_tx, notices) = channel();
+    let mut port = LinkPort::open(&link.path, WithNotices(ToChannel(tx), notice_tx))?;
     port.write(&[0x00])?; // resynchronise (serial-protocol.md §5)
     port.write(&vector("hello")?)?;
     let types = read_types(&rx, 0x81, Duration::from_secs(10));
     assert!(types.contains(&0x81), "no HELLO_ACK, got types {types:?}");
     port.close();
+    // Linux sets 921600 on a pty; macOS refuses it (ENOTTY) and the port says so.
+    let notices: Vec<String> = notices.try_iter().collect();
+    if cfg!(target_os = "macos") {
+        assert_eq!(notices, [PTY_FALLBACK_NOTICE]);
+    } else {
+        assert!(notices.is_empty(), "unexpected notices {notices:?}");
+    }
     Ok(())
 }
 

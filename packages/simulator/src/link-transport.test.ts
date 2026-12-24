@@ -230,7 +230,8 @@ function fakeTauri(link: VirtualLink, scheduler: VirtualScheduler) {
     },
   };
   const unplug = () => emit?.({ type: 'lost', error: { kind: 'serial', remedy: 'replugLink' } });
-  return { api, calls, unplug };
+  const notice = (message: string) => emit?.({ type: 'notice', message });
+  return { api, calls, unplug, notice };
 }
 
 describeTransportContract('link-serial (desktop commands, virtual Link)', () => {
@@ -273,6 +274,25 @@ describe('LinkTransport over the desktop commands', () => {
     expect(states.at(-1)).toBe('disconnected');
     expect(transport.lastError?.kind).toBe('unplugged');
     expect(tauri.calls.at(-1)).toBe('transport_close');
+  });
+  it("keeps the native side's port notices in the session diagnostics", async () => {
+    const scheduler = new VirtualScheduler();
+    const board = new VirtualBoard({ scheduler, profile: { address: BOARD }, seed: 7 });
+    const link = new VirtualLink({ scheduler, boards: [board], seed: 3 });
+    const tauri = fakeTauri(link, scheduler);
+    const port = createTauriLinkPort(tauri.api, '/dev/ttyUSB0');
+    const transport = new LinkTransport({
+      kind: 'link-serial',
+      port,
+      scheduler,
+      boardAddress: BOARD,
+    });
+    await transport.open();
+    tauri.notice('the port refused 921600 baud (ENOTTY): opened without setting a speed');
+    await flush();
+    expect(transport.session.diagnostics.portNotices).toEqual([
+      'the port refused 921600 baud (ENOTTY): opened without setting a speed',
+    ]);
   });
 });
 
