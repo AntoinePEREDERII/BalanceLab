@@ -36,6 +36,10 @@ pub struct BtDevice {
     pub kind: &'static str,
     /// The OS already holds a pairing for it.
     pub paired: bool,
+    /// Windows only: the HID path to pass to `transport_open` when the board's HID
+    /// device is present now (#84). Absent on macOS, where the address is the id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hid_path: Option<String>,
 }
 
 impl BtDevice {
@@ -52,6 +56,7 @@ impl BtDevice {
             name,
             kind,
             paired,
+            hid_path: None,
         }
     }
 }
@@ -132,17 +137,25 @@ pub struct DiagnosticLine {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PairingResult {
+    /// Address of the paired board, `AA:BB:CC:DD:EE:FF` as in `bt_scan`. The
+    /// app's board identity (calibration cache), never the HID path.
+    pub address: String,
     /// PIN variant that worked, or `None` when an existing pairing was kept.
     pub pin_source: Option<&'static str>,
     /// Authentication attempts made.
     pub auth_attempts: u32,
     /// What happened (J+21 steps WBT-2, MBT-4).
     pub diagnostics: Vec<DiagnosticLine>,
+    /// Windows only: the HID path of the paired board, to pass to `transport_open`
+    /// (#84). Absent on macOS, where the address is the id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hid_path: Option<String>,
 }
 
 impl From<&PairingOutcome> for PairingResult {
     fn from(outcome: &PairingOutcome) -> Self {
         Self {
+            address: outcome.board.to_string(),
             pin_source: outcome.pin_source.map(bl_native_bt::PinSource::as_str),
             auth_attempts: outcome.auth_attempts,
             diagnostics: outcome
@@ -153,7 +166,27 @@ impl From<&PairingOutcome> for PairingResult {
                     event: entry.event.clone(),
                 })
                 .collect(),
+            hid_path: None,
         }
+    }
+}
+
+impl PairingResult {
+    /// Notes in the diagnostics when more than one board HID device is present:
+    /// only one board at a time is supported, and the first one is opened
+    /// (#84, J+21 WBT-6).
+    #[must_use]
+    pub fn noting_hid_candidates(mut self, candidates: usize) -> Self {
+        if candidates > 1 {
+            let t_ms = self.diagnostics.last().map_or(0, |line| line.t_ms);
+            self.diagnostics.push(DiagnosticLine {
+                t_ms,
+                event: format!(
+                    "warning: {candidates} board HID devices present; the first one is used"
+                ),
+            });
+        }
+        self
     }
 }
 
@@ -461,8 +494,49 @@ mod tests {
         };
         assert_eq!(
             to_json(&PairingResult::from(&outcome)),
-            json!({"pinSource": "board-address-reversed", "authAttempts": 3, "diagnostics": [{"tMs": 12, "event": "start"}]})
+            json!({"address": "00:00:00:00:00:00", "pinSource": "board-address-reversed", "authAttempts": 3, "diagnostics": [{"tMs": 12, "event": "start"}]})
         );
+        let with_path = PairingResult {
+            hid_path: Some(r"\\?\hid#board".into()),
+            ..PairingResult::from(&outcome)
+        };
+        assert_eq!(to_json(&with_path)["hidPath"], json!(r"\\?\hid#board"));
+    }
+
+    #[test]
+    fn several_board_hid_devices_leave_a_warning() {
+        let outcome = PairingOutcome {
+            board: BtAddress([0x00, 0x1E, 0x35, 0x01, 0x02, 0x03]),
+            pin_source: None,
+            auth_attempts: 0,
+            diagnostics: vec![DiagnosticEntry {
+                t_ms: 40,
+                event: "paired".into(),
+            }],
+        };
+        let one = PairingResult::from(&outcome).noting_hid_candidates(1);
+        assert_eq!(one.diagnostics.len(), 1);
+        assert_eq!(one.address, "00:1E:35:01:02:03");
+        let two = PairingResult::from(&outcome).noting_hid_candidates(2);
+        assert_eq!(two.diagnostics.len(), 2);
+        assert_eq!(two.diagnostics[1].t_ms, 40);
+        assert!(
+            two.diagnostics[1]
+                .event
+                .starts_with("warning: 2 board HID devices")
+        );
+    }
+
+    #[test]
+    fn scan_result_carries_the_hid_path_only_when_known() {
+        let mut device = BtDevice::new(
+            "00:1E:35:01:02:03".into(),
+            "Nintendo RVL-WBC-01".into(),
+            true,
+        );
+        assert!(to_json(&device).get("hidPath").is_none());
+        device.hid_path = Some("path-1".into());
+        assert_eq!(to_json(&device)["hidPath"], json!("path-1"));
     }
 
     #[test]

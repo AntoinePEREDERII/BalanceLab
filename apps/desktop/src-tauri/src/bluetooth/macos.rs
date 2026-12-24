@@ -80,9 +80,11 @@ pub fn pair(
     check_cancel(cancel)?;
     on_step.emit(PairingStepEvent::Paired);
     Ok(PairingResult {
+        address: board.to_string(),
         pin_source: Some(settings.pin_source.as_str()),
         auth_attempts: 1,
         diagnostics: Vec::new(),
+        hid_path: None,
     })
 }
 
