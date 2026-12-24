@@ -81,7 +81,7 @@ fn hello_over_the_virtual_link() {
 ```
 
 - The frames to send and expect are in the shared test vectors, so the Rust test needs no codec of its own.
-- The bridge holds the device's client end open, so a test can close and reopen the port, as the app does after an unplug.
+- The bridge holds the device's client end open, so a test can close and reopen the port, as the app does after an unplug. While no client reads, the Link's output stays queued in the pty: after a reopen, the test first reads stale `REPORT_IN`s (the decoder resynchronises on the next `0x00`). Send `DISCONNECT` before closing, or skip the backlog.
 - To test reconnection, start the CLI with `--drop-report-in` or `--connect-status`.
 
 The TypeScript test `packages/simulator/src/cli/virtual-link-pty.test.ts` runs the same path in CI (Linux): handshake, connect with a PIN, and a status report through the pty.

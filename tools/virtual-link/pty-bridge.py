@@ -11,6 +11,8 @@ script's stdout is "PTY <path>", the device a serial client opens. With
 Ends when COMMAND exits, or on SIGTERM or SIGINT (COMMAND is stopped too).
 The bridge keeps the pty's client end open, so a client may close and
 reopen the device as often as it likes.
+While no client reads, the pty buffer fills and this loop blocks on the
+write: the client then reads that backlog first when it reopens.
 
 Used for the virtual Link (docs/link/virtual-link.md). Standard library only.
 """
@@ -61,7 +63,8 @@ def main(argv):
                 data = os.read(out, 4096)
                 if not data:
                     break  # COMMAND exited
-                os.write(master, data)
+                while data:  # os.write may write fewer bytes than asked
+                    data = data[os.write(master, data):]
             if master in ready:
                 try:
                     data = os.read(master, 4096)
