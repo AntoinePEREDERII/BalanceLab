@@ -70,6 +70,7 @@ type Phase = 'idle' | 'playing' | 'ended' | 'closed';
 export class ReplayTransport implements Transport {
   readonly kind = 'replay';
   readonly info: TransportInfo;
+  readonly recording: Blrec;
 
   readonly #inputs: readonly BlrecRecord[];
   readonly #t0: number;
@@ -92,6 +93,7 @@ export class ReplayTransport implements Transport {
   constructor(recording: Blrec, options: ReplayOptions = {}) {
     this.#speed = checkSpeed(options.speed ?? 1);
     this.#scheduler = options.scheduler ?? realScheduler;
+    this.recording = recording;
     this.#inputs = recording.records.filter((r) => r.dir === 'in');
     this.#t0 = recording.records[0]?.t ?? 0;
     this.#anchorUs = this.#t0;

@@ -176,6 +176,7 @@ const en = {
       streaming: 'Connected',
       reconnecting: 'Connection lost. Reconnecting…',
       blocked: 'Connected, measurements blocked',
+      ended: 'Replay finished',
       failed: 'Not connected',
     },
     via: 'Path',
@@ -258,6 +259,37 @@ const en = {
     gaps: 'Gaps over 50 ms',
     limits:
       'Indicative values. The board is a research-grade sensor (about ±9 N, PRT-16) and samples irregularly (PRT-15).',
+  },
+  recording: {
+    title: 'Recording',
+    status: {
+      idle: 'Not recording',
+      recording: 'Recording',
+      unsaved: 'Not saved yet',
+      saving: 'Saving…',
+      saved: 'Saved',
+    },
+    elapsed: 'Recording time',
+    start: 'Record',
+    stop: 'Stop',
+    save: 'Save the recording',
+    saveAgain: 'Save again',
+    export: 'Export it now',
+    discard: 'Discard',
+    discardConfirm: 'Discard for good',
+    interruptedBody:
+      'The connection was lost during this recording. The file is marked as interrupted.',
+    failed:
+      'The recording could not be saved. It is still in memory: export it now, for example to another folder or drive, before you close BalanceLab.',
+  },
+  replay: {
+    title: 'Replay',
+    position: '{{position}} / {{duration}}',
+    progress: 'Position in the recording',
+    play: 'Play',
+    pause: 'Pause',
+    again: 'Play again',
+    speed: 'Speed',
   },
   quality: {
     label: 'Quality',
@@ -459,6 +491,7 @@ const fr: Texts = {
       streaming: 'Connectée',
       reconnecting: 'Connexion perdue. Reconnexion…',
       blocked: 'Connectée, mesures bloquées',
+      ended: 'Relecture terminée',
       failed: 'Non connectée',
     },
     via: 'Voie',
@@ -541,6 +574,37 @@ const fr: Texts = {
     gaps: 'Trous de plus de 50 ms',
     limits:
       'Valeurs indicatives. La planche est un capteur de niveau recherche (environ ±9 N, PRT-16) et son échantillonnage est irrégulier (PRT-15).',
+  },
+  recording: {
+    title: 'Enregistrement',
+    status: {
+      idle: "Pas d'enregistrement en cours",
+      recording: 'Enregistrement en cours',
+      unsaved: 'Pas encore sauvegardé',
+      saving: 'Sauvegarde…',
+      saved: 'Sauvegardé',
+    },
+    elapsed: "Durée de l'enregistrement",
+    start: 'Enregistrer',
+    stop: 'Arrêter',
+    save: "Sauvegarder l'enregistrement",
+    saveAgain: 'Sauvegarder à nouveau',
+    export: "L'exporter maintenant",
+    discard: 'Supprimer',
+    discardConfirm: 'Supprimer définitivement',
+    interruptedBody:
+      'La connexion a été perdue pendant cet enregistrement. Le fichier est marqué comme interrompu.',
+    failed:
+      "L'enregistrement n'a pas pu être sauvegardé. Il est encore en mémoire : exportez-le maintenant, par exemple vers un autre dossier ou disque, avant de fermer BalanceLab.",
+  },
+  replay: {
+    title: 'Relecture',
+    position: '{{position}} / {{duration}}',
+    progress: "Position dans l'enregistrement",
+    play: 'Lire',
+    pause: 'Pause',
+    again: 'Relire',
+    speed: 'Vitesse',
   },
   quality: {
     label: 'Qualité',

@@ -16,6 +16,7 @@ export {
   bytesToHex,
   decodeBlrec,
   encodeBlrec,
+  hexToBytes,
   parseBlrec,
   serializeBlrec,
   type Blrec,

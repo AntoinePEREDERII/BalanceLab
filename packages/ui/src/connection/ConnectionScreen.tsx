@@ -38,6 +38,7 @@ const PHASE_TONE: Record<ConnectionPhase, NonNullable<BadgeProps['tone']>> = {
   streaming: 'success',
   reconnecting: 'warning',
   blocked: 'danger',
+  ended: 'neutral',
   failed: 'neutral',
 };
 
@@ -117,7 +118,7 @@ function PathCard({
               {t('connection.chooseFile')}
               <input
                 type="file"
-                accept=".blrec,.jsonl,application/x-ndjson"
+                accept=".blrec,.gz,.jsonl,application/x-ndjson"
                 className="text-sm text-fg-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-surface-muted file:px-3 file:py-1.5 file:text-fg"
                 onChange={(event) => {
                   onFile(event.currentTarget.files?.[0]);

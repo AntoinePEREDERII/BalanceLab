@@ -11,6 +11,9 @@ import { Card } from '../components/Card.tsx';
 import { QualityBadge } from '../components/QualityBadge.tsx';
 import { useConnection } from '../connection/connectionContext.ts';
 import { hrefFor } from '../app/router.ts';
+import { RecordingCard } from '../recording/RecordingCard.tsx';
+import { useRecording } from '../recording/recordingContext.ts';
+import { ReplayCard } from '../recording/ReplayCard.tsx';
 import { BoardDiagram } from './BoardDiagram.tsx';
 import { useLiveSnapshot, weighingFor, type AnimationClock } from './useLiveSnapshot.ts';
 import { useWeightFormat } from './useWeightFormat.ts';
@@ -31,7 +34,9 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
   const pathId = useConnection((s) => s.pathId);
   const interrupted = useConnection((s) => s.interrupted);
   const lowBattery = useConnection((s) => s.lowBattery);
-  const live = phase === 'streaming' || phase === 'reconnecting';
+  const replay = useConnection((s) => s.replay);
+  const hasRecording = useRecording((s) => s.status !== 'idle');
+  const live = phase === 'streaming' || phase === 'reconnecting' || phase === 'ended';
   const snapshot = useLiveSnapshot(live ? session : null, { interrupted, lowBattery }, clock);
   const weight = useWeightFormat();
   const percent = new Intl.NumberFormat(i18n.language, {
@@ -41,20 +46,23 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
 
   if (!live) {
     return (
-      <Card aria-labelledby="no-board-title" className="grid max-w-2xl gap-3">
-        <h2 id="no-board-title" className="text-lg font-semibold text-fg">
-          {phase === 'blocked' ? t('measure.blockedTitle') : t('measure.noBoardTitle')}
-        </h2>
-        <p className="text-fg-muted">
-          {phase === 'blocked' ? t('measure.blockedBody') : t('measure.noBoardBody')}
-        </p>
-        <a
-          href={hrefFor('connect')}
-          className={buttonVariants({ className: 'justify-self-start' })}
-        >
-          {t('measure.openConnection')}
-        </a>
-      </Card>
+      <div className="grid max-w-2xl gap-6">
+        <Card aria-labelledby="no-board-title" className="grid gap-3">
+          <h2 id="no-board-title" className="text-lg font-semibold text-fg">
+            {phase === 'blocked' ? t('measure.blockedTitle') : t('measure.noBoardTitle')}
+          </h2>
+          <p className="text-fg-muted">
+            {phase === 'blocked' ? t('measure.blockedBody') : t('measure.noBoardBody')}
+          </p>
+          <a
+            href={hrefFor('connect')}
+            className={buttonVariants({ className: 'justify-self-start' })}
+          >
+            {t('measure.openConnection')}
+          </a>
+        </Card>
+        {hasRecording ? <RecordingCard /> : null}
+      </div>
     );
   }
 
@@ -63,8 +71,10 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
       <WeightCard
         snapshot={snapshot}
         monitor={session === null ? null : weighingFor(session)}
-        simulated={pathId === 'simulator'}
+        simulated={pathId === 'simulator' || replay?.recording.header.transport === 'sim'}
       />
+      {replay !== null ? <ReplayCard replay={replay} /> : null}
+      {replay === null || hasRecording ? <RecordingCard /> : null}
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card aria-labelledby="cop-title">

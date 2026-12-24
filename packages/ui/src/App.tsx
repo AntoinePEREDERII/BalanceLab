@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrandMark } from './app/BrandMark.tsx';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
@@ -10,6 +10,9 @@ import { createConnectionStore } from './connection/connection.ts';
 import { ConnectionContext } from './connection/connectionContext.ts';
 import type { ConnectionPath } from './connection/paths.ts';
 import { createI18n, detectLanguage } from './i18n/index.ts';
+import { downloadFile } from './recording/downloadFile.ts';
+import { createRecordingStore, type SaveFile } from './recording/recording.ts';
+import { RecordingContext } from './recording/recordingContext.ts';
 import { createSettingsStore } from './settings.ts';
 import { applyTheme, resolveTheme } from './theme/theme.ts';
 
@@ -22,6 +25,8 @@ export interface AppProps {
   platform?: Platform;
   /** The connection paths this shell can build (spec §7.1). The web build passes the simulator. */
   connectionPaths?: readonly ConnectionPath[];
+  /** Where recordings go: the desktop app passes its save dialog; the default is a download. */
+  saveFile?: SaveFile;
 }
 
 export function App({
@@ -29,17 +34,38 @@ export function App({
   versionLabel = '',
   platform = 'web',
   connectionPaths = NO_PATHS,
+  saveFile = downloadFile,
 }: AppProps) {
   const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
   const [connection] = useState(() => ({
     store: createConnectionStore({ paths: connectionPaths }),
     paths: connectionPaths,
   }));
+  const [recording] = useState(() =>
+    createRecordingStore({
+      connection: connection.store,
+      saveFile,
+      appVersion: versionLabel === '' ? 'unknown' : versionLabel,
+    }),
+  );
+  useEffect(() => {
+    // The browser asks before it closes a page that holds an unsaved recording.
+    const warn = (event: BeforeUnloadEvent) => {
+      const { status } = recording.getState();
+      if (status !== 'idle' && status !== 'saved') event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [recording]);
   return (
     <PlatformContext value={platform}>
       <SettingsContext value={store}>
         <ConnectionContext value={connection}>
-          <Root versionLabel={versionLabel} />
+          <RecordingContext value={recording}>
+            <Root versionLabel={versionLabel} />
+          </RecordingContext>
         </ConnectionContext>
       </SettingsContext>
     </PlatformContext>
