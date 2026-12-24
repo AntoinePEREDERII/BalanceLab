@@ -1,0 +1,200 @@
+import type { TransportInfo } from '@balancelab/transport';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'zustand/vanilla';
+import { createI18n, type Language } from '../i18n/index.ts';
+import type { ConnectionState, ConnectionStore } from './connection.ts';
+import { ConnectionContext } from './connectionContext.ts';
+import { ConnectionScreen } from './ConnectionScreen.tsx';
+import type { ConnectionPath, PathId } from './paths.ts';
+import { CONNECTION_PROBLEMS } from './problems.ts';
+
+afterEach(cleanup);
+
+const unusable = () => {
+  throw new Error('not used in screen tests');
+};
+const PATHS: ConnectionPath[] = [
+  { id: 'simulator', availability: { available: true }, createTransport: unusable },
+  {
+    id: 'link',
+    availability: { available: false, reason: 'browser-unsupported' },
+    createTransport: unusable,
+  },
+  { id: 'replay', availability: { available: true }, needsFile: true, createTransport: unusable },
+  {
+    id: 'bluetooth',
+    availability: { available: false, reason: 'desktop-only' },
+    createTransport: unusable,
+  },
+];
+
+/** A store the test sets by hand: the screen only reads it and calls its actions. */
+function fakeStore(initial: Partial<ConnectionState> = {}) {
+  const connect = vi.fn<(id: PathId, file?: Blob) => Promise<void>>(() => Promise.resolve());
+  const disconnect = vi.fn(() => Promise.resolve());
+  const store: ConnectionStore = createStore<ConnectionState>()(() => ({
+    pathId: null,
+    phase: 'idle',
+    problem: null,
+    info: null,
+    lowBattery: null,
+    interrupted: false,
+    session: null,
+    connect,
+    disconnect,
+    ...initial,
+  }));
+  return { store, connect, disconnect };
+}
+
+function renderScreen(
+  store: ConnectionStore,
+  language: Language = 'en',
+  paths: ConnectionPath[] = PATHS,
+) {
+  render(
+    <I18nextProvider i18n={createI18n(language)}>
+      <ConnectionContext value={{ store, paths }}>
+        <ConnectionScreen />
+      </ConnectionContext>
+    </I18nextProvider>,
+  );
+}
+
+const pathCard = (name: string) => screen.getByRole('region', { name });
+
+describe('<ConnectionScreen/>', () => {
+  it('lists the paths in spec §7.1 order, the Link first and recommended', () => {
+    const { store } = fakeStore();
+    renderScreen(store);
+    const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(['BalanceLab Link', 'Bluetooth direct', 'Simulator', 'Replay']);
+    expect(pathCard('BalanceLab Link').textContent).toContain('Recommended');
+  });
+
+  it('says why a path is unavailable and offers no connect button for it', () => {
+    const { store } = fakeStore();
+    renderScreen(store);
+    const link = pathCard('BalanceLab Link');
+    expect(link.textContent).toContain('This browser cannot use it.');
+    expect(link.querySelector('button')).toBeNull();
+    expect(pathCard('Bluetooth direct').textContent).toContain('Available in the desktop app.');
+  });
+
+  it('connects through the chosen path', () => {
+    const { store, connect } = fakeStore();
+    renderScreen(store);
+    fireEvent.click(screen.getByRole('button', { name: 'Connect: Simulator' }));
+    expect(connect).toHaveBeenCalledWith('simulator', undefined);
+  });
+
+  it('replay asks for a file first, then passes it', () => {
+    const { store, connect } = fakeStore();
+    renderScreen(store);
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Connect: Replay' });
+    expect(button.disabled).toBe(true);
+    const file = new File(['{}'], 'session.blrec');
+    fireEvent.change(screen.getByLabelText('Recording (.blrec)'), { target: { files: [file] } });
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(connect).toHaveBeenCalledWith('replay', file);
+  });
+
+  it('shows the board status: path, adapter, firmware and battery, and simulated data', () => {
+    const info: TransportInfo = { adapter: 'Simulator', boardAddress: '02:00:00:00:00:01' };
+    const { store, disconnect } = fakeStore({
+      pathId: 'simulator',
+      phase: 'streaming',
+      info,
+      lowBattery: false,
+    });
+    renderScreen(store);
+    const status = screen.getByRole('region', { name: 'Board status' });
+    expect(status.textContent).toContain('Connected');
+    expect(status.textContent).toContain('Simulator');
+    expect(status.textContent).toContain('OK');
+    expect(status.textContent).toContain('Simulated data: no real board is connected.');
+    // No transport internals beyond what helps (#21): no board address.
+    expect(status.textContent).not.toContain('02:00:00:00:00:01');
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('shows the Link firmware version, a low battery and an interrupted session', () => {
+    const { store } = fakeStore({
+      pathId: 'link',
+      phase: 'reconnecting',
+      info: { adapter: 'BalanceLab Link', firmwareVersion: '0.1.0' },
+      lowBattery: true,
+      interrupted: true,
+    });
+    renderScreen(store);
+    const status = screen.getByRole('region', { name: 'Board status' });
+    expect(screen.getByRole('status').textContent).toBe('Connection lost. Reconnecting…');
+    expect(status.textContent).toContain('0.1.0');
+    expect(status.textContent).toContain('Low. Replace the batteries soon.');
+    expect(status.textContent).toContain('marked interrupted');
+    expect(status.textContent).not.toContain('Simulated data');
+  });
+
+  it.each(CONNECTION_PROBLEMS)(
+    'problem %s has a title, a body and an action in EN and FR',
+    (problem) => {
+      for (const language of ['en', 'fr'] as const) {
+        const { store } = fakeStore({ pathId: 'link', phase: 'failed', problem });
+        renderScreen(store, language);
+        const alert = screen.getByRole('alert');
+        const title = alert.querySelector('h2')?.textContent ?? '';
+        expect(title).not.toBe('');
+        expect(title).not.toMatch(/^connection\./);
+        expect(alert.querySelector('p')?.textContent).not.toMatch(/^connection\./);
+        expect(alert.querySelectorAll('a, button').length).toBeGreaterThan(0);
+        cleanup();
+      }
+    },
+  );
+
+  it('board not answering: SYNC instructions, retry on the same path, and the Link', () => {
+    const paths: ConnectionPath[] = [
+      { id: 'link', availability: { available: true }, createTransport: unusable },
+      { id: 'bluetooth', availability: { available: true }, createTransport: unusable },
+    ];
+    const { store, connect } = fakeStore({
+      pathId: 'bluetooth',
+      phase: 'failed',
+      problem: 'board-not-answering',
+    });
+    renderScreen(store, 'en', paths);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('SYNC');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(connect).toHaveBeenLastCalledWith('bluetooth', undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Use the BalanceLab Link' }));
+    expect(connect).toHaveBeenLastCalledWith('link', undefined);
+  });
+
+  it('an outdated Link firmware links to the flasher guide', () => {
+    const { store } = fakeStore({
+      pathId: 'link',
+      phase: 'failed',
+      problem: 'link-firmware-outdated',
+    });
+    renderScreen(store, 'fr');
+    const link = screen.getByRole('link', { name: 'Ouvrir le guide du flasheur web' });
+    expect(link.getAttribute('href')).toMatch(/docs\/link\/flashing-and-pairing\.fr\.md$/);
+  });
+
+  it('follows the store live', () => {
+    const { store } = fakeStore();
+    renderScreen(store);
+    expect(screen.getByRole('status').textContent).toBe('Not connected');
+    act(() => {
+      store.setState({ pathId: 'simulator', phase: 'connecting' });
+    });
+    expect(screen.getByRole('status').textContent).toBe('Connecting…');
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Connect: Simulator' });
+    expect(button.disabled).toBe(true);
+  });
+});

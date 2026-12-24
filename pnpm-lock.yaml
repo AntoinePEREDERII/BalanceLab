@@ -221,6 +221,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../../packages/transport
       '@balancelab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -308,7 +311,11 @@ importers:
 
   packages/protocol: {}
 
-  packages/signal: {}
+  packages/signal:
+    dependencies:
+      '@balancelab/device':
+        specifier: workspace:*
+        version: link:../device
 
   packages/simulator:
     dependencies:
@@ -328,6 +335,15 @@ importers:
 
   packages/ui:
     dependencies:
+      '@balancelab/device':
+        specifier: workspace:*
+        version: link:../device
+      '@balancelab/simulator':
+        specifier: workspace:*
+        version: link:../simulator
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../transport
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1

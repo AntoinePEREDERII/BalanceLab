@@ -54,10 +54,13 @@ class FaultyTransport implements Transport {
   }
   /** Extra work before each open, such as a slow Bluetooth or serial open. */
   beforeOpen: () => Promise<void> = () => Promise.resolve();
+  /** Extra work after the inner open, before open() resolves (a link that settles). */
+  afterOpen: () => Promise<void> = () => Promise.resolve();
   async open(signal?: AbortSignal) {
     this.opens.push(this.now());
     await this.beforeOpen();
-    return this.inner.open(signal);
+    await this.inner.open(signal);
+    await this.afterOpen();
   }
   close() {
     return this.inner.close();
@@ -307,6 +310,41 @@ describe('BoardSession and the device rows of spec §11', () => {
     expect(sim.state).toBe('disconnected'); // the late open is closed again
     expect(states.at(-1)).toBe('stopped');
     expect(states.filter((s) => s === 'initialising')).toHaveLength(1);
+  });
+
+  it.each(['before', 'after'] as const)(
+    'stop then start during a slow reopen (delay %s the inner open): the new session streams',
+    async (where) => {
+      const { board, scheduler, sim, transport, session, frames, run, start } = rig();
+      await start();
+      const slow = () => new Promise<void>((resolve) => scheduler.setTimeout(resolve, 300));
+      if (where === 'before') transport.beforeOpen = slow;
+      else transport.afterOpen = slow;
+      board.powerOff();
+      await run(600 + 500 + 100); // silence, backoff, then halfway through the reopen
+      await session.stop();
+      board.powerOn();
+      await start(1000); // the old reopen settles first, then the new open (300 ms) and init
+      expect(session.state).toBe('streaming');
+      await run(20_000);
+      expect(session.state).toBe('streaming');
+      expect(sim.state).toBe('connected');
+      const n = frames.length;
+      await run(100);
+      expect(frames.length).toBeGreaterThan(n);
+    },
+  );
+
+  it('stop during a long backoff, then start: streaming again within a second', async () => {
+    const { transport, session, run, start } = rig();
+    await start();
+    transport.map = () => null; // every attempt fails: the backoff grows to 5 s
+    await run(20_000);
+    expect(session.state).toBe('reconnecting');
+    await session.stop();
+    transport.map = (b) => b;
+    await start(1000); // without waking the backoff, start() would wait up to 5 s
+    expect(session.state).toBe('streaming');
   });
 
   it('stop during a slow first open: start rejects with stopped, nothing is sent', async () => {

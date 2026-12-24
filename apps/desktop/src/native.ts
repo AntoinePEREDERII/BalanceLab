@@ -13,6 +13,7 @@ export const NATIVE_COMMANDS = [
   'transport_close',
   'bt_scan',
   'bt_pair',
+  'bt_pair_cancel',
   'input_start',
   'input_stop',
 ] as const;
@@ -46,6 +47,8 @@ export interface BtDevice {
   name: string;
   kind: 'board' | 'wiiRemote' | 'other';
   paired: boolean;
+  /** Windows only: the HID path to open with `transport_open`, when the board's HID device is present (#84). */
+  hidPath?: string;
 }
 
 /** Progress of `bt_pair`, sent on its `onStep` channel. */
@@ -60,9 +63,13 @@ export type PairingStep =
 
 /** What `bt_pair` returns. */
 export interface PairingResult {
+  /** Address of the paired board, as in `bt_scan`: the board identity, never the HID path. */
+  address: string;
   pinSource: 'host-address-reversed' | 'board-address-reversed' | null;
   authAttempts: number;
   diagnostics: { tMs: number; event: string }[];
+  /** Windows only: the HID path of the paired board, to open with `transport_open` (#84). */
+  hidPath?: string;
 }
 
 /** Events of an open `bt-hid` transport. Reports start with the report ID (PRT-21); clock is `native`. */
