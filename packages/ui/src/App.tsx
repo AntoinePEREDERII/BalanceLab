@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrandMark } from './app/BrandMark.tsx';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
-import { PlatformContext, type Platform } from './app/platformContext.ts';
+import { PlatformContext, usePlatform, type Platform } from './app/platformContext.ts';
 import { SettingsContext, useSettings } from './app/settingsContext.ts';
 import { Shell } from './app/Shell.tsx';
 import { Button } from './components/Button.tsx';
@@ -77,6 +77,7 @@ function Root({ versionLabel }: { versionLabel: string }) {
 function FirstRun() {
   const { t } = useTranslation();
   const update = useSettings((s) => s.update);
+  const platform = usePlatform();
   return (
     <main
       className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-12"
@@ -100,6 +101,11 @@ function FirstRun() {
       >
         {t('firstRun.accept')}
       </Button>
+      {platform === 'web' ? (
+        <p className="text-sm text-fg-muted" data-testid="trademark-notice">
+          {t('about.trademark')}
+        </p>
+      ) : null}
     </main>
   );
 }

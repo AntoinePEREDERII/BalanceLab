@@ -12,6 +12,8 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 | `firmware` | `.github/workflows/ci.yml` | host tests of the Link protocol codec and session (sanitizers, shared vectors), then the ESP-IDF build of `firmware/esp32-link`; uploads the `.bin` | required | required |
 | `review-gate` | `.github/workflows/review-gate.yml` | the `review:approved` label (spec §16.5) | — | required |
 
+The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run only after a push to `dev` or `main`, never on a pull request. Do not add them to a ruleset.
+
 ## Rules for these names
 
 - A job is renamed only together with this file, and the owner updates the rulesets in the same change. Otherwise a ruleset waits forever for a check that no longer runs.

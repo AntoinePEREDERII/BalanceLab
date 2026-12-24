@@ -1,0 +1,82 @@
+# Web demo on GitHub Pages (spec §6.6 and §14.1, issue #16).
+# `dev` is deployed until the first release is published; after that, only `main` is.
+# Owner settings (Pages source, github-pages environment): docs/setup/github-checklist.md.
+name: pages
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One deployment at a time; a running one is never cut half-way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: pages build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.source.outputs.deploy }}
+    steps:
+      - name: Choose whether this branch is the demo's source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deploy=false
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            deploy=true
+          elif [ "$GITHUB_REF" = refs/heads/dev ]; then
+            # Drafts and pre-releases do not count. An API error fails the job.
+            released=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq 'map(select((.draft or .prerelease) | not)) | length')
+            if [ "$released" -eq 0 ]; then deploy=true; fi
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          if [ "$deploy" = false ]; then
+            echo "::notice::Not deployed: since the first release, the demo is built from main."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.source.outputs.deploy == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.source.outputs.deploy == 'true'
+      # No dependency cache: what this job builds is published.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.source.outputs.deploy == 'true'
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Build the web demo
+        if: steps.source.outputs.deploy == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @balancelab/web build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.source.outputs.deploy == 'true'
+        with:
+          path: apps/web/dist
+
+  deploy:
+    name: pages deploy
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
