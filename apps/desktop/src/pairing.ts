@@ -8,8 +8,11 @@ import type { PairingBridge, PairingOptions, PairingOutcome, PairingStep } from 
 import { createBtHidTransport, tauriApi } from './bt-hid.ts';
 import type { BtDevice, NativeError, PairingResult } from './native.ts';
 
-/** What `bt_pair` returns, with the HID path that Windows adds (#84). */
-export type PairedResult = PairingResult & { hidPath?: string };
+/**
+ * What `bt_pair` returns, with the fields of #84: the HID path (Windows) and the
+ * board address. Optional here until #84 lands in `native.ts`.
+ */
+export type PairedResult = PairingResult & { hidPath?: string; address?: string };
 
 /** The board to open after pairing: the HID path on Windows, the address on macOS. */
 export interface PairedBoard {
@@ -79,7 +82,9 @@ export function createDesktopPairing(options: DesktopPairingOptions): DesktopPai
     });
     if (cancelled()) throw abortError();
     const id = options.os === 'macos' ? address : result.hidPath;
-    paired = id ? { id, ...(options.os === 'macos' ? { address } : {}) } : undefined;
+    // The address comes from the scan on macOS, from `bt_pair` on Windows (#84).
+    const boardAddress = options.os === 'macos' ? address : result.address;
+    paired = id ? { id, ...(boardAddress ? { address: boardAddress } : {}) } : undefined;
     return {
       pinSource: result.pinSource,
       authAttempts: result.authAttempts,

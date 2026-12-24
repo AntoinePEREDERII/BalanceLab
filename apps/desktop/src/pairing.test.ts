@@ -201,19 +201,28 @@ describe('desktop pairing bridge (issue #86)', () => {
 });
 
 describe('opening the paired board (issue #86)', () => {
-  it('opens the HID path on Windows', async () => {
+  it('never uses the HID path as the board address on Windows', async () => {
+    const { api } = fakeApi({ bt_pair: () => Promise.resolve(result({ hidPath: 'hid#1' })) });
+    const pairing = createDesktopPairing({ os: 'windows', api });
+    await pairing.bridge.pair({ onStep: noSteps, signal: new AbortController().signal });
+
+    expect(pairing.pairedBoard()).toEqual({ id: 'hid#1' });
+    expect(pairing.openTransport().info.boardAddress).toBeUndefined();
+  });
+
+  it('opens the HID path on Windows, with the board address from bt_pair', async () => {
     const hidPath = '\\\\?\\hid#{00001124}&vid_057e&pid_0306#1';
     const { api, calls } = fakeApi({
-      bt_pair: () => Promise.resolve(result({ hidPath })),
+      bt_pair: () => Promise.resolve(result({ hidPath, address: BOARD.address })),
       transport_open: () => Promise.resolve(undefined),
     });
     const pairing = createDesktopPairing({ os: 'windows', api });
     await pairing.bridge.pair({ onStep: noSteps, signal: new AbortController().signal });
 
-    expect(pairing.pairedBoard()).toEqual({ id: hidPath });
+    expect(pairing.pairedBoard()).toEqual({ id: hidPath, address: BOARD.address });
     const transport = pairing.openTransport();
     expect(transport.kind).toBe('bt-hid');
-    expect(transport.info.os).toBe('windows');
+    expect(transport.info).toMatchObject({ os: 'windows', boardAddress: BOARD.address });
     await transport.open();
     expect(calls[1]).toMatchObject({
       command: 'transport_open',
