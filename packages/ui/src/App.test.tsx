@@ -71,7 +71,7 @@ describe('<App/>', () => {
     expect(screen.getByRole('navigation')).toBeDefined();
   });
 
-  it('lists the menu of spec §5 with Lab hidden by default', () => {
+  it('lists the menu of spec §5, plus Connection, with Lab hidden by default', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
     const entries = within(screen.getByRole('navigation'))
@@ -79,6 +79,7 @@ describe('<App/>', () => {
       .map((item) => item.textContent);
     expect(entries).toEqual([
       'Home',
+      'Connection',
       'Measure',
       'Health/Physio',
       'Games',
@@ -91,11 +92,11 @@ describe('<App/>', () => {
   it('navigates to a placeholder screen and marks the current entry', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
-    go('Measure');
-    expect(heading()).toBe('Measure');
+    go('Games');
+    expect(heading()).toBe('Games');
     expect(screen.getByText('This screen is not built yet.')).toBeDefined();
     const current = within(screen.getByRole('navigation')).getByRole('link', { current: 'page' });
-    expect(current.textContent).toBe('Measure');
+    expect(current.textContent).toBe('Games');
   });
 
   it('opens the screen named in the URL hash', () => {
