@@ -17,8 +17,10 @@ pub use serialport::SerialPort;
 /// Serial speed of the Link.
 pub const LINK_BAUD_RATE: u32 = 921_600;
 
-/// Speed used when the system refuses 921600 baud on a pseudo-terminal (macOS).
-const PTY_FALLBACK_BAUD_RATE: u32 = 115_200;
+/// Speed passed when the system refuses to set a speed on a pseudo-terminal (macOS).
+/// `serialport` documents 0 as "do not set a speed": on macOS it then skips the
+/// IOSSIOSPEED ioctl, which it otherwise issues for every speed above 0.
+const PTY_FALLBACK_BAUD_RATE: u32 = 0;
 
 /// ENOTTY, the same number on Linux and macOS.
 const ENOTTY: i32 = 25;
@@ -203,7 +205,8 @@ impl LinkPort {
         let writer = match open_port(path, LINK_BAUD_RATE) {
             // macOS sets 921600 baud with the IOSSIOSPEED ioctl, which a pseudo-terminal
             // (the virtual Link, docs/link/virtual-link.md) refuses with ENOTTY. A pty
-            // has no line speed, so a standard one does the same job there.
+            // has no line speed, so opening it without setting one does the same job.
+            // A real USB serial port never takes this path.
             Err(e) if is_not_a_tty(&e) => open_port(path, PTY_FALLBACK_BAUD_RATE)?,
             other => other?,
         };
