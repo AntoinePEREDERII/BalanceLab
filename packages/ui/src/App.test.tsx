@@ -44,6 +44,24 @@ describe('<App/>', () => {
     expect(loadSettings(storage, 'en').firstRunAccepted).toBe(true);
   });
 
+  it('keeps both notices visible on every screen of the web demo', () => {
+    render(<App storage={storage} />);
+    expect(screen.getByTestId('trademark-notice').textContent).toBe(TRADEMARK_NOTICE.en);
+    acceptFirstRun();
+    for (const name of ['Home', 'Measure', 'Settings', 'About']) {
+      go(name);
+      expect(screen.getAllByText(MEDICAL_DISCLAIMER.en), name).toHaveLength(1);
+      expect(screen.getAllByText(TRADEMARK_NOTICE.en), name).toHaveLength(1);
+    }
+  });
+
+  it('has no notice footer in the desktop app', () => {
+    render(<App storage={storage} platform="windows" />);
+    expect(screen.queryByTestId('trademark-notice')).toBeNull();
+    acceptFirstRun();
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+  });
+
   it('skips the first-run screen once accepted', () => {
     storage.setItem(
       'balancelab.ui.settings.v1',
