@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { Frame } from '@balancelab/device';
 import type { SessionStats } from '@balancelab/device';
+import { WeighingMonitor } from '@balancelab/signal';
 import { describe, expect, it } from 'vitest';
 import { LiveView, qualityOf } from './liveView.ts';
 
@@ -73,6 +74,49 @@ describe('LiveView (MES-01)', () => {
       { interrupted: false, lowBattery: null },
     );
     expect(s).toMatchObject({ lossRate: 0.05, gaps: 2 });
+  });
+});
+
+describe('LiveView weighing (MES-02)', () => {
+  const ok = { interrupted: false, lowBattery: false };
+  const still = (view: LiveView, fromMs: number, flags: Frame['flags'] = {}) => {
+    for (let t = fromMs; t <= fromMs + 1000; t += 10) view.push(frame(t, t, { flags }));
+  };
+
+  it('locks after a still second, on the stable mean', () => {
+    const view = new LiveView();
+    view.push(frame(0, 0));
+    expect(view.snapshot(STATS, ok)?.weighing).toMatchObject({ phase: 'measuring', locked: null });
+    still(view, 10);
+    const s = view.snapshot(STATS, ok);
+    expect(s?.weighing.phase).toBe('locked');
+    expect(s?.weighing.locked?.kg).toBeCloseTo(74, 9);
+    expect(s?.weighing.locked?.quality).toBe('complete');
+  });
+
+  it('the locked weight keeps the worst of its own flag and the session flags', () => {
+    const quality = (
+      flags: Frame['flags'],
+      context: { interrupted: boolean; lowBattery: boolean },
+    ) => {
+      const view = new LiveView();
+      still(view, 0, flags);
+      return view.snapshot(STATS, context)?.weighing.locked?.quality;
+    };
+    expect(quality({}, { interrupted: true, lowBattery: false })).toBe('interrupted');
+    expect(quality({}, { interrupted: true, lowBattery: true })).toBe('low-battery');
+    expect(quality({ clamped: true }, { interrupted: true, lowBattery: true })).toBe('clipped');
+    expect(quality({ gapBefore: true }, ok)).toBe('noisy');
+    expect(quality({ gapBefore: true }, { ...ok, interrupted: true })).toBe('interrupted');
+  });
+
+  it('shows the net weight and sensors after a tare', () => {
+    const monitor = new WeighingMonitor();
+    const view = new LiveView({ monitor });
+    for (let t = 0; t <= 1000; t += 10) view.push(frame(t, t, { kg: [1, 0, 0, 0], totalKg: 1 }));
+    expect(monitor.tare()).toBe(true);
+    view.push(frame(1010, 1010));
+    expect(view.snapshot(STATS, ok)).toMatchObject({ kg: [17, 17, 20, 19], totalKg: 73 });
   });
 });
 

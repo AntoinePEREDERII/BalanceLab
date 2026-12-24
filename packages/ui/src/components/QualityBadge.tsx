@@ -1,20 +1,6 @@
+import type { QualityFlag } from '@balancelab/signal';
 import { useTranslation } from 'react-i18next';
 import { Badge, type BadgeProps } from './Badge.tsx';
-
-/**
- * Quality flags of spec §10.5. Every result is shown with one
- * (.claude/rules/medical-and-trademark.md). The type moves to
- * packages/clinical once that package defines it.
- */
-export const QUALITY_FLAGS = [
-  'complete',
-  'interrupted',
-  'noisy',
-  'low-battery',
-  'clipped',
-  'overload',
-] as const;
-export type QualityFlag = (typeof QUALITY_FLAGS)[number];
 
 const TONES: Record<QualityFlag, NonNullable<BadgeProps['tone']>> = {
   complete: 'success',
@@ -25,7 +11,10 @@ const TONES: Record<QualityFlag, NonNullable<BadgeProps['tone']>> = {
   overload: 'danger',
 };
 
-/** The flag is always written out, so it never relies on colour alone. */
+/**
+ * Every result is shown with a quality flag (spec §10.5). It
+ * is always written out, so it never relies on colour alone.
+ */
 export function QualityBadge({ flag }: { flag: QualityFlag }) {
   const { t } = useTranslation();
   return (

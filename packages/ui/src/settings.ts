@@ -2,6 +2,10 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Language } from './i18n/index.ts';
 import { THEME_PREFERENCES, type ThemePreference } from './theme/theme.ts';
 
+/** Display unit of weights. Values are stored and computed in kg. */
+export const WEIGHT_UNITS = ['kg', 'lb'] as const;
+export type WeightUnit = (typeof WEIGHT_UNITS)[number];
+
 /** UI preferences kept on this device. No personal or health data goes here. */
 export interface UiSettings {
   firstRunAccepted: boolean;
@@ -13,6 +17,7 @@ export interface UiSettings {
    * desktop app passes it to the Bluetooth commands (interface on #57).
    */
   macosBluetoothDirect: boolean;
+  weightUnit: WeightUnit;
 }
 
 export interface SettingsState extends UiSettings {
@@ -28,6 +33,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
     theme: 'system',
     showLab: false,
     macosBluetoothDirect: false,
+    weightUnit: 'kg',
   };
   const raw = storage.getItem(KEY);
   if (raw === null) {
@@ -42,6 +48,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
       theme: THEME_PREFERENCES.find((theme) => theme === parsed.theme) ?? 'system',
       showLab: parsed.showLab === true,
       macosBluetoothDirect: parsed.macosBluetoothDirect === true,
+      weightUnit: WEIGHT_UNITS.find((unit) => unit === parsed.weightUnit) ?? 'kg',
     };
   } catch {
     return defaults;
@@ -49,10 +56,17 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
 }
 
 export function saveSettings(storage: Storage, settings: UiSettings): void {
-  const { firstRunAccepted, language, theme, showLab, macosBluetoothDirect } = settings;
+  const { firstRunAccepted, language, theme, showLab, macosBluetoothDirect, weightUnit } = settings;
   storage.setItem(
     KEY,
-    JSON.stringify({ firstRunAccepted, language, theme, showLab, macosBluetoothDirect }),
+    JSON.stringify({
+      firstRunAccepted,
+      language,
+      theme,
+      showLab,
+      macosBluetoothDirect,
+      weightUnit,
+    }),
   );
 }
 
