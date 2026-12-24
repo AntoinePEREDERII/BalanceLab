@@ -27,4 +27,4 @@ Every other license outside the list stays refused: the check fails in CI.
 ## Consequences
 
 - This ADR is an engineering reading of the licenses, not legal advice.
-- The list of libraries inside the AppImage is not generated yet. A follow-up issue covers it, before v0.1.0.
+- The list of libraries inside the AppImage is not generated yet. Issue #98 covers it, before v0.1.0.
