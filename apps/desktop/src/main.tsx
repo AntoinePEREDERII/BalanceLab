@@ -2,6 +2,7 @@ import { App } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { platformFromUserAgent } from './platform.ts';
 
 const root = document.getElementById('root');
 if (root === null) {
@@ -10,6 +11,6 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <App versionLabel="desktop" />
+    <App versionLabel="desktop" platform={platformFromUserAgent(navigator.userAgent)} />
   </StrictMode>,
 );
