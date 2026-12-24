@@ -18,14 +18,15 @@ test('the control panel shows the seed and restarts with a new one (#23)', async
   await connectSimulator(page);
   const panel = page.getByTestId('simulator-panel');
   await expect(panel.getByTestId('simulator-seed')).toHaveText(
-    'Running: Demo: fixed 74 kg load, seed 1.',
+    'Running: Demo: still 74 kg load, seed 1.',
   );
   await panel.getByLabel('Seed').fill('42');
   await panel.getByRole('button', { name: 'Restart with this seed' }).click();
   await expect(panel.getByTestId('simulator-seed')).toHaveText(
-    'Running: Demo: fixed 74 kg load, seed 42.',
+    'Running: Demo: still 74 kg load, seed 42.',
   );
   await expect(page.getByTestId('total-kg')).toHaveText('74.0 kg');
+  await expect(panel.getByTestId('sim-mass-value')).toHaveText('74 kg');
 });
 
 test('a scenario changes the simulated board: simple weighing reaches 70 kg', async ({ page }) => {
@@ -52,4 +53,30 @@ test('the front button and a dropped connection reach the screen', async ({ page
   await expect(page.getByText('Connection lost. Reconnecting…')).toBeVisible();
   await expect(page.locator('[data-quality]').first()).toHaveText(/Interrupted/);
   await expect(page.getByText('Connected', { exact: true })).toBeVisible({ timeout: 8000 });
+});
+
+test('the sliders and step buttons change the simulated board', async ({ page }) => {
+  await connectSimulator(page);
+  const panel = page.getByTestId('simulator-panel');
+  const total = page.getByTestId('total-kg');
+
+  await panel.getByLabel('Mass').fill('40');
+  await expect.poll(async () => kgOf(await total.textContent())).toBeCloseTo(40, 0);
+
+  await panel.getByLabel('COP offset x (+ right)').fill('100');
+  const dot = page.getByTestId('cop-dot');
+  await expect.poll(async () => Number(await dot.getAttribute('data-x-mm'))).toBeGreaterThan(95);
+
+  await panel.getByLabel('Sensor noise').fill('10');
+  await expect(panel.getByTestId('sim-noise-value')).toHaveText('10 counts');
+
+  // PRT-20 (research): a byte below the empty bar flags the frames low-battery.
+  await panel.getByLabel('Battery byte (PRT-20, research)').fill(String(0x65));
+  await expect(page.locator('[data-quality]').first()).toHaveText(/Low battery/);
+
+  await panel.getByRole('button', { name: 'Step off' }).click();
+  await expect.poll(async () => kgOf(await total.textContent())).toBeLessThan(1);
+  await expect(page.getByText('No centre of pressure: the load is too light.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Step on' }).click();
+  await expect.poll(async () => kgOf(await total.textContent())).toBeGreaterThan(39);
 });

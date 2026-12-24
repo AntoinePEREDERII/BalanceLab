@@ -5,8 +5,6 @@ import { VirtualScheduler } from '@balancelab/transport/testing';
 import { describe, expect, it } from 'vitest';
 import { createSimulatorController, SIMULATOR_SCENARIOS } from './simulatorController.ts';
 
-const LOAD = [18, 17, 20, 19] as const;
-
 const run = async (scheduler: VirtualScheduler, ms: number) => {
   for (let t = 0; t < ms; t++) {
     scheduler.advance(1);
@@ -16,7 +14,7 @@ const run = async (scheduler: VirtualScheduler, ms: number) => {
 
 function rig() {
   const scheduler = new VirtualScheduler();
-  const sim = createSimulatorController({ scheduler, demoLoadKg: [...LOAD] });
+  const sim = createSimulatorController({ scheduler });
   const open = async () => {
     const t = await sim.path.createTransport();
     if (!(t instanceof SimTransport)) throw new Error('expected the simulator');
@@ -33,10 +31,11 @@ describe('simulator controller (spec §9, #23)', () => {
     expect(SIMULATOR_SCENARIOS).toHaveLength(10);
   });
 
-  it('starts on the demo load with seed 1', async () => {
-    const { sim, open } = rig();
+  it('starts on the demo body with seed 1', async () => {
+    const { sim, open, scheduler } = rig();
     expect(sim.store.getState()).toMatchObject({ scenario: 'demo', seed: 1 });
     const t = await open();
+    scheduler.advance(10);
     const { calibration } = t.board.profile;
     t.board.rawValues().forEach((raw, i) => {
       expect(raw).toBeGreaterThan(calibration.kg0[i] ?? Infinity);
@@ -115,6 +114,54 @@ describe('simulator controller (spec §9, #23)', () => {
     expect(() => {
       sim.pressButton();
       sim.dropConnection();
+      sim.setMass(50);
+      sim.stepOff();
     }).not.toThrow();
+    expect(sim.store.getState().live).toBeNull();
+  });
+
+  it('the demo is a still 74 kg body: live values start from it', async () => {
+    const { sim, open } = rig();
+    await open();
+    expect(sim.store.getState().live).toMatchObject({
+      massKg: 74,
+      copOffsetMm: { x: -12, y: 3 },
+      swayScale: 0,
+      onBoard: true,
+    });
+  });
+
+  it('live controls reach the running board and body (#105)', async () => {
+    const { sim, scheduler, open } = rig();
+    const t = await open();
+    scheduler.advance(10);
+    const sum = () => t.board.rawValues().reduce((a, b) => a + b, 0);
+    const heavy = sum();
+    sim.setMass(30);
+    scheduler.advance(10);
+    expect(sum()).toBeLessThan(heavy);
+    sim.setNoise(5);
+    expect(t.board.noiseRaw).toBe(5);
+    sim.setBatteryRaw(0x69);
+    expect(t.board.battery.batteryRaw).toBe(0x69);
+    sim.setCopOffset({ x: 100, y: 0 });
+    scheduler.advance(10);
+    const [tr, br, tl, bl] = t.board.rawValues();
+    expect(tr + br).toBeGreaterThan(tl + bl); // more load on the right sensors
+    sim.setSwayScale(2);
+    sim.stepOff();
+    scheduler.advance(1000);
+    const empty = sum();
+    sim.stepOn();
+    scheduler.advance(1000);
+    expect(sum()).toBeGreaterThan(empty);
+    expect(sim.store.getState().live).toMatchObject({
+      massKg: 30,
+      copOffsetMm: { x: 100, y: 0 },
+      swayScale: 2,
+      noiseRaw: 5,
+      batteryRaw: 0x69,
+      onBoard: true,
+    });
   });
 });

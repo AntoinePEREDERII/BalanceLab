@@ -45,7 +45,9 @@ export { Switch, type SwitchProps } from './components/Switch.tsx';
 export { MeasureScreen } from './measure/MeasureScreen.tsx';
 export {
   createSimulatorController,
+  SIMULATOR_DEMO_BODY,
   SIMULATOR_SCENARIOS,
+  type SimulatorLive,
   type SimulatorController,
   type SimulatorControllerOptions,
   type SimulatorScenario,

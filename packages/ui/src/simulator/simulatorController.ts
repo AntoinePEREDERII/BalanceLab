@@ -4,12 +4,12 @@
  * Every value it produces is simulated; the logic stays in
  * packages/simulator, this only picks and starts it.
  */
-import type { Quad } from '@balancelab/protocol';
 import {
+  BodySimulator,
   SCENARIOS,
   SimTransport,
   startScenario,
-  type BodySimulator,
+  SWAY_CONDITIONS,
   type ScenarioName,
 } from '@balancelab/simulator';
 import { realScheduler, type Scheduler } from '@balancelab/transport';
@@ -24,10 +24,26 @@ export const SIMULATOR_SCENARIOS: readonly SimulatorScenario[] = [
   ...(Object.keys(SCENARIOS) as ScenarioName[]),
 ];
 
+/** What the sliders show: the running board and body, as last set (#105). */
+export interface SimulatorLive {
+  massKg: number;
+  /** Held offset added to the body's mean COP, mm (+x right, +y front). */
+  copOffsetMm: { x: number; y: number };
+  /** Sway as a multiple of the eyes-open condition; 0 = still. */
+  swayScale: number;
+  /** Raw sensor noise, standard deviation in counts. */
+  noiseRaw: number;
+  /** PRT-20 (research): extension byte 10. */
+  batteryRaw: number;
+  onBoard: boolean;
+}
+
 export interface SimulatorState {
   scenario: SimulatorScenario;
   /** The seed of the board; the body uses seed + 1 (packages/simulator). */
   seed: number;
+  /** Null until the simulator runs. */
+  live: SimulatorLive | null;
 }
 
 export interface SimulatorController {
@@ -42,37 +58,81 @@ export interface SimulatorController {
   pressButton: () => void;
   /** Powers the virtual board off, as a radio dropout would (spec §11). */
   dropConnection: () => void;
+  /** Live controls of the running board and body (#105); no effect before it runs. */
+  setMass: (kg: number) => void;
+  setCopOffset: (offsetMm: { x: number; y: number }) => void;
+  setSwayScale: (scale: number) => void;
+  setNoise: (raw: number) => void;
+  setBatteryRaw: (raw: number) => void;
+  stepOn: () => void;
+  stepOff: () => void;
 }
 
 export interface SimulatorControllerOptions {
   /** Default: the real clock. Tests pass a VirtualScheduler. */
   scheduler?: Scheduler;
-  /** The load of the `demo` scenario, kg per sensor (TR, BR, TL, BL). */
-  demoLoadKg: Quad<number>;
+  /** The `demo` body: a still person of this mass, held at this COP. */
+  demo?: { massKg: number; copMm: { x: number; y: number } };
 }
+
+/** Synthetic demo: 74 kg, still, a little to the left and to the front. Not a person. */
+export const SIMULATOR_DEMO_BODY = { massKg: 74, copMm: { x: -12, y: 3 } } as const;
+
+const EYES_OPEN = SWAY_CONDITIONS['eyes-open'];
 
 /** How long a press of the front button lasts. */
 const PRESS_MS = 200;
 
 export function createSimulatorController({
   scheduler = realScheduler,
-  demoLoadKg,
-}: SimulatorControllerOptions): SimulatorController {
-  const store = createStore<SimulatorState>()(() => ({ scenario: 'demo', seed: 1 }));
-  let running: { transport: SimTransport; body: BodySimulator | null } | null = null;
+  demo = SIMULATOR_DEMO_BODY,
+}: SimulatorControllerOptions = {}): SimulatorController {
+  const store = createStore<SimulatorState>()(() => ({ scenario: 'demo', seed: 1, live: null }));
+  let running: { transport: SimTransport; body: BodySimulator } | null = null;
 
   function start(): SimTransport {
-    running?.body?.stop();
+    running?.body.stop();
     const { scenario, seed } = store.getState();
+    let swayScale = 1;
     if (scenario === 'demo') {
       const transport = new SimTransport({ scheduler, seed });
-      transport.board.setLoad(demoLoadKg);
-      running = { transport, body: null };
+      const body = new BodySimulator({
+        scheduler,
+        setLoad: (kg) => {
+          transport.board.setLoad(kg);
+        },
+        body: { massKg: demo.massKg },
+        seed: seed + 1,
+      });
+      swayScale = 0;
+      body.setSway(scaledSway(0));
+      body.setCopOffset(demo.copMm);
+      body.start();
+      running = { transport, body };
     } else {
       const { transport, body } = startScenario(scenario, { scheduler, seed });
       running = { transport, body };
     }
-    return running.transport;
+    const { body, transport } = running;
+    store.setState({
+      live: {
+        massKg: body.state.massKg,
+        copOffsetMm: body.state.copOffsetMm,
+        swayScale,
+        noiseRaw: transport.board.noiseRaw,
+        batteryRaw: transport.board.battery.batteryRaw,
+        onBoard: body.state.onBoard,
+      },
+    });
+    return transport;
+  }
+
+  /** Applies `act` to the running simulator, then records the new live values. */
+  function live(patch: Partial<SimulatorLive>, act: (r: NonNullable<typeof running>) => void) {
+    const current = store.getState().live;
+    if (running === null || current === null) return;
+    act(running);
+    store.setState({ live: { ...current, ...patch } });
   }
 
   return {
@@ -95,5 +155,48 @@ export function createSimulatorController({
     dropConnection: () => {
       running?.transport.board.powerOff();
     },
+    setMass: (massKg) => {
+      live({ massKg }, (r) => {
+        r.body.update({ massKg });
+      });
+    },
+    setCopOffset: (copOffsetMm) => {
+      live({ copOffsetMm }, (r) => {
+        r.body.setCopOffset(copOffsetMm);
+      });
+    },
+    setSwayScale: (swayScale) => {
+      live({ swayScale }, (r) => {
+        r.body.setSway(scaledSway(swayScale));
+      });
+    },
+    setNoise: (noiseRaw) => {
+      live({ noiseRaw }, (r) => {
+        r.transport.board.setNoise(noiseRaw);
+      });
+    },
+    setBatteryRaw: (batteryRaw) => {
+      live({ batteryRaw }, (r) => {
+        r.transport.board.setBattery({ batteryRaw });
+      });
+    },
+    stepOn: () => {
+      live({ onBoard: true }, (r) => {
+        r.body.stepOn();
+      });
+    },
+    stepOff: () => {
+      live({ onBoard: false }, (r) => {
+        r.body.stepOff();
+      });
+    },
+  };
+}
+
+/** The eyes-open sway of packages/simulator, scaled; 0 keeps the body still. */
+function scaledSway(scale: number) {
+  return {
+    ...EYES_OPEN,
+    stdMm: { x: EYES_OPEN.stdMm.x * scale, y: EYES_OPEN.stdMm.y * scale },
   };
 }

@@ -1,9 +1,4 @@
-import {
-  App,
-  createSimulatorController,
-  SIMULATOR_DEMO_LOAD_KG,
-  standardPaths,
-} from '@balancelab/ui';
+import { App, createSimulatorController, standardPaths } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -15,7 +10,7 @@ if (root === null) {
 
 // Spec §7.4: Web Serial carries the Link in Chrome and Edge; Firefox and Safari get the simulator.
 // The web demo always shows the simulator control panel (#23).
-const simulator = createSimulatorController({ demoLoadKg: SIMULATOR_DEMO_LOAD_KG });
+const simulator = createSimulatorController();
 const connectionPaths = standardPaths({
   link: {
     available: false,
