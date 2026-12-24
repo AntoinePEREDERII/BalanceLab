@@ -100,6 +100,13 @@ impl SessionClock {
         }
     }
 
+    /// A clock with a given origin, so that every open of an app run shares one
+    /// time base.
+    #[must_use]
+    pub fn with_origin(start: Instant) -> Self {
+        Self { start }
+    }
+
     /// Microseconds since the start, saturating at `u64::MAX`.
     #[must_use]
     pub fn now_us(&self) -> u64 {
@@ -342,6 +349,9 @@ mod tests {
         assert_eq!(first.clock, ReportClock::Native);
         assert!(second.t_us >= first.t_us);
         assert!(clock.report(&[0x32]).is_err());
+        let origin = Instant::now();
+        let shared = SessionClock::with_origin(origin);
+        assert!(shared.now_us() <= SessionClock::with_origin(origin).now_us());
         Ok(())
     }
 

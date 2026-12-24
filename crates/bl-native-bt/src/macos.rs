@@ -477,11 +477,14 @@ struct Connection {
 }
 
 impl Connection {
-    fn open(address: BtAddress, events: &Sender<SessionEvent>) -> Result<Self, DirectError> {
+    fn open(
+        address: BtAddress,
+        clock: SessionClock,
+        events: &Sender<SessionEvent>,
+    ) -> Result<Self, DirectError> {
         let device = device_at(address)?;
         // SAFETY: synchronous connect on a live device object.
         check(unsafe { device.openConnection() }, DirectError::Connect)?;
-        let clock = SessionClock::start();
         // PRT-14: the interrupt channel is opened only after the control channel, once
         // the link is authenticated.
         let control = open_channel(&device, PSM_CONTROL, events, clock)?;
@@ -553,6 +556,7 @@ fn run(connection: &Connection, commands: &Receiver<Command>) {
 pub fn open(
     settings: &MacosBtSettings,
     address: BtAddress,
+    clock: SessionClock,
     events: Sender<SessionEvent>,
 ) -> Result<SessionHandle, DirectError> {
     settings.ensure_enabled()?;
@@ -560,7 +564,7 @@ pub fn open(
     let (opened, opening) = mpsc::channel();
     let thread = thread::Builder::new()
         .name("bl-macos-bt".into())
-        .spawn(move || match Connection::open(address, &events) {
+        .spawn(move || match Connection::open(address, clock, &events) {
             Ok(connection) => {
                 let _ = opened.send(Ok(()));
                 run(&connection, &inbox);
@@ -615,7 +619,12 @@ mod tests {
         let (events, _inbox) = mpsc::channel();
         let address = BtAddress([0, 0x1E, 0x35, 1, 2, 3]);
         assert!(matches!(
-            open(&MacosBtSettings::default(), address, events),
+            open(
+                &MacosBtSettings::default(),
+                address,
+                SessionClock::start(),
+                events
+            ),
             Err(DirectError::Disabled)
         ));
     }
