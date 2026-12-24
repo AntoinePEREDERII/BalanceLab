@@ -23,15 +23,18 @@ export const tauriApi: TauriApi = {
 
 /**
  * A transport for one board. `id` is the board address on macOS or the HID
- * path on Windows, as `bt_scan` / `bt_pair` gave it; it is also shown as the
- * board address in `info` unless `boardAddress` is given.
+ * path on Windows, as `bt_scan` / `bt_pair` gave it. `info.boardAddress` is the
+ * board identity (calibration cache): pass it on Windows, from `bt_pair`'s
+ * `address`. On macOS it defaults to `id`. A HID path is never used as an
+ * address, because it can change when Windows re-enumerates the device.
  */
 export function createBtHidTransport(
   options: BtHidOptions,
   api: TauriApi = tauriApi,
 ): BtHidTransport {
+  const boardAddress = options.boardAddress ?? (options.os === 'macos' ? options.id : undefined);
   return new BtHidTransport(createTauriBtHidBridge(api), {
-    boardAddress: options.id,
     ...options,
+    ...(boardAddress === undefined ? {} : { boardAddress }),
   });
 }

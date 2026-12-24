@@ -18,13 +18,25 @@ const { createBtHidTransport, tauriApi } = await import('./bt-hid.ts');
 
 describe('bt-hid on the Tauri commands (issue #18, #57)', () => {
   it('builds a bt-hid transport for one board, macOS path off by default', () => {
-    const transport = createBtHidTransport({ id: 'AA:BB', os: 'windows' });
+    const transport = createBtHidTransport({ id: 'AA:BB', os: 'macos' });
     expect(transport.kind).toBe('bt-hid');
     expect(transport.info).toEqual({
       adapter: 'Bluetooth (HID)',
-      os: 'windows',
+      os: 'macos',
       boardAddress: 'AA:BB',
     });
+  });
+
+  it('never shows a Windows HID path as the board address', () => {
+    const path = String.raw`\\?\hid#board`;
+    expect(createBtHidTransport({ id: path, os: 'windows' }).info).toEqual({
+      adapter: 'Bluetooth (HID)',
+      os: 'windows',
+    });
+    expect(
+      createBtHidTransport({ id: path, os: 'windows', boardAddress: '00:1E:35:01:02:03' }).info
+        .boardAddress,
+    ).toBe('00:1E:35:01:02:03');
   });
 
   it('opens, streams reports from the channel, sends and closes through the commands', async () => {
