@@ -1,0 +1,15 @@
+# Original ESP32 only: the board uses Bluetooth Classic (spec §7.2).
+CONFIG_IDF_TARGET="esp32"
+# 4 MB fits the owner's LOLIN32 Lite and ESP32-CAM boards and most DevKits.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# UART0 carries Link protocol frames only (docs/link/serial-protocol.md): no text console,
+# no bootloader log. The ROM still prints a boot banner at 115200 baud, which the host
+# drops as bad frames before it sends HELLO.
+CONFIG_ESP_CONSOLE_NONE=y
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+
+# The session encodes frames of up to 1 KiB on the stack.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

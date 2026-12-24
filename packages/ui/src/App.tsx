@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrandMark } from './app/BrandMark.tsx';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
+import { PlatformContext, type Platform } from './app/platformContext.ts';
 import { SettingsContext, useSettings } from './app/settingsContext.ts';
 import { Shell } from './app/Shell.tsx';
 import { Button } from './components/Button.tsx';
@@ -14,14 +15,22 @@ export interface AppProps {
   storage?: Storage;
   /** Shown in About and in diagnostics, for example "0.0.0 (web)". */
   versionLabel?: string;
+  /** The desktop app passes its OS; the web build leaves the default. */
+  platform?: Platform;
 }
 
-export function App({ storage = window.localStorage, versionLabel = '' }: AppProps) {
+export function App({
+  storage = window.localStorage,
+  versionLabel = '',
+  platform = 'web',
+}: AppProps) {
   const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
   return (
-    <SettingsContext value={store}>
-      <Root versionLabel={versionLabel} />
-    </SettingsContext>
+    <PlatformContext value={platform}>
+      <SettingsContext value={store}>
+        <Root versionLabel={versionLabel} />
+      </SettingsContext>
+    </PlatformContext>
   );
 }
 

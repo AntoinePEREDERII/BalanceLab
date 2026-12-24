@@ -10,5 +10,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@balancelab/protocol": "workspace:*",
+    "@balancelab/transport": "workspace:*"
   }
 }

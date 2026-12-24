@@ -73,6 +73,12 @@ test('the theme follows the system until one is chosen', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('the web demo has no macOS Bluetooth direct option', async ({ page }) => {
+  await openWith(page, { firstRunAccepted: true }, '#/settings');
+  await expect(page.getByRole('switch', { name: 'Show the experimental Lab' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: /Bluetooth direct/ })).toHaveCount(0);
+});
+
 test('keyboard: skip link, menu and visible focus', async ({ page }) => {
   await openWith(page, { firstRunAccepted: true });
   await page.keyboard.press('Tab');

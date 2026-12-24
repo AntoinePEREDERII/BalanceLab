@@ -30,17 +30,25 @@ describe('settings', () => {
       language: 'fr',
       theme: 'system',
       showLab: false,
+      macosBluetoothDirect: false,
     });
   });
 
   it('round-trips through storage', () => {
     const storage = memoryStorage();
-    saveSettings(storage, { firstRunAccepted: true, language: 'fr', theme: 'dark', showLab: true });
+    saveSettings(storage, {
+      firstRunAccepted: true,
+      language: 'fr',
+      theme: 'dark',
+      showLab: true,
+      macosBluetoothDirect: true,
+    });
     expect(loadSettings(storage, 'en')).toEqual({
       firstRunAccepted: true,
       language: 'fr',
       theme: 'dark',
       showLab: true,
+      macosBluetoothDirect: true,
     });
   });
 
@@ -48,6 +56,9 @@ describe('settings', () => {
     expect(loadSettings(memoryStorage('{not json'), 'en').firstRunAccepted).toBe(false);
     expect(loadSettings(memoryStorage('{"language":"de"}'), 'en').language).toBe('en');
     expect(loadSettings(memoryStorage('{"theme":"neon"}'), 'en').theme).toBe('system');
+    expect(
+      loadSettings(memoryStorage('{"macosBluetoothDirect":"yes"}'), 'en').macosBluetoothDirect,
+    ).toBe(false);
   });
 
   it('keeps settings saved before the theme existed', () => {
@@ -60,6 +71,7 @@ describe('settings', () => {
       language: 'fr',
       theme: 'system',
       showLab: true,
+      macosBluetoothDirect: false,
     });
   });
 

@@ -146,4 +146,27 @@ describe('<App/>', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Skip to content' }));
     expect(document.activeElement?.id).toBe('main');
   });
+
+  it('hides the macOS Bluetooth option outside the macOS desktop app', () => {
+    window.location.hash = '#/settings';
+    storage.setItem('balancelab.ui.settings.v1', JSON.stringify({ firstRunAccepted: true }));
+    render(<App storage={storage} />);
+    expect(screen.queryByRole('switch', { name: /Bluetooth direct/ })).toBeNull();
+  });
+
+  it('offers the macOS Bluetooth option on a Mac, off on first run, and stores it', () => {
+    render(<App storage={storage} platform="macos" />);
+    acceptFirstRun();
+    go('Settings');
+    const toggle = screen.getByRole<HTMLInputElement>('switch', {
+      name: 'Experimental: Bluetooth direct on macOS',
+    });
+    expect(toggle.checked).toBe(false);
+    expect(
+      screen.getByText('The BalanceLab Link is the recommended way to connect on macOS.'),
+    ).toBeDefined();
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
+    expect(loadSettings(storage, 'en').macosBluetoothDirect).toBe(true);
+  });
 });

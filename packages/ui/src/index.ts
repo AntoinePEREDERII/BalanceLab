@@ -1,6 +1,13 @@
 export { App, type AppProps } from './App.tsx';
+export { type Platform } from './app/platformContext.ts';
 export { UiProvider } from './app/UiProvider.tsx';
 export { Badge, type BadgeProps } from './components/Badge.tsx';
+export {
+  BLUETOOTH_REMEDIES,
+  BluetoothErrorPanel,
+  isBluetoothRemedy,
+  type BluetoothRemedy,
+} from './components/BluetoothErrorPanel.tsx';
 export { Button, buttonVariants, type ButtonProps } from './components/Button.tsx';
 export { Card, CardTitle } from './components/Card.tsx';
 export { QUALITY_FLAGS, QualityBadge, type QualityFlag } from './components/QualityBadge.tsx';
