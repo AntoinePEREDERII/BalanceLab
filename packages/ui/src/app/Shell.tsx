@@ -7,6 +7,7 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { SCREEN_ICONS } from './icons.ts';
 import { usePlatform } from './platformContext.ts';
 import { hrefFor, screenFromHash, useHash } from './router.ts';
+import { ConnectionScreen } from '../connection/ConnectionScreen.tsx';
 import { AboutScreen } from './screens/AboutScreen.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
@@ -99,6 +100,8 @@ function ScreenBody({ screen, versionLabel }: { screen: Screen; versionLabel: st
   switch (screen) {
     case 'home':
       return <HomeScreen />;
+    case 'connect':
+      return <ConnectionScreen />;
     case 'settings':
       return <SettingsScreen />;
     case 'about':
