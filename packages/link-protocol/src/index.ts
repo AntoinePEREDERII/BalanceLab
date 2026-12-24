@@ -29,4 +29,10 @@ export {
   type PairingMode,
 } from './messages.ts';
 export { LinkFrameReader } from './reader.ts';
-export { checkCompatibility, type Compatibility, type FirmwareVersion } from './version.ts';
+export {
+  checkCompatibility,
+  webFlasherUrl,
+  WEB_FLASHER_URL,
+  type Compatibility,
+  type FirmwareVersion,
+} from './version.ts';
