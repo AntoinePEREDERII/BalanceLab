@@ -11,6 +11,7 @@ export const ALLOWED = [
   'MPL-2.0',
   // Outside the standard list: accepted by docs/adr/0006-third-party-licenses.md.
   'Unicode-3.0',
+  '0BSD',
 ];
 
 /**

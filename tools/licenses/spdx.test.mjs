@@ -9,6 +9,8 @@ const CASES = [
   ['Apache-2.0 / MIT', ['MIT']],
   ['Unlicense OR MIT', ['MIT']],
   ['(MIT OR Apache-2.0) AND Unicode-3.0', ['MIT', 'Unicode-3.0']],
+  ['0BSD', ['0BSD']],
+  ['0BSD OR MIT OR Apache-2.0', ['MIT']],
   ['BSD-3-Clause AND MIT', ['BSD-3-Clause', 'MIT']],
   ['GPL-3.0-only OR BSD-3-Clause', ['BSD-3-Clause']],
   ['MIT OR Apache-2.0 AND GPL-3.0-only', ['MIT']],
