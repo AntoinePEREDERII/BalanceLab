@@ -26,7 +26,7 @@ This order replaces spec §17 (decision D14). The repository goes **public befor
 
 On the repository's **Code** tab, click the gear icon next to **About**:
 - **Description:** `Open-source balance & weight assessment for physiotherapy, compatible with the Wii Balance Board (not affiliated with Nintendo).`
-- **Website:** leave empty for now. T8 adds the GitHub Pages demo URL later.
+- **Website:** `https://antoineperederii.github.io/BalanceLab/` (the web demo).
 - **Topics:** `balance-board`, `posturography`, `physiotherapy`, `rehabilitation`, `tauri`, `esp32`, `open-hardware`, `wii-balance-board`.
 - Click **Save changes**.
 
@@ -86,7 +86,12 @@ CodeQL comes in Part B, once there is code to scan.
 
 ### 7. Settings → Pages
 
-**Build and deployment** → **Source:** **GitHub Actions**. T8 adds the deploy workflow.
+**Build and deployment** → **Source:** **GitHub Actions**. The `pages` workflow (`.github/workflows/pages.yml`) deploys the web demo to <https://antoineperederii.github.io/BalanceLab/>: from `dev` until the first release is published, then from `main` only.
+
+This choice creates the `github-pages` environment, which accepts deployments from the default branch (`dev`) only. Before the first release, also allow `main`:
+1. Settings → **Environments** → **github-pages**.
+2. **Deployment branches and tags** → **Add deployment branch or tag rule**.
+3. Name pattern `main`, then **Add rule**. Keep the `dev` rule.
 
 ### 8. Claude cloud environment
 

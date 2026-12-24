@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * Host-side tests of the Link protocol codec (components/link_protocol), driven by the
  * shared vectors in protocol/vectors.json (turned into vectors.h by gen_vectors_h.py).

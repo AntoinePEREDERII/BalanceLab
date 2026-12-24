@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /*
  * The Link side of a serial session (docs/link/serial-protocol.md §5 and §6): splits the
  * byte stream into frames, answers HELLO, gates commands on a compatible HELLO, reports

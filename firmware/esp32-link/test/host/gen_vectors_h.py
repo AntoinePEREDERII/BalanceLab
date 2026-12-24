@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Turn firmware/esp32-link/protocol/vectors.json into a C header for the host tests.
 
 The header is a build product, written to the build directory and never committed:

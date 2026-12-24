@@ -23,5 +23,21 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs}'],
     ...tseslint.configs.disableTypeChecked,
   },
+  {
+    // The Link codec also runs in the browser (Web Serial): no Node API outside its tests.
+    files: ['packages/link-protocol/src/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['node:*'], message: 'The codec also runs in the browser.' }] },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'process', message: 'The codec also runs in the browser.' },
+        { name: 'Buffer', message: 'The codec also runs in the browser.' },
+      ],
+    },
+  },
   prettier,
 );

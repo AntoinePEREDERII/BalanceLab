@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: MIT
 /*
- * BalanceLab Link firmware, v0 step 1: the serial session over UART0.
+ * BalanceLab Link firmware v0: a transparent bridge from the board's Bluetooth Classic
+ * HID link (Bluedroid HID host, ADR-002) to USB serial, protocol v1 at 921600 baud
+ * (docs/link/serial-protocol.md).
  *
- * The Link speaks protocol v1 (docs/link/serial-protocol.md) at 921600 baud. This step
- * answers HELLO and checks frames; the Bluetooth bridge (ADR-002, Bluedroid HID host)
- * comes next, so the Bluetooth commands answer ERROR bluetooth for now.
+ * main.c wires the pieces: UART0 and the status LED here, the session and the bridge logic
+ * in components/ (host-tested), Bluedroid in bt_bluedroid.c.
  */
 #include <stdio.h>
 #include <string.h>
@@ -13,6 +15,8 @@
 #include "esp_mac.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "bt_bluedroid.h"
+#include "link_bridge.h"
 #include "link_session.h"
 #include "link_version.h"
 #include "sdkconfig.h"
@@ -24,6 +28,7 @@
 #define LINK_UART_BUF 4096
 
 static link_session_t s_session;
+static link_bridge_t s_bridge;
 
 /* uart_write_bytes holds the driver's TX lock for a whole call, so frames written from
  * different tasks never interleave. */
@@ -31,37 +36,6 @@ static void uart_write(void *ctx, const uint8_t *frame, size_t len)
 {
     (void)ctx;
     uart_write_bytes(LINK_UART, frame, len);
-}
-
-static int no_bluetooth_scan(void *ctx, uint8_t duration_s)
-{
-    (void)ctx;
-    (void)duration_s;
-    return LINK_ERR_BLUETOOTH;
-}
-
-static int no_bluetooth_connect(void *ctx, const uint8_t address[LINK_ADDR_LEN],
-                                link_pairing_t pairing)
-{
-    (void)ctx;
-    (void)address;
-    (void)pairing;
-    return LINK_ERR_BLUETOOTH;
-}
-
-static int no_bluetooth_disconnect(void *ctx, const uint8_t address[LINK_ADDR_LEN])
-{
-    (void)ctx;
-    (void)address;
-    return LINK_ERR_BLUETOOTH;
-}
-
-static int no_board_report(void *ctx, const uint8_t *report, size_t len)
-{
-    (void)ctx;
-    (void)report;
-    (void)len;
-    return LINK_ERR_NOT_CONNECTED;
 }
 
 static void led_init(void)
@@ -115,14 +89,20 @@ void app_main(void)
     /* The Bluetooth address, in display order (docs/link/serial-protocol.md §3). */
     ESP_ERROR_CHECK(esp_read_mac(info.link_address, ESP_MAC_BT));
     const link_session_ops_t ops = {
-        .ctx = NULL,
+        .ctx = &s_bridge,
         .write = uart_write,
-        .scan_start = no_bluetooth_scan,
-        .connect = no_bluetooth_connect,
-        .disconnect = no_bluetooth_disconnect,
-        .report_out = no_board_report,
+        .scan_start = link_bridge_scan_start,
+        .connect = link_bridge_connect,
+        .disconnect = link_bridge_disconnect,
+        .report_out = link_bridge_report_out,
     };
     link_session_init(&s_session, &ops, &info);
+
+    /* The bridge is ready before Bluedroid can call it. */
+    link_bt_ops_t bt_ops;
+    bt_bluedroid_ops(&bt_ops);
+    link_bridge_init(&s_bridge, &bt_ops, &s_session, info.link_address);
+    bt_bluedroid_start(&s_bridge);
 
     /* End any boot noise as one frame, so the first real frame starts clean. */
     const uint8_t zero = 0x00;

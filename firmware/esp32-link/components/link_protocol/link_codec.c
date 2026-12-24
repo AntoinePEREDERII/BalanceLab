@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Message bodies and frames of the Link serial protocol v1 (docs/link/serial-protocol.md). */
 #include <string.h>
 

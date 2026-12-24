@@ -163,6 +163,37 @@ describe('BtHidTransport (spec §6.3, §7.3)', () => {
     expect(bridge.calls.filter((c) => c.startsWith('open'))).toHaveLength(2);
   });
 
+  it('frees the old native handle before reopening after a dropped link', async () => {
+    const { bridge, transport, states } = setup();
+    await transport.open();
+    bridge.emit?.({ type: 'disconnected' });
+    bridge.close = (args) => {
+      bridge.calls.push(`close ${args.id}`);
+      return Promise.reject(new Error('already closed'));
+    };
+    await transport.open();
+    expect(bridge.calls).toEqual([`open ${ID}`, `close ${ID}`, `open ${ID}`]);
+    expect(states.at(-1)).toBe('connected');
+  });
+
+  it('refuses a second open while reopening, and stops if closed meanwhile', async () => {
+    const { bridge, transport } = setup();
+    await transport.open();
+    bridge.emit?.({ type: 'disconnected' });
+    const pendingCloses: (() => void)[] = [];
+    bridge.close = () =>
+      new Promise((resolve) => {
+        pendingCloses.push(resolve);
+      });
+    const reopening = transport.open();
+    await expect(transport.open()).rejects.toMatchObject({ code: 'already-open' });
+    const closing = transport.close();
+    for (const release of pendingCloses) release();
+    await closing;
+    await expect(reopening).rejects.toMatchObject({ code: 'closed' });
+    expect(bridge.calls.filter((c) => c.startsWith('open'))).toHaveLength(1);
+  });
+
   it('refuses a second open while open, and any open after close', async () => {
     const { transport } = setup();
     await transport.open();
