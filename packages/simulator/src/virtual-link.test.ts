@@ -53,6 +53,10 @@ const state = (m: LinkMessage) =>
     ? `${m.state} ${m.address} ${String(m.status)}${m.name ? ` ${m.name}` : ''}`
     : m.type;
 
+/** One line per message: LINK_STATE as its fields, ERROR and LOG with their text. */
+const show = (m: LinkMessage) =>
+  m.type === 'ERROR' ? `ERROR ${m.code}` : m.type === 'LOG' ? `LOG ${m.level} ${m.text}` : state(m);
+
 describe('VirtualLink handshake and version gate', () => {
   it('answers HELLO with HELLO_ACK: protocol 1, firmware 0.1.0, address, capabilities', () => {
     const { hello, got } = rig();
@@ -179,15 +183,63 @@ describe('VirtualLink scan, connect, reports, disconnect', () => {
     const { hello, send, take, scheduler } = rig({}, [{}, { name: 'Nintendo RVL-WBC-01' }]);
     hello();
     take();
-    send({ type: 'SCAN_START', durationS: 1 }, 200);
-    send({ type: 'SCAN_START', durationS: 1 }, 0);
-    scheduler.advance(1000);
-    expect(take().map((m) => (m.type === 'ERROR' ? `ERROR ${m.code}` : state(m)))).toEqual([
+    send({ type: 'SCAN_START', durationS: 1 }, 1005);
+    expect(take().map(show)).toEqual([
       'scanning 00:00:00:00:00:00 0',
       `found ${BOARD_A} 0 Nintendo RVL-WBC-01`,
       `found ${BOARD_B} 0 Nintendo RVL-WBC-01`,
-      'ERROR busy',
       'idle 00:00:00:00:00:00 0',
+    ]);
+    scheduler.advance(1000);
+    expect(take()).toEqual([]);
+  });
+
+  it('scan during a scan restarts the discovery (link_bridge.c)', () => {
+    const { hello, send, take, scheduler } = rig();
+    hello();
+    take();
+    send({ type: 'SCAN_START', durationS: 1 }, 800);
+    send({ type: 'SCAN_START', durationS: 1 }, 900);
+    expect(take().map(show)).toEqual([
+      'scanning 00:00:00:00:00:00 0',
+      `found ${BOARD_A} 0 Nintendo RVL-WBC-01`,
+      'scanning 00:00:00:00:00:00 0',
+      `found ${BOARD_A} 0 Nintendo RVL-WBC-01`,
+    ]);
+    scheduler.advance(99);
+    expect(take()).toEqual([]); // the first scan's end was cancelled with it
+    scheduler.advance(2); // 1 s after the restart, plus the serial latency
+    expect(take().map(show)).toEqual(['idle 00:00:00:00:00:00 0']);
+  });
+
+  it('connect during a scan cancels the discovery and connects (flashing-and-pairing.md §6)', () => {
+    const { hello, send, take, scheduler } = rig();
+    hello();
+    take();
+    send({ type: 'SCAN_START', durationS: 10 }, 60);
+    send({ type: 'CONNECT', address: BOARD_A, pairing: 'none' }, 150);
+    scheduler.advance(10_000);
+    expect(take().map(show)).toEqual([
+      'scanning 00:00:00:00:00:00 0',
+      `found ${BOARD_A} 0 Nintendo RVL-WBC-01`,
+      `connecting ${BOARD_A} 0`,
+      `connected ${BOARD_A} 0`,
+    ]);
+  });
+
+  it('scan while connecting is busy; scan while connected is allowed', () => {
+    const { hello, send, take } = rig();
+    hello();
+    take();
+    send({ type: 'CONNECT', address: BOARD_A, pairing: 'none' }, 0);
+    send({ type: 'SCAN_START', durationS: 1 }, 150);
+    send({ type: 'SCAN_START', durationS: 1 }, 1100);
+    expect(take().map(show)).toEqual([
+      `connecting ${BOARD_A} 0`,
+      'ERROR busy',
+      `connected ${BOARD_A} 0`,
+      'scanning 00:00:00:00:00:00 0',
+      `found ${BOARD_A} 0 Nintendo RVL-WBC-01`,
     ]);
   });
 
@@ -200,17 +252,62 @@ describe('VirtualLink scan, connect, reports, disconnect', () => {
     expect(take().map(state)).toEqual(['idle 00:00:00:00:00:00 0']);
   });
 
-  it('connect with a PIN rule: connecting, pairing, connected; the board powers on', () => {
+  it('connect with a PIN rule: pairing comes with the PIN request and its LOG (PRT-14)', () => {
     const { hello, send, take, boards, link } = rig();
     hello();
     take();
-    send({ type: 'CONNECT', address: BOARD_A, pairing: 'host-pin' }, 150);
-    expect(take().map(state)).toEqual([
-      `connecting ${BOARD_A} 0`,
+    send({ type: 'CONNECT', address: BOARD_A, pairing: 'host-pin' }, 40);
+    expect(take().map(show)).toEqual([`connecting ${BOARD_A} 0`]);
+    send({ type: 'DISCONNECT', address: BOARD_B }, 110);
+    expect(take().map(show)).toEqual([
+      'ERROR not-connected',
       `pairing ${BOARD_A} 0`,
-      `connected ${BOARD_A} 0 Nintendo RVL-WBC-01`,
+      'LOG info pin reply (host address reversed)',
+      `connected ${BOARD_A} 0`,
     ]);
     expect(boards[0]?.powered).toBe(true);
+    expect(link.connectedAddress).toBe(BOARD_A);
+    const c = rig();
+    c.hello();
+    c.take();
+    c.send({ type: 'CONNECT', address: BOARD_A, pairing: 'board-pin' }, 150);
+    expect(c.take().map(show)).toContain('LOG info pin reply (board address reversed)');
+  });
+
+  it('disconnect while connecting cancels the pending connection', () => {
+    const { hello, send, take, scheduler, boards, link } = rig();
+    hello();
+    take();
+    send({ type: 'CONNECT', address: BOARD_A, pairing: 'host-pin' }, 20);
+    send({ type: 'DISCONNECT', address: BOARD_A }, 0);
+    scheduler.advance(500);
+    expect(take().map(show)).toEqual([
+      `connecting ${BOARD_A} 0`,
+      `disconnected ${BOARD_A} ${String(HCI_STATUS.LOCAL_HOST_TERMINATED)}`,
+    ]);
+    expect(boards[0]?.powered).toBe(false);
+    expect(link.connectedAddress).toBeNull();
+  });
+
+  it('a paired board connects by itself to the Link (LNK-15); an unpaired one cannot', () => {
+    const { hello, send, take, scheduler, link } = rig();
+    hello();
+    take();
+    expect(link.boardConnects(BOARD_A)).toBe(false); // not paired yet
+    send({ type: 'CONNECT', address: BOARD_A, pairing: 'none' }, 150);
+    send({ type: 'DISCONNECT', address: BOARD_A }, 5);
+    expect(link.boardConnects(BOARD_A)).toBe(false); // a connection without PIN makes no bond
+    send({ type: 'CONNECT', address: BOARD_A, pairing: 'host-pin' }, 150);
+    send({ type: 'DISCONNECT', address: BOARD_A }, 5);
+    take();
+    expect(link.boardConnects(BOARD_B)).toBe(false); // not in range
+    expect(link.boardConnects(BOARD_A)).toBe(true);
+    expect(link.boardConnects(BOARD_A)).toBe(false); // already connecting
+    scheduler.advance(150);
+    expect(take().map(show)).toEqual([
+      'LOG info board connected to the Link',
+      `connected ${BOARD_A} 0`,
+    ]);
     expect(link.connectedAddress).toBe(BOARD_A);
   });
 
@@ -242,13 +339,13 @@ describe('VirtualLink scan, connect, reports, disconnect', () => {
     a.send({ type: 'CONNECT', address: BOARD_A, pairing: 'none' }, 0);
     a.send({ type: 'CONNECT', address: BOARD_A, pairing: 'none' }, 150);
     a.send({ type: 'CONNECT', address: BOARD_A, pairing: 'none' }, 5);
-    expect(a.take().map((m) => (m.type === 'ERROR' ? `ERROR ${m.code}` : state(m)))).toEqual([
+    expect(a.take().map(show)).toEqual([
       'ERROR not-connected',
       'connecting 02:00:00:00:00:99 0',
       `disconnected 02:00:00:00:00:99 ${String(HCI_STATUS.PAGE_TIMEOUT)}`,
       `connecting ${BOARD_A} 0`,
       'ERROR busy',
-      `connected ${BOARD_A} 0 Nintendo RVL-WBC-01`,
+      `connected ${BOARD_A} 0`,
       'ERROR busy',
     ]);
     const b = rig({ faults: { connectStatus: 0x05 } });
