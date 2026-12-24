@@ -5,6 +5,7 @@ import { visibleScreens, type Screen } from '../screens.ts';
 import { BrandMark } from './BrandMark.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { SCREEN_ICONS } from './icons.ts';
+import { usePlatform } from './platformContext.ts';
 import { hrefFor, screenFromHash, useHash } from './router.ts';
 import { AboutScreen } from './screens/AboutScreen.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
@@ -16,6 +17,7 @@ export function Shell({ versionLabel }: { versionLabel: string }) {
   const showLab = useSettings((s) => s.showLab);
   const language = useSettings((s) => s.language);
   const theme = useSettings((s) => s.theme);
+  const platform = usePlatform();
   const current = screenFromHash(useHash(), showLab);
 
   return (
@@ -45,19 +47,28 @@ export function Shell({ versionLabel }: { versionLabel: string }) {
           ))}
         </ul>
       </nav>
-      <main
-        id="main"
-        tabIndex={-1}
-        aria-labelledby="screen-title"
-        className="flex-1 px-4 py-6 outline-none md:px-10 md:py-8"
-      >
-        <h1 id="screen-title" className="mb-6 text-2xl font-bold text-fg md:text-3xl">
-          {t(`nav.${current}`)}
-        </h1>
-        <ErrorBoundary key={current} context={{ versionLabel, language, theme, screen: current }}>
-          <ScreenBody screen={current} versionLabel={versionLabel} />
-        </ErrorBoundary>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main
+          id="main"
+          tabIndex={-1}
+          aria-labelledby="screen-title"
+          className="flex-1 px-4 py-6 outline-none md:px-10 md:py-8"
+        >
+          <h1 id="screen-title" className="mb-6 text-2xl font-bold text-fg md:text-3xl">
+            {t(`nav.${current}`)}
+          </h1>
+          <ErrorBoundary key={current} context={{ versionLabel, language, theme, screen: current }}>
+            <ScreenBody screen={current} versionLabel={versionLabel} />
+          </ErrorBoundary>
+        </main>
+        {/* The web demo is a public surface: both notices stay visible. About already shows them. */}
+        {platform === 'web' && current !== 'about' ? (
+          <footer className="grid gap-1 border-t border-border px-4 py-4 text-sm text-fg-muted md:px-10">
+            <p>{t('about.disclaimer')}</p>
+            <p>{t('about.trademark')}</p>
+          </footer>
+        ) : null}
+      </div>
     </div>
   );
 }

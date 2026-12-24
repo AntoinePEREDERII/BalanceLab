@@ -143,6 +143,19 @@ impl PairingFailure {
         }
     }
 
+    /// The remedy shared with the macOS path (spec §11).
+    #[must_use]
+    pub fn remedy(self) -> Remedy {
+        match self {
+            Self::NoAdapter => Remedy::TurnBluetoothOn,
+            Self::BoardNotFound { .. }
+            | Self::AuthenticationFailed
+            | Self::HidServiceFailed
+            | Self::HidDeviceTimeout
+            | Self::Cancelled => Remedy::RetryWithSync,
+        }
+    }
+
     /// What the assistant suggests, in order (spec §11: retry, SYNC-button
     /// instructions, Link suggestion).
     #[must_use]
@@ -256,6 +269,11 @@ mod tests {
             Remedy::RetryWithSync
         );
         assert_eq!(BtErrorKind::Other.remedy(), Remedy::UseLink);
+        assert_eq!(PairingFailure::NoAdapter.remedy(), Remedy::TurnBluetoothOn);
+        assert_eq!(
+            PairingFailure::AuthenticationFailed.remedy(),
+            Remedy::RetryWithSync
+        );
     }
 
     #[test]

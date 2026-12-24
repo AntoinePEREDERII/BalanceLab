@@ -89,6 +89,8 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 name = "balancelab-desktop"
 version = "0.0.0"
 dependencies = [
+ "bl-native-bt",
+ "bl-native-hid",
  "serde",
  "serde_json",
  "tauri",
