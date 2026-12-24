@@ -35,3 +35,14 @@ export {
   type SentReport,
 } from './replay/replay.ts';
 export { realScheduler, type Scheduler } from './scheduler.ts';
+export {
+  BtHidError,
+  BtHidTransport,
+  createTauriBtHidBridge,
+  type BtHidBridge,
+  type BtHidErrorCode,
+  type BtHidEvent,
+  type BtHidOpenArgs,
+  type BtHidOptions,
+  type TauriApi,
+} from './bt-hid/bt-hid.ts';
