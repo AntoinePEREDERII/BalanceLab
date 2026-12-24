@@ -221,6 +221,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../../packages/transport
       '@balancelab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
