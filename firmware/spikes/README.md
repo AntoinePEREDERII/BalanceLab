@@ -13,10 +13,12 @@ Two throw-away prototypes that compare Bluetooth stacks for the BalanceLab Link.
 ## Build
 
 ```bash
-tools/firmware/setup-idf.sh          # installs ESP-IDF v5.4.5 for esp32, once
+tools/firmware/setup-idf.sh          # installs the pinned ESP-IDF for esp32, once
 firmware/spikes/build.sh             # host tests, then prototype B, with its size
 firmware/spikes/build.sh --with-bluepad32   # also prototype A (pulls BTstack, see below)
 ```
+
+`--with-bluepad32` builds with ESP-IDF v5.4.5, the last version Bluepad32 4.2.0 supports (override with `BL_IDF_VERSION`); prototype B uses the pinned version.
 
 By default only MIT and Apache-2.0 code is fetched and built. `--with-bluepad32` runs `tools/firmware/fetch-bluepad32.sh`, which clones Bluepad32 4.2.0 and BTstack into `~/.balancelab/deps/` (nothing lands in the repository). BTstack's license allows only non-commercial use: use this option only to compare the stacks.
 

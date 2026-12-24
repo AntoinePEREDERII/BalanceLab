@@ -1,0 +1,18 @@
+menu "BalanceLab Link"
+
+    config LINK_STATUS_LED_GPIO
+        int "Status LED GPIO (-1: none)"
+        range -1 39
+        default 22
+        help
+            The LED that shows the Link state. 22 on the WEMOS LOLIN32 Lite, 33 on the
+            ESP32-CAM (red LED), 2 on many ESP32 DevKits. -1 turns the LED off.
+            Clones differ: the J+21 plan checks it on the owner's board.
+
+    config LINK_STATUS_LED_ACTIVE_LOW
+        bool "Status LED lights when the pin is low"
+        default y
+        help
+            True on the LOLIN32 Lite (GPIO22) and the ESP32-CAM (GPIO33).
+
+endmenu
