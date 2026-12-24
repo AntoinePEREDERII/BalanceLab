@@ -9,7 +9,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "virtual-link": "python3 ../../tools/virtual-link/pty-bridge.py -- node src/cli/virtual-link.ts"
   },
   "dependencies": {
     "@balancelab/link-protocol": "workspace:*",

@@ -87,6 +87,7 @@ const en = {
     prepare: [
       'Put batteries in the board and switch it on.',
       'Keep the board close to the computer.',
+      'Only one board should be in SYNC mode: the first board found is the one paired.',
       'Press the SYNC button of the board, then start pairing right away.',
     ],
     start: 'Start pairing',
@@ -394,6 +395,7 @@ const fr: Texts = {
     prepare: [
       'Mettez des piles dans la planche et allumez-la.',
       "Gardez la planche près de l'ordinateur.",
+      'Une seule planche doit être en mode SYNC : la première trouvée est celle qui est appairée.',
       "Appuyez sur le bouton SYNC de la planche, puis lancez l'appairage tout de suite.",
     ],
     start: "Lancer l'appairage",
