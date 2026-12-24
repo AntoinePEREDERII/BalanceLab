@@ -35,12 +35,12 @@ Read on 2026-12-19. "Read" means the page itself was read; "summary" means only 
 
 1. **Build the spike with public IOBluetooth API only**, through the `objc2` bindings (`objc2`, `objc2-foundation`, `objc2-io-bluetooth`; MIT, or MIT/Apache-2.0/Zlib). Module `crates/bl-native-bt/src/macos.rs`, compiled only on macOS:
    - `scan`: the devices macOS already paired, then an inquiry; both filtered on the name `Nintendo RVL-WBC-01` (PRT-02).
-   - `pair`: `IOBluetoothDevicePair`, answering the PIN request with the 6-byte binary PIN of PRT-14. Both PIN variants stay selectable (`PinMode`), since PRT-14 is `verify`.
+   - `pair`: `IOBluetoothDevicePair`, answering the PIN request with the 6-byte binary PIN of PRT-14. Both PIN variants stay selectable (`PinSource`, shared with the Windows path), since PRT-14 is `verify`.
    - `open`: baseband connection, control channel `0x11`, then interrupt channel `0x13` (PRT-21), on a dedicated thread that runs its own run loop, because IOBluetooth calls delegates on the run loop of the thread that started the operation. Input packets lose their `0xA1` header and become `RawReport`s with `clock: native`; output reports get `0xA2` and go on the interrupt channel (PRT-21). Board initialisation stays in TypeScript (PRT-32), as on every other path (invariant 1).
-2. **Off by default.** `MacosBtSettings::default().enabled` is `false`, and every entry point returns `BtError::Disabled` until the user turns the option on. Tests check this on every OS.
+2. **Off by default.** `MacosBtSettings::default().enabled` is `false`, and every entry point returns `DirectError::Disabled` until the user turns the option on. Tests check this on every OS.
 3. **No private API, no libusb host.** The private-interface workaround of E3/E4 is fragile by its authors' own account and would tie a release to undocumented internals. A libusb Bluetooth host (E5) replaces the macOS stack and needs a dedicated dongle, which the Link already does better. Both are out of scope for this spike; they can be revisited only through a new ADR.
 4. **Permission.** `apps/desktop/src-tauri/Info.plist` declares `NSBluetoothAlwaysUsageDescription`; Tauri merges it into the bundle. A test in `bl-native-bt` fails if the key disappears. On J+21 the spike is tested from the **bundled app**, not from `pnpm tauri dev` in Terminal, because TCC would judge Terminal (E6). The probe of decision 6 runs from Terminal on purpose, and macOS then asks Terminal.
-5. **Errors** map to spec §11 through `BtError::remedy()`:
+5. **Errors** map to spec §11 through `DirectError::remedy()`, into the `Remedy` keys the Windows path also uses (`BtErrorKind::remedy()`):
 
    | Error | Remedy shown |
    |---|---|

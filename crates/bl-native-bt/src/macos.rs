@@ -32,9 +32,10 @@ use objc2_io_bluetooth::{
 };
 
 use crate::direct::{
-    BdAddr, BtError, MacosBtSettings, PSM_CONTROL, PSM_INTERRUPT, RawReport, SessionClock,
-    frame_output, is_board_name, pairing_pin,
+    DirectError, MacosBtSettings, PSM_CONTROL, PSM_INTERRUPT, RawReport, SessionClock,
+    frame_output, is_board_name,
 };
+use crate::{BtAddress, pairing_pin};
 
 /// `kIOReturnSuccess`.
 const IO_RETURN_SUCCESS: i32 = 0;
@@ -50,7 +51,7 @@ const INQUIRY_UNIT_MS: u32 = 1280;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FoundBoard {
     /// The board's address.
-    pub address: BdAddr,
+    pub address: BtAddress,
     /// Its Bluetooth name (PRT-02).
     pub name: String,
     /// macOS already has a pairing record for it.
@@ -76,22 +77,22 @@ fn pump(duration: Duration) {
 }
 
 /// Maps an `IOBluetooth` status to `Ok` or to the error built by `make`.
-fn check(code: i32, make: impl FnOnce(i32) -> BtError) -> Result<(), BtError> {
+fn check(code: i32, make: impl FnOnce(i32) -> DirectError) -> Result<(), DirectError> {
     match code {
         IO_RETURN_SUCCESS => Ok(()),
-        IO_RETURN_NOT_PERMITTED => Err(BtError::PermissionDenied),
+        IO_RETURN_NOT_PERMITTED => Err(DirectError::PermissionDenied),
         other => Err(make(other)),
     }
 }
 
-/// The local controller's address, or [`BtError::BluetoothOff`].
-fn host_address() -> Result<BdAddr, BtError> {
+/// The local controller's address, or [`DirectError::BluetoothOff`].
+fn host_address() -> Result<BtAddress, DirectError> {
     // SAFETY: class methods without arguments; a nil result is handled.
     let text = unsafe { IOBluetoothHostController::defaultController() }
         // SAFETY: getter on the live controller returned above; nil is handled.
         .and_then(|controller| unsafe { controller.addressAsString() })
-        .ok_or(BtError::BluetoothOff)?;
-    BdAddr::parse(&text.to_string())
+        .ok_or(DirectError::BluetoothOff)?;
+    Ok(text.to_string().parse::<BtAddress>()?)
 }
 
 /// Reads one `IOBluetoothDevice` into a [`FoundBoard`] when its name is the board's.
@@ -104,7 +105,7 @@ fn as_board(device: &IOBluetoothDevice) -> Option<FoundBoard> {
     // SAFETY: getter on the same live device object; nil is handled by `?`.
     let address = unsafe { device.addressString() }?;
     Some(FoundBoard {
-        address: BdAddr::parse(&address.to_string()).ok()?,
+        address: address.to_string().parse().ok()?,
         name,
         // SAFETY: getter on the same live device object, returning a plain BOOL.
         paired: unsafe { device.isPaired() },
@@ -127,11 +128,11 @@ fn boards_in(array: Option<Retained<NSArray>>, found: &mut Vec<FoundBoard>) {
 }
 
 /// Looks up a device by address.
-fn device_at(address: BdAddr) -> Result<Retained<IOBluetoothDevice>, BtError> {
+fn device_at(address: BtAddress) -> Result<Retained<IOBluetoothDevice>, DirectError> {
     let text = NSString::from_str(&address.to_string());
     // SAFETY: class method taking a valid NSString; nil is handled.
     unsafe { IOBluetoothDevice::deviceWithAddressString(Some(&text)) }
-        .ok_or_else(|| BtError::NotFound(address.to_string()))
+        .ok_or_else(|| DirectError::NotFound(address.to_string()))
 }
 
 // ---------------------------------------------------------------------------------
@@ -181,9 +182,9 @@ impl InquiryDelegate {
 ///
 /// # Errors
 ///
-/// [`BtError::Disabled`] when the setting is off, [`BtError::PermissionDenied`] when
-/// TCC refuses, [`BtError::Inquiry`] when the inquiry fails.
-pub fn scan(settings: &MacosBtSettings) -> Result<Vec<FoundBoard>, BtError> {
+/// [`DirectError::Disabled`] when the setting is off, [`DirectError::PermissionDenied`] when
+/// TCC refuses, [`DirectError::Inquiry`] when the inquiry fails.
+pub fn scan(settings: &MacosBtSettings) -> Result<Vec<FoundBoard>, DirectError> {
     settings.ensure_enabled()?;
     let mut found = Vec::new();
     // SAFETY: class method without arguments.
@@ -194,14 +195,14 @@ pub fn scan(settings: &MacosBtSettings) -> Result<Vec<FoundBoard>, BtError> {
     // SAFETY: the delegate outlives the inquiry: both live until the end of this function,
     // and the inquiry is stopped before returning.
     let inquiry = unsafe { IOBluetoothDeviceInquiry::inquiryWithDelegate(Some(delegate_object)) }
-        .ok_or(BtError::Inquiry(-1))?;
+        .ok_or(DirectError::Inquiry(-1))?;
     let units = u32::from(settings.inquiry_seconds) * 1000 / INQUIRY_UNIT_MS;
     let length = u8::try_from(units.clamp(1, 48)).unwrap_or(8);
     // SAFETY: setters and start on a live inquiry object.
     unsafe {
         inquiry.setInquiryLength(length);
         inquiry.setUpdateNewDeviceNames(true);
-        check(inquiry.start(), BtError::Inquiry)?;
+        check(inquiry.start(), DirectError::Inquiry)?;
     }
 
     // Names are fetched after the inquiry proper, so allow twice its length.
@@ -213,7 +214,7 @@ pub fn scan(settings: &MacosBtSettings) -> Result<Vec<FoundBoard>, BtError> {
     // SAFETY: stopping a live inquiry; harmless when it already completed.
     let _ = unsafe { inquiry.stop() };
     if let Some(code) = delegate.ivars().done.get() {
-        check(code, BtError::Inquiry)?;
+        check(code, DirectError::Inquiry)?;
     }
     // SAFETY: getter on a live inquiry object.
     boards_in(unsafe { inquiry.foundDevices() }, &mut found);
@@ -283,28 +284,28 @@ impl PairDelegate {
 ///
 /// # Errors
 ///
-/// [`BtError::Disabled`], [`BtError::BluetoothOff`], [`BtError::NotFound`],
-/// [`BtError::Pairing`] with the OS status, or [`BtError::PairingTimeout`] when macOS
+/// [`DirectError::Disabled`], [`DirectError::BluetoothOff`], [`DirectError::NotFound`],
+/// [`DirectError::Pairing`] with the OS status, or [`DirectError::PairingTimeout`] when macOS
 /// never finishes (expected on macOS 27, ADR-0005); it says whether the PIN was asked.
-pub fn pair(settings: &MacosBtSettings, address: BdAddr) -> Result<(), BtError> {
+pub fn pair(settings: &MacosBtSettings, address: BtAddress) -> Result<(), DirectError> {
     settings.ensure_enabled()?;
     let device = device_at(address)?;
     // SAFETY: getter on a live device object.
     if unsafe { device.isPaired() } {
         return Ok(());
     }
-    let pin = pairing_pin(settings.pin_mode, host_address()?, address);
+    let pin = pairing_pin(settings.pin_source, host_address()?, address);
     let delegate = PairDelegate::new(pin);
     let delegate_object: &AnyObject = &delegate;
     // SAFETY: the delegate outlives the pairing object: both live until the end of this
     // function, and the pairing is stopped before returning.
     let pairing = unsafe { IOBluetoothDevicePair::pairWithDevice(Some(&device)) }
-        .ok_or_else(|| BtError::NotFound(address.to_string()))?;
+        .ok_or_else(|| DirectError::NotFound(address.to_string()))?;
     // SAFETY: setter and start on the live pairing object; the delegate lives until the
     // end of this function, after `stop`.
     unsafe {
         pairing.setDelegate(Some(delegate_object));
-        check(pairing.start(), BtError::Pairing)?;
+        check(pairing.start(), DirectError::Pairing)?;
     }
 
     let deadline =
@@ -315,8 +316,8 @@ pub fn pair(settings: &MacosBtSettings, address: BdAddr) -> Result<(), BtError> 
     // SAFETY: stopping a live pairing object; harmless when it already finished.
     unsafe { pairing.stop() };
     match delegate.ivars().done.get() {
-        Some(code) => check(code, BtError::Pairing),
-        None => Err(BtError::PairingTimeout {
+        Some(code) => check(code, DirectError::Pairing),
+        None => Err(DirectError::PairingTimeout {
             pin_requested: delegate.ivars().pin_requested.get(),
         }),
     }
@@ -405,7 +406,7 @@ fn open_channel(
     psm: u16,
     events: &Sender<SessionEvent>,
     clock: SessionClock,
-) -> Result<Channel, BtError> {
+) -> Result<Channel, DirectError> {
     let delegate = ChannelDelegate::new(psm, events.clone(), clock);
     let delegate_object: &AnyObject = &delegate;
     let mut channel = None;
@@ -414,8 +415,8 @@ fn open_channel(
     let code = unsafe {
         device.openL2CAPChannelSync_withPSM_delegate(Some(&mut channel), psm, Some(delegate_object))
     };
-    check(code, |code| BtError::ChannelOpen { psm, code })?;
-    let channel = channel.ok_or(BtError::ChannelOpen { psm, code: -1 })?;
+    check(code, |code| DirectError::ChannelOpen { psm, code })?;
+    let channel = channel.ok_or(DirectError::ChannelOpen { psm, code: -1 })?;
     Ok(Channel {
         channel,
         _delegate: delegate,
@@ -424,7 +425,7 @@ fn open_channel(
 
 /// Requests sent from a [`SessionHandle`] to its thread.
 enum Command {
-    Send(Vec<u8>, Sender<Result<(), BtError>>),
+    Send(Vec<u8>, Sender<Result<(), DirectError>>),
     Close,
 }
 
@@ -439,14 +440,14 @@ impl SessionHandle {
     ///
     /// # Errors
     ///
-    /// [`BtError::Framing`] for an empty report, [`BtError::Write`] when the OS refuses,
-    /// [`BtError::ConnectionLost`] when the session is over.
-    pub fn send(&self, report: &[u8]) -> Result<(), BtError> {
+    /// [`DirectError::Framing`] for an empty report, [`DirectError::Write`] when the OS refuses,
+    /// [`DirectError::ConnectionLost`] when the session is over.
+    pub fn send(&self, report: &[u8]) -> Result<(), DirectError> {
         let (reply, answer) = mpsc::channel();
         self.commands
             .send(Command::Send(report.to_vec(), reply))
-            .map_err(|_| BtError::ConnectionLost)?;
-        answer.recv().map_err(|_| BtError::ConnectionLost)?
+            .map_err(|_| DirectError::ConnectionLost)?;
+        answer.recv().map_err(|_| DirectError::ConnectionLost)?
     }
 
     /// Closes both channels and the baseband connection, and waits for the thread.
@@ -476,10 +477,10 @@ struct Connection {
 }
 
 impl Connection {
-    fn open(address: BdAddr, events: &Sender<SessionEvent>) -> Result<Self, BtError> {
+    fn open(address: BtAddress, events: &Sender<SessionEvent>) -> Result<Self, DirectError> {
         let device = device_at(address)?;
         // SAFETY: synchronous connect on a live device object.
-        check(unsafe { device.openConnection() }, BtError::Connect)?;
+        check(unsafe { device.openConnection() }, DirectError::Connect)?;
         let clock = SessionClock::start();
         // PRT-14: the interrupt channel is opened only after the control channel, once
         // the link is authenticated.
@@ -502,17 +503,17 @@ impl Connection {
         })
     }
 
-    fn write(&self, report: &[u8]) -> Result<(), BtError> {
+    fn write(&self, report: &[u8]) -> Result<(), DirectError> {
         let mut packet = frame_output(report)?;
         let length = u16::try_from(packet.len())
-            .map_err(|_| BtError::Framing("output report too long".into()))?;
+            .map_err(|_| DirectError::Framing("output report too long".into()))?;
         // SAFETY: `packet` holds `length` bytes and outlives the synchronous write.
         let code = unsafe {
             self.interrupt
                 .channel
                 .writeSync_length(packet.as_mut_ptr().cast(), length)
         };
-        check(code, BtError::Write)
+        check(code, DirectError::Write)
     }
 
     fn close(&self) {
@@ -547,13 +548,13 @@ fn run(connection: &Connection, commands: &Receiver<Command>) {
 ///
 /// # Errors
 ///
-/// [`BtError::Disabled`], [`BtError::NotFound`], [`BtError::Connect`],
-/// [`BtError::ChannelOpen`] or [`BtError::PermissionDenied`].
+/// [`DirectError::Disabled`], [`DirectError::NotFound`], [`DirectError::Connect`],
+/// [`DirectError::ChannelOpen`] or [`DirectError::PermissionDenied`].
 pub fn open(
     settings: &MacosBtSettings,
-    address: BdAddr,
+    address: BtAddress,
     events: Sender<SessionEvent>,
-) -> Result<SessionHandle, BtError> {
+) -> Result<SessionHandle, DirectError> {
     settings.ensure_enabled()?;
     let (commands, inbox) = mpsc::channel();
     let (opened, opening) = mpsc::channel();
@@ -568,7 +569,7 @@ pub fn open(
                 let _ = opened.send(Err(error));
             }
         })
-        .map_err(|_| BtError::Connect(-1))?;
+        .map_err(|_| DirectError::Connect(-1))?;
     let mut handle = SessionHandle {
         commands,
         thread: Some(thread),
@@ -581,7 +582,7 @@ pub fn open(
         }
         Err(_) => {
             handle.shutdown();
-            Err(BtError::ConnectionLost)
+            Err(DirectError::ConnectionLost)
         }
     }
 }
@@ -594,35 +595,38 @@ mod tests {
 
     #[test]
     fn scan_refuses_when_setting_is_off() {
-        assert_eq!(scan(&MacosBtSettings::default()), Err(BtError::Disabled));
+        assert_eq!(
+            scan(&MacosBtSettings::default()),
+            Err(DirectError::Disabled)
+        );
     }
 
     #[test]
     fn pair_refuses_when_setting_is_off() {
-        let address = BdAddr([0, 0x1E, 0x35, 1, 2, 3]);
+        let address = BtAddress([0, 0x1E, 0x35, 1, 2, 3]);
         assert_eq!(
             pair(&MacosBtSettings::default(), address),
-            Err(BtError::Disabled)
+            Err(DirectError::Disabled)
         );
     }
 
     #[test]
     fn open_refuses_when_setting_is_off() {
         let (events, _inbox) = mpsc::channel();
-        let address = BdAddr([0, 0x1E, 0x35, 1, 2, 3]);
+        let address = BtAddress([0, 0x1E, 0x35, 1, 2, 3]);
         assert!(matches!(
             open(&MacosBtSettings::default(), address, events),
-            Err(BtError::Disabled)
+            Err(DirectError::Disabled)
         ));
     }
 
     #[test]
     fn not_permitted_maps_to_permission_denied() {
         assert_eq!(
-            check(IO_RETURN_NOT_PERMITTED, BtError::Inquiry),
-            Err(BtError::PermissionDenied)
+            check(IO_RETURN_NOT_PERMITTED, DirectError::Inquiry),
+            Err(DirectError::PermissionDenied)
         );
-        assert_eq!(check(0, BtError::Inquiry), Ok(()));
-        assert_eq!(check(5, BtError::Inquiry), Err(BtError::Inquiry(5)));
+        assert_eq!(check(0, DirectError::Inquiry), Ok(()));
+        assert_eq!(check(5, DirectError::Inquiry), Err(DirectError::Inquiry(5)));
     }
 }
