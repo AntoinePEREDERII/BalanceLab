@@ -35,12 +35,14 @@ export {
 } from './connection/problems.ts';
 export {
   replayFromFile,
+  SIMULATOR_DEMO_LOAD_KG,
   standardPaths,
   type StandardPathsOptions,
 } from './connection/standardPaths.ts';
 export { QUALITY_FLAGS, QualityBadge, type QualityFlag } from './components/QualityBadge.tsx';
 export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl.tsx';
 export { Switch, type SwitchProps } from './components/Switch.tsx';
+export { MeasureScreen } from './measure/MeasureScreen.tsx';
 export { MEDICAL_DISCLAIMER, TRADEMARK_NOTICE } from './i18n/texts.ts';
 export { cn } from './lib/cn.ts';
 export { PairingAssistant, type PairingAssistantProps } from './pairing/PairingAssistant.tsx';

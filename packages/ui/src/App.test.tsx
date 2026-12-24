@@ -92,11 +92,11 @@ describe('<App/>', () => {
   it('navigates to a placeholder screen and marks the current entry', () => {
     render(<App storage={storage} />);
     acceptFirstRun();
-    go('Measure');
-    expect(heading()).toBe('Measure');
+    go('Games');
+    expect(heading()).toBe('Games');
     expect(screen.getByText('This screen is not built yet.')).toBeDefined();
     const current = within(screen.getByRole('navigation')).getByRole('link', { current: 'page' });
-    expect(current.textContent).toBe('Measure');
+    expect(current.textContent).toBe('Games');
   });
 
   it('opens the screen named in the URL hash', () => {
