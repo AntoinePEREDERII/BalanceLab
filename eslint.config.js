@@ -39,5 +39,22 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The simulator also runs in the browser (web demo, SimTransport in the UI): no Node API
+    // outside the CLI entry point and the tests.
+    files: ['packages/simulator/src/**/*.ts'],
+    ignores: ['**/*.test.ts', 'packages/simulator/src/cli/virtual-link.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['node:*'], message: 'The simulator also runs in the browser.' }] },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'process', message: 'The simulator also runs in the browser.' },
+        { name: 'Buffer', message: 'The simulator also runs in the browser.' },
+      ],
+    },
+  },
   prettier,
 );

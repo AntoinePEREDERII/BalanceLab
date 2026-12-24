@@ -30,6 +30,8 @@ tauri-plugin-dialog = "2"
 bl-native-hid = { path = "../../../crates/bl-native-hid" }
 
 [dev-dependencies]
+# The Windows HID link (bluetooth/hid_link.rs) is tested on every OS (#82).
+bl-native-hid = { path = "../../../crates/bl-native-hid" }
 serde_json = "1"
 
 [lints]
