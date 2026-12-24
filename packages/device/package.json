@@ -12,6 +12,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@balancelab/protocol": "workspace:*",
     "@balancelab/transport": "workspace:*"
+  },
+  "devDependencies": {
+    "@balancelab/simulator": "workspace:*"
   }
 }
