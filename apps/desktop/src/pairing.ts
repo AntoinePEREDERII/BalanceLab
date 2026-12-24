@@ -8,12 +8,6 @@ import type { PairingBridge, PairingOptions, PairingOutcome, PairingStep } from 
 import { createBtHidTransport, tauriApi } from './bt-hid.ts';
 import type { BtDevice, NativeError, PairingResult } from './native.ts';
 
-/**
- * What `bt_pair` returns, with the fields of #84: the HID path (Windows) and the
- * board address. Optional here until #84 lands in `native.ts`.
- */
-export type PairedResult = PairingResult & { hidPath?: string; address?: string };
-
 /** The board to open after pairing: the HID path on Windows, the address on macOS. */
 export interface PairedBoard {
   id: string;
@@ -73,7 +67,7 @@ export function createDesktopPairing(options: DesktopPairingOptions): DesktopPai
     // Windows finds the board itself (`Pairer`), so it starts pairing at once.
     const address = options.os === 'macos' ? await scanForBoard(forward) : '';
     if (cancelled()) throw abortError();
-    const result = await api.invoke<PairedResult>('bt_pair', {
+    const result = await api.invoke<PairingResult>('bt_pair', {
       address,
       macosBluetoothDirect,
       onStep: api.channel((message) => {

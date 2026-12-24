@@ -1,8 +1,8 @@
 import type { TauriApi } from '@balancelab/transport';
 import type { PairingStep } from '@balancelab/ui';
 import { describe, expect, it } from 'vitest';
-import type { BtDevice, NativeError } from './native.ts';
-import { createDesktopPairing, type PairedResult } from './pairing.ts';
+import type { BtDevice, NativeError, PairingResult } from './native.ts';
+import { createDesktopPairing } from './pairing.ts';
 
 interface FakeChannel {
   onMessage: (message: unknown) => void;
@@ -32,8 +32,14 @@ const BOARD: BtDevice = {
 };
 const REMOTE: BtDevice = { ...BOARD, address: '00:1B:7A:00:00:02', kind: 'wiiRemote' };
 
-function result(extra: Partial<PairedResult> = {}): PairedResult {
-  return { pinSource: 'host-address-reversed', authAttempts: 1, diagnostics: [], ...extra };
+function result(extra: Partial<PairingResult> = {}): PairingResult {
+  return {
+    address: BOARD.address,
+    pinSource: 'host-address-reversed',
+    authAttempts: 1,
+    diagnostics: [],
+    ...extra,
+  };
 }
 
 function stepChannel(args: Record<string, unknown>): FakeChannel {
@@ -131,7 +137,7 @@ describe('desktop pairing bridge (issue #86)', () => {
   });
 
   it('rejects with AbortError on abort and ignores what comes after', async () => {
-    let finish: (value: PairedResult) => void = () => undefined;
+    let finish: (value: PairingResult) => void = () => undefined;
     let channel: FakeChannel | undefined;
     const { api, calls } = fakeApi({
       // Builds without the cancel command (#85) reject it: the bridge ignores that.
@@ -206,8 +212,8 @@ describe('opening the paired board (issue #86)', () => {
     const pairing = createDesktopPairing({ os: 'windows', api });
     await pairing.bridge.pair({ onStep: noSteps, signal: new AbortController().signal });
 
-    expect(pairing.pairedBoard()).toEqual({ id: 'hid#1' });
-    expect(pairing.openTransport().info.boardAddress).toBeUndefined();
+    expect(pairing.pairedBoard()).toEqual({ id: 'hid#1', address: BOARD.address });
+    expect(pairing.openTransport().info.boardAddress).toBe(BOARD.address);
   });
 
   it('opens the HID path on Windows, with the board address from bt_pair', async () => {
