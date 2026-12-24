@@ -17,6 +17,8 @@
     reason = "Tauri deserialises command arguments into owned values"
 )]
 
+use std::sync::atomic::AtomicBool;
+
 use serde::Serialize;
 use tauri::State;
 use tauri::ipc::Channel;
@@ -169,11 +171,25 @@ fn scan(_macos_direct: bool) -> CommandResult<Vec<BtDevice>> {
 /// Pairs with a board; progress arrives on `on_step`.
 #[tauri::command(async)]
 pub fn bt_pair(
+    state: State<'_, BtState>,
     address: String,
     macos_bluetooth_direct: Option<bool>,
     on_step: Channel<PairingStepEvent>,
 ) -> CommandResult<PairingResult> {
-    pair(&address, macos_bluetooth_direct.unwrap_or(false), &on_step)
+    let cancel = state.begin_pairing();
+    pair(
+        &address,
+        macos_bluetooth_direct.unwrap_or(false),
+        &on_step,
+        &cancel,
+    )
+}
+
+/// Stops a running `bt_pair` at its next step (#85); that `bt_pair` then fails
+/// with `failure: "cancelled"`. Without a running pairing it does nothing.
+#[tauri::command]
+pub fn bt_pair_cancel(state: State<'_, BtState>) {
+    state.cancel_pairing();
 }
 
 #[cfg(any(target_os = "macos", windows))]
@@ -181,8 +197,9 @@ fn pair(
     address: &str,
     macos_direct: bool,
     on_step: &Channel<PairingStepEvent>,
+    cancel: &AtomicBool,
 ) -> CommandResult<PairingResult> {
-    crate::bluetooth::pair(address, macos_direct, on_step)
+    crate::bluetooth::pair(address, macos_direct, on_step, cancel)
 }
 
 #[cfg(not(any(target_os = "macos", windows)))]
@@ -190,6 +207,7 @@ fn pair(
     _address: &str,
     _macos_direct: bool,
     _on_step: &Channel<PairingStepEvent>,
+    _cancel: &AtomicBool,
 ) -> CommandResult<PairingResult> {
     Err(NativeError::not_implemented("bt_pair"))
 }
@@ -229,7 +247,12 @@ mod tests {
         assert_eq!(command_of(scan(true)), Some("bt_scan"));
         let channel = Channel::new(|_| Ok(()));
         assert_eq!(
-            command_of(pair("00:00:00:00:00:00", true, &channel)),
+            command_of(pair(
+                "00:00:00:00:00:00",
+                true,
+                &channel,
+                &AtomicBool::new(false)
+            )),
             Some("bt_pair")
         );
         let state = BtState::default();

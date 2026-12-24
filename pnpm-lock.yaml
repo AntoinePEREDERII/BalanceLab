@@ -221,6 +221,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../../packages/transport
       '@balancelab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -291,9 +294,16 @@ importers:
 
   packages/device:
     dependencies:
+      '@balancelab/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       '@balancelab/transport':
         specifier: workspace:*
         version: link:../transport
+    devDependencies:
+      '@balancelab/simulator':
+        specifier: workspace:*
+        version: link:../simulator
 
   packages/games: {}
 

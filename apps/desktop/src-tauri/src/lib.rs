@@ -22,6 +22,7 @@ pub fn run() -> tauri::Result<()> {
             commands::transport_close,
             commands::bt_scan,
             commands::bt_pair,
+            commands::bt_pair_cancel,
             commands::input_start,
             commands::input_stop,
         ])

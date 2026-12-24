@@ -16,7 +16,7 @@ mod error;
 pub mod ids;
 mod report;
 
-pub use backend::{HidBackend, HidDeviceInfo, HidapiBackend};
+pub use backend::{HidBackend, HidDeviceInfo, HidapiBackend, board_path};
 pub use clock::{MonotonicClock, StdClock};
 pub use device::{BoardDevice, HidHandle, OutputMethod, OutputPolicy};
 pub use error::HidError;

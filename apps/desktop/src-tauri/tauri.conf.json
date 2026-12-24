@@ -37,6 +37,7 @@
       "icons/icon.ico"
     ],
     "macOS": {
+      "signingIdentity": "-",
       "files": {
         "Resources/fr.lproj/InfoPlist.strings": "./locales/fr.lproj/InfoPlist.strings"
       }

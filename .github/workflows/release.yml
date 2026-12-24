@@ -1,0 +1,94 @@
+# Releases (spec §14.1 and §15.3, issue #26). Guide: docs/setup/releasing.md.
+# - Pull request into main: builds every installer, publishes nothing.
+# - Push to main: release-please updates its release pull request. When the owner has merged
+#   that one, release-please creates the tag and a draft release. The installers are built from
+#   the tag and attached, and only then is the release published.
+name: release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  release-please:
+    name: release-please
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ github.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  installers-check:
+    name: installers
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/installers.yml
+
+  installers-release:
+    name: installers
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    uses: ./.github/workflows/installers.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag }}
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+  publish:
+    name: publish
+    needs: [release-please, installers-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers
+          path: installers
+      - name: Attach the installers
+        run: gh release upload "$TAG" installers/* --clobber
+      # Skipped on a re-run that already added them.
+      - name: Add the install steps and the notices to the notes
+        run: |
+          gh release view "$TAG" --json body --jq .body > notes.md
+          if ! grep -qxF "$(head -n 1 tools/release/release-notes.md)" notes.md; then
+            printf '\n' >> notes.md
+            cat tools/release/release-notes.md >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi
+      - name: Publish the draft
+        run: gh release edit "$TAG" --draft=false
