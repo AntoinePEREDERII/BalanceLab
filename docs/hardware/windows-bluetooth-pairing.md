@@ -36,6 +36,8 @@ Every duration, the PIN order, the number of attempts and the old-pairing remova
 | `hid-device-timeout` | Paired, but no HID device appeared | Press SYNC and retry; use the Link |
 | `cancelled` | The user stopped the assistant | — |
 
+The assistant stops a running pairing with the `bt_pair_cancel` command (same on macOS and Windows). Windows stops at the next step of the sequence; macOS stops once the system pairing call returns. The cancelled `bt_pair` then fails with `cancelled`.
+
 The suggestion ids (`check-adapter`, `press-sync-and-retry`, `remove-board-in-settings`, `not-a-balance-board`, `use-link`) are the UI translation keys. Win32 error codes are kept in the diagnostics (`ERROR_TIMEOUT` 1460, `ERROR_NOT_AUTHENTICATED` 1244, `ERROR_CANCELLED` 1223, …).
 
 ## 3. Diagnostics and personal data
