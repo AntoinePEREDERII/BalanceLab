@@ -13,6 +13,8 @@ use serde::Serialize;
 
 use crate::error::NativeError;
 
+#[cfg(any(windows, test))]
+mod hid_link;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
