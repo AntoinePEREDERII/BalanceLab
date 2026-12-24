@@ -6,9 +6,9 @@ Two workflows do the work (spec §14.1 and §15.3):
 |---|---|---|
 | `installers` | called by `release`; pull requests into `dev` that change the packaging; by hand | builds the six installers and checks them; publishes nothing |
 | `release` | pull requests into `main` | `installers` only: the build-only run that `/release-check` reads |
-| `release` | pushes to `main` | release-please; when a release is created, builds the installers from its tag and attaches them |
+| `release` | pushes to `main` | release-please; when a draft release is created, builds the installers from its tag, attaches them, then publishes it |
 
-**The installers:** Windows x64 `.exe` and `.msi`, Windows ARM64 `.exe`, macOS universal `.dmg`, Linux `.AppImage` and `.deb`, plus `SHA256SUMS.txt`. To try a build without a release, download the `installers` artifact at the bottom of a workflow run page.
+**The installers:** Windows x64 `.exe` and `.msi`, Windows ARM64 `.exe`, macOS universal `.dmg`, Linux `.AppImage` and `.deb`, plus `SHA256SUMS.txt`. The `windows-11-arm` runner is free for public repositories only: in a private copy, that build may never start. To try a build without a release, download the `installers` artifact at the bottom of a workflow run page.
 
 ## Architecture guard (macOS)
 
@@ -36,10 +36,10 @@ Two workflows do the work (spec §14.1 and §15.3):
    1. Merge the pull request from step 1. release-please then opens `chore(main): release x.y.z`, with the version and `CHANGELOG.md`.
    2. Close and reopen that second pull request, so that its checks run: GitHub starts no workflow for a pull request opened with the built-in token. Then merge it.
 
-   The tag, the GitHub Release, the installers and the notes follow without another action. The release page has no files until the builds finish.
+   The tag, the installers and the notes follow without another action. The release stays a draft, which only maintainers see, until every file is attached.
 4. **A thread copies the version files back to `dev`** in a normal pull request: `CHANGELOG.md`, `.release-please-manifest.json`, `Cargo.toml`, `Cargo.lock` and `apps/desktop/src-tauri/tauri.conf.json`.
 
-If a build fails after the release exists, use **Re-run failed jobs** on the `release` run: the files are attached when it passes.
+If a build fails, the release stays a draft. Use **Re-run failed jobs** on the `release` run: it is published when the builds pass.
 
 **Versions.** The first release is 0.1.0. Before 1.0, a breaking change raises the minor version. The `.msi` format refuses versions with a text suffix such as `0.1.0-rc.1`: use the `installers` artifact for test builds instead.
 

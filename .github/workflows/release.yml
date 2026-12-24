@@ -1,8 +1,8 @@
 # Releases (spec §14.1 and §15.3, issue #26). Guide: docs/setup/releasing.md.
 # - Pull request into main: builds every installer, publishes nothing.
 # - Push to main: release-please updates its release pull request. When the owner has merged
-#   that one, release-please creates the tag and the GitHub Release, and the installers are
-#   built from the tag and attached.
+#   that one, release-please creates the tag and a draft release. The installers are built from
+#   the tag and attached, and only then is the release published.
 name: release
 
 on:
@@ -90,3 +90,5 @@ jobs:
             cat tools/release/release-notes.md >> notes.md
             gh release edit "$TAG" --notes-file notes.md
           fi
+      - name: Publish the draft
+        run: gh release edit "$TAG" --draft=false
