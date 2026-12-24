@@ -2,6 +2,7 @@ import {
   DEFAULT_PROFILE,
   PRT15_LITERATURE_TIMING,
   SimTransport,
+  startScenario,
   type BoardProfile,
 } from '@balancelab/simulator';
 import {
@@ -574,6 +575,52 @@ describe('BoardSession over the level 2 simulator models (#8)', () => {
     expect(frames.at(-1)?.flags.lowBattery).not.toBe(true);
     await run(4 * 60_000); // 0x6c - 4 = 0x68, below 0x6a
     expect(frames.at(-1)?.flags.lowBattery).toBe(true);
+  });
+});
+
+describe('BoardSession over the fault scenarios (#8)', () => {
+  async function scenario(name: 'low-battery' | 'disconnect-mid-test' | 'jump') {
+    const scheduler = new VirtualScheduler();
+    const { transport } = startScenario(name, { scheduler, seed: 3 });
+    const session = new BoardSession({ transport, scheduler });
+    const frames: Frame[] = [];
+    const events: SessionEvent[] = [];
+    session.onFrame((f) => frames.push(f));
+    session.onEvent((e) => events.push(e));
+    const run = async (ms: number) => {
+      for (let t = 0; t < ms; t++) {
+        scheduler.advance(1);
+        await flush();
+      }
+    };
+    const started = session.start();
+    await run(400);
+    await started;
+    return { session, frames, events, run };
+  }
+
+  it('low-battery: every frame carries the flag, and the session warns', async () => {
+    const { frames, events, run } = await scenario('low-battery');
+    await run(2000);
+    expect(frames.length).toBeGreaterThan(50);
+    expect(frames.every((f) => f.flags.lowBattery === true)).toBe(true);
+    expect(events.some((e) => e.type === 'battery')).toBe(true);
+  });
+
+  it('disconnect-mid-test: interrupted at 15 s, back after the dropout, gap flagged', async () => {
+    const { session, frames, events, run } = await scenario('disconnect-mid-test');
+    await run(22_000);
+    expect(events.some((e) => e.type === 'interrupted')).toBe(true);
+    expect(events.some((e) => e.type === 'reconnected')).toBe(true);
+    expect(session.state).toBe('streaming');
+    expect(frames.some((f) => f.flags.gapBefore === true)).toBe(true);
+  });
+
+  it('jump: the flight shows as frames with no COP (total below copMinKg)', async () => {
+    const { frames, run } = await scenario('jump');
+    await run(5000);
+    expect(frames.some((f) => f.cop === null)).toBe(true);
+    expect(frames.at(-1)?.cop).not.toBeNull();
   });
 });
 
