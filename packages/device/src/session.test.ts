@@ -46,8 +46,11 @@ class FaultyTransport implements Transport {
       if (bytes !== null) for (const l of this.#listeners) l({ ...r, bytes });
     });
   }
-  open(signal?: AbortSignal) {
+  /** Extra work before each open, such as a slow Bluetooth or serial open. */
+  beforeOpen: () => Promise<void> = () => Promise.resolve();
+  async open(signal?: AbortSignal) {
     this.opens.push(this.now());
+    await this.beforeOpen();
     return this.inner.open(signal);
   }
   close() {
@@ -281,6 +284,55 @@ describe('BoardSession and the device rows of spec §11', () => {
     expect(waits.slice(1, 6)).toEqual([2000, 3000, 5000, 6000, 6000]);
     await session.stop();
     expect(session.state).toBe('stopped');
+  });
+
+  it('stop during a slow reopen stays stopped: no more opens, no revival', async () => {
+    const { board, scheduler, sim, transport, session, states, run, start } = rig();
+    await start();
+    transport.beforeOpen = () => new Promise((resolve) => scheduler.setTimeout(resolve, 300));
+    board.powerOff();
+    await run(600 + 500 + 100); // silence, backoff, then halfway through the reopen
+    expect(session.state).toBe('reconnecting');
+    const opens = transport.opens.length;
+    await session.stop();
+    await run(20_000);
+    expect(session.state).toBe('stopped');
+    expect(transport.opens).toHaveLength(opens);
+    expect(sim.state).toBe('disconnected'); // the late open is closed again
+    expect(states.at(-1)).toBe('stopped');
+    expect(states.filter((s) => s === 'initialising')).toHaveLength(1);
+  });
+
+  it('stop during a slow first open: start rejects with stopped, nothing is sent', async () => {
+    const { scheduler, sim, transport, session, run } = rig();
+    transport.beforeOpen = () => new Promise((resolve) => scheduler.setTimeout(resolve, 300));
+    const started = session.start();
+    const outcome = started.then(
+      () => 'resolved',
+      (e: unknown) => (e instanceof DeviceError ? e.code : 'other'),
+    );
+    await run(100);
+    await session.stop();
+    await run(2000);
+    expect(await outcome).toBe('stopped');
+    expect(session.state).toBe('stopped');
+    expect(transport.sent).toHaveLength(0);
+    expect(sim.state).toBe('disconnected');
+  });
+
+  it('a reconnect that ends blocked is not counted as reconnected', async () => {
+    const { board, transport, session, events, run, start } = rig({
+      session: { calibrationCache: { get: () => undefined, set: () => undefined } },
+    });
+    await start();
+    board.powerOff();
+    // From now on the calibration reads go unanswered; the extension ID still answers.
+    transport.map = (b) => (b[0] === 0x21 && b[5] !== 0xfa ? null : b);
+    await run(600 + 500 + 4000);
+    expect(session.state).toBe('blocked');
+    expect(events).toContainEqual({ type: 'calibration-failed', reason: 'timeout' });
+    expect(events.some((e) => e.type === 'reconnected')).toBe(false);
+    expect(session.stats.reconnects).toBe(0);
   });
 
   it('connection lost: a transport that reports disconnected also triggers a reconnect', async () => {

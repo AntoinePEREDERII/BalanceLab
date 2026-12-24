@@ -171,6 +171,8 @@ export class BoardSession {
   #statusTimer: unknown = null;
   #reconnecting = false;
   #reconnects = 0;
+  /** Incremented by stop(): work begun before a stop sees a changed epoch and gives up. */
+  #epoch = 0;
   #unsubscribe: (() => void)[] = [];
 
   constructor(options: BoardSessionOptions) {
@@ -228,17 +230,20 @@ export class BoardSession {
       }),
     ];
     this.#setState('connecting');
+    const epoch = this.#epoch;
     try {
       await this.#transport.open(signal);
-      await this.#initialise();
+      await this.#initialise(epoch);
     } catch (e) {
-      await this.stop();
+      if (epoch === this.#epoch) await this.stop();
+      else await this.#closeQuietly(); // stop() ran during open(): close what it opened
       throw e;
     }
   }
 
   async stop(): Promise<void> {
     if (this.#state === 'stopped') return;
+    this.#epoch++;
     this.#setState('stopped');
     this.#clearTimers();
     this.#rejectWaiters(new DeviceError('stopped', 'session stopped'));
@@ -249,7 +254,13 @@ export class BoardSession {
 
   // ── Initialisation ────────────────────────────────────────────────────
 
-  async #initialise(): Promise<void> {
+  /** Throws `stopped` when stop() ran since `epoch` was read, so a late await cannot revive it. */
+  #ensureLive(epoch: number): void {
+    if (epoch !== this.#epoch) throw new DeviceError('stopped', 'session stopped');
+  }
+
+  async #initialise(epoch: number): Promise<void> {
+    this.#ensureLive(epoch);
     this.#setState('initialising');
     // PRT-32 notes: start with a status request (PRT-24), answered by 0x20 (PRT-26).
     const status = await this.#request(
@@ -264,6 +275,7 @@ export class BoardSession {
       throw new DeviceError('not-a-board', 'the extension ID does not end with 04 02 (PRT-04)');
     }
     const calibration = await this.#loadCalibration();
+    this.#ensureLive(epoch);
     if (calibration === null) {
       this.#setState('blocked');
       return;
@@ -272,6 +284,7 @@ export class BoardSession {
     // PRT-23: continuous reporting on the PRT-09 mode; PRT-10: LED on.
     await this.#send({ type: 'reporting-mode', mode: this.#mode, continuous: true, ...plain });
     await this.#send({ type: 'leds', leds: LED_ON, ...plain });
+    this.#ensureLive(epoch);
     this.#setState('streaming');
     this.#armWatchdog();
     this.#armStatus();
@@ -531,6 +544,7 @@ export class BoardSession {
     this.#emit({ type: 'interrupted', tUs: Math.round(this.#scheduler.now() * 1000) });
     let backoff = this.#reconnect.minBackoffMs;
     let attempts = 0;
+    const epoch = this.#epoch;
     // #now() reads the state afresh: it changes while awaiting (stop, success).
     while (this.#now() === 'reconnecting') {
       await this.#delay(backoff);
@@ -539,18 +553,29 @@ export class BoardSession {
       try {
         this.#rejectWaiters(new DeviceError('timeout', 'reconnecting'));
         await this.#transport.close();
+        this.#ensureLive(epoch);
         await this.#transport.open();
-        await this.#initialise();
-        this.#reconnects++;
-        this.#emit({ type: 'reconnected', attempts });
+        await this.#initialise(epoch);
+        // A blocked board (no calibration) is not back: the state says so, no event.
+        if (this.#now() === 'streaming') {
+          this.#reconnects++;
+          this.#emit({ type: 'reconnected', attempts });
+        }
         break;
       } catch {
-        if (this.#now() === 'stopped') break;
+        if (epoch !== this.#epoch) {
+          await this.#closeQuietly();
+          break;
+        }
         this.#setState('reconnecting');
         backoff = Math.min(this.#reconnect.maxBackoffMs, backoff * 2);
       }
     }
     this.#reconnecting = false;
+  }
+
+  async #closeQuietly(): Promise<void> {
+    await this.#transport.close().catch(() => undefined);
   }
 
   #now(): SessionState {
