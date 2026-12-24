@@ -40,7 +40,9 @@ test('Measure shows the live values of the simulator (#22)', async ({ page }) =>
   await expect(page.getByTestId('cop-trail')).toBeAttached();
 
   // Every result with its quality flag; simulated data is labelled.
-  await expect(page.locator('[data-quality]')).toHaveText(/Complete/);
+  await expect(page.locator('[data-quality]')).toHaveText(
+    ['Complete', 'Complete', 'Complete'].map((t) => new RegExp(t)),
+  );
   await expect(page.getByText('Simulated data', { exact: true })).toBeVisible();
   await expect(page.getByTestId('packet-loss')).toHaveText(/%$/);
 

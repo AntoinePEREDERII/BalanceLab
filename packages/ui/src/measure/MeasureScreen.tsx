@@ -1,7 +1,8 @@
 /**
  * Measure screen (MES-01, #22): the four sensors in kg, the total, the COP on
  * our board diagram, and the battery, connection, quality and packet-loss
- * indicators. Driven by Frames from packages/device: the UI parses no bytes.
+ * indicators. Every block of results carries the quality flag (spec §10.5).
+ * Driven by Frames from packages/device: the UI parses no bytes.
  */
 import type { Quad } from '@balancelab/device';
 import { useTranslation } from 'react-i18next';
@@ -75,17 +76,23 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card aria-labelledby="cop-title">
-          <h2 id="cop-title" className="mb-3 text-lg font-semibold text-fg">
-            {t('measure.cop')}
-          </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="cop-title" className="text-lg font-semibold text-fg">
+              {t('measure.cop')}
+            </h2>
+            {snapshot !== null ? <QualityBadge flag={snapshot.quality} /> : null}
+          </div>
           <BoardDiagram cop={snapshot?.cop ?? null} trail={snapshot?.trail ?? []} />
         </Card>
 
         <div className="grid content-start gap-6">
           <Card aria-labelledby="sensors-title">
-            <h2 id="sensors-title" className="mb-3 text-lg font-semibold text-fg">
-              {t('measure.sensors')}
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="sensors-title" className="text-lg font-semibold text-fg">
+                {t('measure.sensors')}
+              </h2>
+              {snapshot !== null ? <QualityBadge flag={snapshot.quality} /> : null}
+            </div>
             <dl className="grid grid-cols-2 gap-3">
               {SENSORS.map(({ key, index }) => (
                 <div key={key} className="rounded-md bg-surface-muted px-3 py-2">

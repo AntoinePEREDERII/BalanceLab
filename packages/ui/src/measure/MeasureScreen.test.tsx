@@ -127,7 +127,10 @@ describe('<MeasureScreen/> (MES-01)', () => {
     // SVG y grows downwards: the front (+y) is drawn above the centre.
     expect(Number(dot.getAttribute('cy'))).toBeLessThan(0);
     expect(Number(dot.getAttribute('cx'))).toBeLessThan(0);
-    expect(screen.getByText('Complete').closest('[data-quality]')).not.toBeNull();
+    // Spec §10.5: the total, the COP and the sensors each carry the flag.
+    const flags = screen.getAllByText('Complete').map((el) => el.closest('[data-quality]'));
+    expect(flags).toHaveLength(3);
+    expect(flags.every((el) => el !== null)).toBe(true);
     expect(screen.getByText('Simulated data')).toBeDefined();
     expect(text('packet-loss')).toBe('0%');
   });
@@ -158,7 +161,7 @@ describe('<MeasureScreen/> (MES-01)', () => {
       await run(20);
     });
     frame();
-    expect(screen.getByText('Interrupted')).toBeDefined();
+    expect(screen.getAllByText('Interrupted')).toHaveLength(3);
     expect(screen.getByText('Connection lost. Reconnecting…')).toBeDefined();
   });
 
