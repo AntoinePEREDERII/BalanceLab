@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use bl_native_bt::{DeviceKind, FoundDevice, PairingOutcome, PairingStep, classify_name};
@@ -217,10 +218,12 @@ pub trait OpenBoard: Send {
 
 type Registry = HashMap<String, Box<dyn OpenBoard>>;
 
-/// Bluetooth state kept by the app: the time origin and the open boards.
+/// Bluetooth state kept by the app: the time origin, the open boards and the
+/// cancel flag of the running pairing.
 pub struct BtState {
     origin: Instant,
     open: Mutex<Registry>,
+    pair_cancel: AtomicBool,
 }
 
 impl Default for BtState {
@@ -228,6 +231,7 @@ impl Default for BtState {
         Self {
             origin: Instant::now(),
             open: Mutex::new(HashMap::new()),
+            pair_cancel: AtomicBool::new(false),
         }
     }
 }
@@ -239,6 +243,19 @@ impl std::fmt::Debug for dyn OpenBoard {
 }
 
 impl BtState {
+    /// Starts a pairing: clears an old cancel and returns the flag that
+    /// `bt_pair_cancel` sets (#85). One pairing runs at a time.
+    pub fn begin_pairing(&self) -> &AtomicBool {
+        self.pair_cancel.store(false, Ordering::SeqCst);
+        &self.pair_cancel
+    }
+
+    /// Asks the running pairing to stop at its next step. With no pairing
+    /// running it has no effect, because the next pairing clears the flag.
+    pub fn cancel_pairing(&self) {
+        self.pair_cancel.store(true, Ordering::SeqCst);
+    }
+
     /// The native time origin, one per app run, shared by every open.
     #[must_use]
     pub fn origin(&self) -> Instant {
@@ -338,6 +355,17 @@ mod tests {
         fn close(self: Box<Self>) {
             self.0.store(true, Ordering::SeqCst);
         }
+    }
+
+    #[test]
+    fn pairing_cancel_is_cleared_by_the_next_pairing() {
+        let state = BtState::default();
+        state.cancel_pairing();
+        let flag = state.begin_pairing();
+        assert!(!flag.load(Ordering::SeqCst));
+        state.cancel_pairing();
+        assert!(state.pair_cancel.load(Ordering::SeqCst));
+        assert!(!state.begin_pairing().load(Ordering::SeqCst));
     }
 
     #[test]

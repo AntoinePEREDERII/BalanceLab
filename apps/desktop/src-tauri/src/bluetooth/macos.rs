@@ -40,6 +40,19 @@ pub fn scan(macos_direct: bool) -> Result<Vec<BtDevice>, NativeError> {
         .map_err(|error| NativeError::from_direct("bt_scan", &error))
 }
 
+/// The `cancelled` pairing error when `bt_pair_cancel` was called (#85).
+fn check_cancel(cancel: &AtomicBool) -> Result<(), NativeError> {
+    if cancel.load(Ordering::SeqCst) {
+        let error = bl_native_bt::PairingError {
+            failure: bl_native_bt::PairingFailure::Cancelled,
+            last_error: None,
+            diagnostics: Vec::new(),
+        };
+        return Err(NativeError::from_pairing("bt_pair", &error));
+    }
+    Ok(())
+}
+
 /// `bt_pair` on macOS: one PIN attempt with the SYNC variant (PRT-14).
 ///
 /// # Errors
@@ -48,18 +61,23 @@ pub fn pair(
     address_text: &str,
     macos_direct: bool,
     on_step: &impl EventSink<PairingStepEvent>,
+    cancel: &AtomicBool,
 ) -> Result<PairingResult, NativeError> {
     let settings = settings(macos_direct);
     settings
         .ensure_enabled()
         .map_err(|error| NativeError::from_direct("bt_pair", &error))?;
     let board = address("bt_pair", address_text)?;
+    check_cancel(cancel)?;
     on_step.emit(PairingStepEvent::Found);
     on_step.emit(PairingStepEvent::Authenticating {
         pin_source: settings.pin_source.as_str(),
         attempt: 1,
     });
+    // The IOBluetooth pairing itself cannot be interrupted from here; a cancel
+    // during it takes effect when it returns (#85).
     macos::pair(&settings, board).map_err(|error| NativeError::from_direct("bt_pair", &error))?;
+    check_cancel(cancel)?;
     on_step.emit(PairingStepEvent::Paired);
     Ok(PairingResult {
         pin_source: Some(settings.pin_source.as_str()),
