@@ -19,6 +19,8 @@ The pairing assistant runs this sequence (`bl-native-bt`, `Pairer`):
 | 5 | Enable HID | `BluetoothSetServiceState` with the HID service class (`0x1124`) | 2 attempts. |
 | 6 | Wait for the HID device | hidapi enumeration of VID `0x057E` / PID `0x0306` (PRT-03), every 0.5 s for up to 20 s | `bl-native-hid` then opens it. |
 
+After pairing, `bt_pair` returns the board's HID path (`hidPath`). The app passes that path, not the Bluetooth address, as the `id` of `transport_open`. `bt_scan` also gives `hidPath` for a board that is already paired and whose HID device is present, so the app can reconnect without pairing again (WBT-6). `bt_pair` also returns the board's Bluetooth `address`, which the app uses as the board identity (calibration cache); the HID path can change when Windows re-enumerates the device. One board at a time is supported: a confirmed board (PRT-02 name) is preferred over an unconfirmed candidate (PRT-03), and a Wii Remote is never chosen. When several board HID devices are present, `bt_pair` adds a `warning:` line to its diagnostics (WBT-6).
+
 Then `bl-native-hid` sends output reports with `WriteFile` first and falls back to `HidD_SetOutputReport` if Windows refuses it. The method that worked is remembered and shown in the diagnostics (WBT-4).
 
 Every duration, the PIN order, the number of attempts and the old-pairing removal are settings (`PairingConfig`), so the J+21 results can change them without new code.
@@ -33,6 +35,8 @@ Every duration, the PIN order, the number of attempts and the old-pairing remova
 | `hid-service-failed` | `BluetoothSetServiceState` kept failing | Same as `authentication-failed` |
 | `hid-device-timeout` | Paired, but no HID device appeared | Press SYNC and retry; use the Link |
 | `cancelled` | The user stopped the assistant | — |
+
+The assistant stops a running pairing with the `bt_pair_cancel` command (same on macOS and Windows). Windows stops at the next step of the sequence; macOS stops once the system pairing call returns. The cancelled `bt_pair` then fails with `cancelled`.
 
 The suggestion ids (`check-adapter`, `press-sync-and-retry`, `remove-board-in-settings`, `not-a-balance-board`, `use-link`) are the UI translation keys. Win32 error codes are kept in the diagnostics (`ERROR_TIMEOUT` 1460, `ERROR_NOT_AUTHENTICATED` 1244, `ERROR_CANCELLED` 1223, …).
 

@@ -12,6 +12,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@balancelab/transport": "workspace:*",
     "@balancelab/ui": "workspace:*",
     "@tauri-apps/api": "2.13.0",
     "react": "19.3.1",
