@@ -6,6 +6,9 @@ import { PlatformContext, usePlatform, type Platform } from './app/platformConte
 import { SettingsContext, useSettings } from './app/settingsContext.ts';
 import { Shell } from './app/Shell.tsx';
 import { Button } from './components/Button.tsx';
+import { createConnectionStore } from './connection/connection.ts';
+import { ConnectionContext } from './connection/connectionContext.ts';
+import type { ConnectionPath } from './connection/paths.ts';
 import { createI18n, detectLanguage } from './i18n/index.ts';
 import { createSettingsStore } from './settings.ts';
 import { applyTheme, resolveTheme } from './theme/theme.ts';
@@ -17,22 +20,33 @@ export interface AppProps {
   versionLabel?: string;
   /** The desktop app passes its OS; the web build leaves the default. */
   platform?: Platform;
+  /** The connection paths this shell can build (spec §7.1). The web build passes the simulator. */
+  connectionPaths?: readonly ConnectionPath[];
 }
 
 export function App({
   storage = window.localStorage,
   versionLabel = '',
   platform = 'web',
+  connectionPaths = NO_PATHS,
 }: AppProps) {
   const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
+  const [connection] = useState(() => ({
+    store: createConnectionStore({ paths: connectionPaths }),
+    paths: connectionPaths,
+  }));
   return (
     <PlatformContext value={platform}>
       <SettingsContext value={store}>
-        <Root versionLabel={versionLabel} />
+        <ConnectionContext value={connection}>
+          <Root versionLabel={versionLabel} />
+        </ConnectionContext>
       </SettingsContext>
     </PlatformContext>
   );
 }
+
+const NO_PATHS: readonly ConnectionPath[] = [];
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 

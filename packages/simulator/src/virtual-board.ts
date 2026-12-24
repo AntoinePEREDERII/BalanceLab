@@ -34,6 +34,7 @@ import {
 import type { Scheduler } from '@balancelab/transport';
 import { createPrng, type Prng } from './prng.ts';
 import { makeProfile, rawFromKg, type BoardProfile } from './profile.ts';
+import { createIntervalSource } from './timing.ts';
 
 /** PRT-04: the 6-byte extension ID of the board. */
 const BOARD_EXTENSION_ID = [0x00, 0x00, 0xa4, 0x20, 0x04, 0x02] as const;
@@ -77,11 +78,20 @@ export class VirtualBoard {
   #queueTimer: unknown = null;
   #sampleTimer: unknown = null;
   #idleTimer: unknown = null;
+  #poweredAtMs = 0;
+  #inBurst = false;
+  readonly #nextInterval: (() => number) | null;
 
   constructor(options: VirtualBoardOptions) {
     this.#scheduler = options.scheduler;
     this.profile = makeProfile(options.profile);
     this.prng = createPrng(options.seed ?? 1);
+    // A separate stream, so a timing model does not change the noise of a given seed.
+    const timing = this.profile.timing;
+    this.#nextInterval =
+      timing === null
+        ? null
+        : createIntervalSource(timing, createPrng(((options.seed ?? 1) ^ 0x9e3779b9) >>> 0));
   }
 
   get powered(): boolean {
@@ -116,6 +126,8 @@ export class VirtualBoard {
   powerOn(): void {
     if (this.#powered) return;
     this.#powered = true;
+    this.#poweredAtMs = this.#scheduler.now();
+    this.#inBurst = false;
     this.#registers = this.#buildRegisters();
     this.#initStage = 0;
     this.#mode = INPUT_BUTTONS;
@@ -151,12 +163,39 @@ export class VirtualBoard {
 
   /** Ideal raw value of each sensor with the profile's gain and offset errors, before noise. */
   rawValues(): Quad<number> {
-    const { calibration: c, gain, offset } = this.profile;
+    const { calibration: c, gain, offset, offsetDriftRawPerMin: drift } = this.profile;
+    const minutes = this.#minutes();
     return this.#loadKg.map((kg, i) => {
       const c0 = c.kg0[i] ?? 0;
       const ideal = rawFromKg(kg, c0, c.kg17[i] ?? 0, c.kg34[i] ?? 0);
-      return c0 + (gain[i] ?? 1) * (ideal - c0) + (offset[i] ?? 0);
+      return c0 + (gain[i] ?? 1) * (ideal - c0) + (offset[i] ?? 0) + (drift[i] ?? 0) * minutes;
     }) as Quad<number>;
+  }
+
+  /** Minutes since power-on (0 while off): drives the drift and the battery drain. */
+  #minutes(): number {
+    return this.#powered ? (this.#scheduler.now() - this.#poweredAtMs) / 60_000 : 0;
+  }
+
+  /** PRT-19: extension byte 8, with its drift. */
+  #temperature(): number {
+    const p = this.profile;
+    return Math.min(
+      0xff,
+      Math.max(0, Math.round(p.temperatureRaw + p.temperatureDriftRawPerMin * this.#minutes())),
+    );
+  }
+
+  /** PRT-20/PRT-26: `base` minus the battery drain since power-on. */
+  #drained(base: number): number {
+    return Math.max(0, Math.round(base - this.profile.batteryDrainRawPerMin * this.#minutes()));
+  }
+
+  #batteryLow(): boolean {
+    const low = this.profile.lowBatteryRaw;
+    return (
+      this.profile.batteryLow || (low !== null && this.#drained(this.profile.batteryRaw) < low)
+    );
   }
 
   /** An output report from the host, report ID first (PRT-21: no 0xA2 header). */
@@ -224,8 +263,8 @@ export class VirtualBoard {
     }) as Quad<number>;
     const data = encodeBoardData({
       raw,
-      temperatureRaw: this.profile.temperatureRaw,
-      batteryRaw: this.profile.batteryRaw,
+      temperatureRaw: this.#temperature(),
+      batteryRaw: this.#drained(this.profile.batteryRaw),
     });
     /* v8 ignore next -- values are clamped above */
     if (!data.ok) throw data.error;
@@ -252,12 +291,12 @@ export class VirtualBoard {
     return this.#input({
       type: 'status',
       ...this.#common(),
-      batteryLow: this.profile.batteryLow,
+      batteryLow: this.#batteryLow(),
       extensionConnected: true, // PRT-01: the extension is permanently attached
       speakerEnabled: false,
       irEnabled: false,
       leds: [...this.#leds],
-      battery: this.profile.statusBattery,
+      battery: this.#drained(this.profile.statusBattery),
     });
   }
 
@@ -287,7 +326,8 @@ export class VirtualBoard {
 
   #scheduleSample(): void {
     const { sampleIntervalMs: mean, sampleJitterMs: j } = this.profile;
-    const ms = Math.max(1, mean + (j > 0 ? (this.prng.next() * 2 - 1) * j : 0));
+    const ms =
+      this.#nextInterval?.() ?? Math.max(1, mean + (j > 0 ? (this.prng.next() * 2 - 1) * j : 0));
     this.#sampleTimer = this.#scheduler.setTimeout(() => {
       this.#sample();
     }, ms);
@@ -297,12 +337,32 @@ export class VirtualBoard {
   #sample(): void {
     this.#scheduleSample();
     if (this.profile.suspendDataDuringRead && this.#queue.some((q) => q.read)) return; // PRT-33
+    if (this.#inDropout() || this.#lost()) return;
     const report = this.#dataReport();
     if (report === null) return;
     const key = this.#hex(report);
     if (!this.#continuous && key === this.#lastData) return;
     this.#lastData = key;
     this.#emit(report);
+  }
+
+  #inDropout(): boolean {
+    const t = this.#scheduler.now() - this.#poweredAtMs;
+    return this.profile.dropouts.some((d) => t >= d.startMs && t < d.startMs + d.durationMs);
+  }
+
+  /** Gilbert–Elliott loss of one data report. No PRNG draw when the model is off. */
+  #lost(): boolean {
+    const { probability, burstEnter, burstExit } = this.profile.loss;
+    if (this.#inBurst) {
+      if (this.prng.next() >= burstExit) return true;
+      this.#inBurst = false;
+    }
+    if (burstEnter > 0 && this.prng.next() < burstEnter) {
+      this.#inBurst = true;
+      return true;
+    }
+    return probability > 0 && this.prng.next() < probability;
   }
 
   #enqueue(bytes: Uint8Array, read = false): void {
