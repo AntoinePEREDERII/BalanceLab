@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* CRC-16/CCITT-FALSE (docs/link/serial-protocol.md §2). */
 #include "link_protocol.h"
 
