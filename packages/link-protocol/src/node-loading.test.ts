@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-const entry = fileURLToPath(new URL('./index.ts', import.meta.url));
+// A file:// URL, which import() accepts on every OS (a Windows path would not be).
+const entry = new URL('./index.ts', import.meta.url).href;
 
 describe('loading under Node type stripping (#77)', () => {
   it('Node runs the package entry point directly, with no build step', () => {
