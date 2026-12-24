@@ -1,4 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The virtual Link CLI runs with Node type stripping: refuse syntax it cannot erase.
+    "erasableSyntaxOnly": true,
+    // For the CLI entry point and the pty test; the simulator itself uses no Node API.
+    "types": ["node"]
+  },
   "include": ["src"]
 }
