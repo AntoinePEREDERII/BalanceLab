@@ -46,3 +46,26 @@ export {
   type BtHidOptions,
   type TauriApi,
 } from './bt-hid/bt-hid.ts';
+export {
+  LINK_BAUD_RATE,
+  LINK_USB_BRIDGES,
+  linkUsbBridge,
+  type LinkPort,
+} from './link/link-port.ts';
+export {
+  DEFAULT_MIN_FIRMWARE,
+  LinkError,
+  LinkSession,
+  type HelloAck,
+  type LinkDiagnostics,
+  type LinkErrorKind,
+  type LinkSessionOptions,
+  type LinkStateMessage,
+} from './link/link-session.ts';
+export { LinkTransport, type LinkTransportOptions } from './link/link-transport.ts';
+export {
+  createWebSerialPort,
+  requestLinkPort,
+  type WebSerialLike,
+  type WebSerialPortLike,
+} from './link/web-serial.ts';
