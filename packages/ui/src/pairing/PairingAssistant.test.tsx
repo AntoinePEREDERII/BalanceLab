@@ -65,10 +65,22 @@ describe('<PairingAssistant/>', () => {
     const { bridge, pair } = manualBridge();
     renderAssistant(bridge);
     expect(screen.getByRole('heading', { name: 'Pair the board over Bluetooth' })).toBeDefined();
-    expect(screen.getByText(/SYNC/)).toBeDefined();
+    expect(screen.getByText(/Press the SYNC button/)).toBeDefined();
     expect(pair).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Start pairing' }));
     expect(pair).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['en', /Only one board should be in SYNC mode: the first board found is the one paired\./],
+    [
+      'fr',
+      /Une seule planche doit être en mode SYNC : la première trouvée est celle qui est appairée\./,
+    ],
+  ] as const)('says in %s that only one board should be in SYNC mode', (language, line) => {
+    const { bridge } = manualBridge();
+    renderAssistant(bridge, language);
+    expect(screen.getByText(line)).toBeDefined();
   });
 
   it('shows the live step, then success', async () => {

@@ -64,6 +64,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm --filter @balancelab/web build
+          cp THIRD_PARTY_NOTICES.md apps/web/dist/
       - name: Install ESP-IDF
         if: steps.source.outputs.deploy == 'true'
         run: tools/firmware/setup-idf.sh

@@ -10,6 +10,7 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 | `rust (windows-latest)` | `.github/workflows/ci.yml` | the same on Windows | required | required |
 | `rust (macos-latest)` | `.github/workflows/ci.yml` | the same on macOS (Apple Silicon) | required | required |
 | `firmware` | `.github/workflows/ci.yml` | host tests of the Link protocol codec and session (sanitizers, shared vectors), then the ESP-IDF build of `firmware/esp32-link`; uploads the `.bin` | required | required |
+| `installers / all installers` | `.github/workflows/release.yml` | builds the installers on Windows x64 and ARM64, macOS and Linux, runs the macOS architecture guard, then checks the list of files | required | — |
 | `review-gate` | `.github/workflows/review-gate.yml` | the `review:approved` label (spec §16.5) | — | required |
 
 The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run only after a push to `dev` or `main`, never on a pull request. Do not add them to a ruleset.
@@ -17,5 +18,5 @@ The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run o
 ## Rules for these names
 
 - A job is renamed only together with this file, and the owner updates the rulesets in the same change. Otherwise a ruleset waits forever for a check that no longer runs.
-- New required checks (later the release build) are added here by the PR that introduces them, with a note to the owner in the PR description. Issue #3 added `e2e`; issue #13 added `firmware`.
+- New required checks are added here by the PR that introduces them, with a note to the owner in the PR description. Issue #3 added `e2e`; issue #13 added `firmware`; issue #26 added `installers / all installers`.
 - When the `GitHub Actions` integration is offered as the source of a check, choose it, so that no other app can satisfy the check.

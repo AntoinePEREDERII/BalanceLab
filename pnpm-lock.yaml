@@ -221,6 +221,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../../packages/transport
       '@balancelab/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -294,9 +297,16 @@ importers:
 
   packages/device:
     dependencies:
+      '@balancelab/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       '@balancelab/transport':
         specifier: workspace:*
         version: link:../transport
+    devDependencies:
+      '@balancelab/simulator':
+        specifier: workspace:*
+        version: link:../simulator
 
   packages/games: {}
 
@@ -304,10 +314,17 @@ importers:
 
   packages/protocol: {}
 
-  packages/signal: {}
+  packages/signal:
+    dependencies:
+      '@balancelab/device':
+        specifier: workspace:*
+        version: link:../device
 
   packages/simulator:
     dependencies:
+      '@balancelab/link-protocol':
+        specifier: workspace:*
+        version: link:../link-protocol
       '@balancelab/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -321,6 +338,18 @@ importers:
 
   packages/ui:
     dependencies:
+      '@balancelab/device':
+        specifier: workspace:*
+        version: link:../device
+      '@balancelab/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@balancelab/simulator':
+        specifier: workspace:*
+        version: link:../simulator
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../transport
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1

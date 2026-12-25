@@ -10,9 +10,39 @@ export {
 } from './components/BluetoothErrorPanel.tsx';
 export { Button, buttonVariants, type ButtonProps } from './components/Button.tsx';
 export { Card, CardTitle } from './components/Card.tsx';
+export {
+  createConnectionStore,
+  type ConnectionPhase,
+  type ConnectionState,
+  type ConnectionStore,
+  type ConnectionStoreOptions,
+} from './connection/connection.ts';
+export { useConnection } from './connection/connectionContext.ts';
+export { ConnectionScreen } from './connection/ConnectionScreen.tsx';
+export {
+  PATH_IDS,
+  UNAVAILABLE_REASONS,
+  type ConnectionPath,
+  type PathAvailability,
+  type PathId,
+  type UnavailableReason,
+} from './connection/paths.ts';
+export {
+  CONNECTION_PROBLEMS,
+  ConnectionProblemError,
+  toConnectionProblem,
+  type ConnectionProblem,
+} from './connection/problems.ts';
+export {
+  replayFromFile,
+  SIMULATOR_DEMO_LOAD_KG,
+  standardPaths,
+  type StandardPathsOptions,
+} from './connection/standardPaths.ts';
 export { QUALITY_FLAGS, QualityBadge, type QualityFlag } from './components/QualityBadge.tsx';
 export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl.tsx';
 export { Switch, type SwitchProps } from './components/Switch.tsx';
+export { MeasureScreen } from './measure/MeasureScreen.tsx';
 export { MEDICAL_DISCLAIMER, TRADEMARK_NOTICE } from './i18n/texts.ts';
 export { cn } from './lib/cn.ts';
 export { PairingAssistant, type PairingAssistantProps } from './pairing/PairingAssistant.tsx';

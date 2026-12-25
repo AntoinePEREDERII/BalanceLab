@@ -4,6 +4,7 @@
  * it without code changes (CLAUDE.md, "Facts versus memory").
  */
 import type { Calibration, Quad } from '@balancelab/protocol';
+import type { TimingModel } from './timing.ts';
 
 export interface BoardProfile {
   /** PRT-02: Bluetooth / HID name. */
@@ -34,10 +35,28 @@ export interface BoardProfile {
   batteryLow: boolean;
   /** PRT-36 (research): delay before the board answers an output report, in ms. */
   responseDelayMs: number;
-  /** PRT-15: mean interval between data reports, in ms. Level 2 (#8) models the real distribution. */
+  /** PRT-15: mean interval between data reports, in ms, when `timing` is null. */
   sampleIntervalMs: number;
   /** PRT-15: each interval is drawn uniformly in ±jitter around the mean (seeded). */
   sampleJitterMs: number;
+  /** PRT-15, level 2: an interval model (regimes and clusters); null = the fixed interval above. */
+  timing: TimingModel | null;
+  /**
+   * Lost data reports (Gilbert–Elliott, seeded, per sample): `probability` of a single loss
+   * in the good state; `burstEnter` starts a burst, during which every report is lost, and
+   * `burstExit` ends it (mean burst length 1 / burstExit). Acks and status reports are kept.
+   */
+  loss: { probability: number; burstEnter: number; burstExit: number };
+  /** Radio dropouts, in ms from power-on: no data reports, the board stays powered. */
+  dropouts: { startMs: number; durationMs: number }[];
+  /** Sensor offset drift, in raw counts per minute from power-on, per sensor. */
+  offsetDriftRawPerMin: Quad<number>;
+  /** PRT-19 (research): drift of extension byte 8, in raw steps per minute. */
+  temperatureDriftRawPerMin: number;
+  /** PRT-20 (research): drain of extension byte 10 and of the status `VV`, per minute. */
+  batteryDrainRawPerMin: number;
+  /** PRT-26: the low-battery flag turns on when byte 10 falls below this; null = `batteryLow`. */
+  lowBatteryRaw: number | null;
   /** Standard deviation of the raw sensor noise, in counts (seeded). */
   noiseRaw: number;
   /** PRT-33 (verify): data reports pause while a memory read is answered. */
@@ -70,6 +89,13 @@ export const DEFAULT_PROFILE: Readonly<BoardProfile> = {
   responseDelayMs: 2,
   sampleIntervalMs: 10,
   sampleJitterMs: 0,
+  timing: null,
+  loss: { probability: 0, burstEnter: 0, burstExit: 1 },
+  dropouts: [],
+  offsetDriftRawPerMin: [0, 0, 0, 0],
+  temperatureDriftRawPerMin: 0,
+  batteryDrainRawPerMin: 0,
+  lowBatteryRaw: null,
   noiseRaw: 0,
   suspendDataDuringRead: true,
   idlePowerOffMs: null,
