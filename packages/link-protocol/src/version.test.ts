@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinkMessage } from './messages.ts';
-import { checkCompatibility } from './version.ts';
+import { checkCompatibility, webFlasherUrl, WEB_FLASHER_URL } from './version.ts';
 
 type HelloAck = Extract<LinkMessage, { type: 'HELLO_ACK' }>;
 const ack = (protocolVersion: number, major: number, minor: number, patch: number): HelloAck => ({
@@ -41,5 +41,16 @@ describe('checkCompatibility', () => {
     expect(checkCompatibility(ack(2, 0, 2, 0), { minFirmware: min, hostProtocol: 2 }).status).toBe(
       'ok',
     );
+  });
+});
+
+describe('web flasher link (issue #17)', () => {
+  it('points at the flasher page of the GitHub Pages site', () => {
+    expect(WEB_FLASHER_URL).toBe('https://antoineperederii.github.io/BalanceLab/flasher.html');
+  });
+
+  it('opens the page in the app language', () => {
+    expect(webFlasherUrl('fr')).toBe(`${WEB_FLASHER_URL}?lang=fr`);
+    expect(webFlasherUrl('en')).toBe(`${WEB_FLASHER_URL}?lang=en`);
   });
 });

@@ -4,6 +4,7 @@
 pub mod bluetooth;
 pub mod commands;
 pub mod error;
+pub mod serial;
 
 /// Builds and runs the Tauri application.
 ///
@@ -13,6 +14,7 @@ pub mod error;
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .manage(bluetooth::BtState::default())
+        .manage(serial::SerialState::default())
         .invoke_handler(tauri::generate_handler![
             commands::transport_list,
             commands::transport_open,
@@ -20,6 +22,7 @@ pub fn run() -> tauri::Result<()> {
             commands::transport_close,
             commands::bt_scan,
             commands::bt_pair,
+            commands::bt_pair_cancel,
             commands::input_start,
             commands::input_stop,
         ])

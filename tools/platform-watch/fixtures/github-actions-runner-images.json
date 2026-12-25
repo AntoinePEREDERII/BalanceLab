@@ -1,0 +1,140 @@
+{
+  "recorded_from": "https://endoflife.date/api/v1/products/github-actions-runner-images/",
+  "generated_at": "2026-12-25T00:07:40+00:00",
+  "result": {
+    "releases": [
+      {
+        "name": "xcode-27",
+        "label": "Xcode 27",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "ubuntu-26.04-arm64",
+        "label": "Ubuntu 26.04 Arm64",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "ubuntu-26.04",
+        "label": "Ubuntu 26.04",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "windows-11-vs2026-arm64",
+        "label": "Windows 11 Arm64 with Visual Studio 2026",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "windows-11-arm64",
+        "label": "Windows 11 Arm64",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "windows-2025-vs2026",
+        "label": "Windows Server 2025",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "macos-26",
+        "label": "macOS 26",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "macos-26-arm64",
+        "label": "macOS 26 Arm64",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "ubuntu-slim",
+        "label": "Ubuntu Slim",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "windows-2025",
+        "label": "Windows Server 2025",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "macos-15-arm64",
+        "label": "macOS 15 Arm64",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "macos-15",
+        "label": "macOS 15",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "ubuntu-22.04-arm64",
+        "label": "Ubuntu 22.04 Arm64",
+        "isEol": false,
+        "eolFrom": "2027-04-17"
+      },
+      {
+        "name": "ubuntu-24.04-arm64",
+        "label": "Ubuntu 24.04 Arm64",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "ubuntu-24.04",
+        "label": "Ubuntu 24.04",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "macos-14-arm64",
+        "label": "macOS 14 Arm64",
+        "isEol": true,
+        "eolFrom": "2026-11-02"
+      },
+      {
+        "name": "macos-14",
+        "label": "macOS 14",
+        "isEol": true,
+        "eolFrom": "2026-11-02"
+      },
+      {
+        "name": "macos-13",
+        "label": "macOS 13",
+        "isEol": true,
+        "eolFrom": "2025-12-04"
+      },
+      {
+        "name": "ubuntu-22.04",
+        "label": "Ubuntu 22.04",
+        "isEol": false,
+        "eolFrom": "2027-04-17"
+      },
+      {
+        "name": "macos-12",
+        "label": "macOS 12",
+        "isEol": true,
+        "eolFrom": "2024-12-03"
+      },
+      {
+        "name": "windows-2022",
+        "label": "Windows Server 2022",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "ubuntu-20.04",
+        "label": "Ubuntu 20.04",
+        "isEol": true,
+        "eolFrom": "2025-04-15"
+      }
+    ]
+  }
+}

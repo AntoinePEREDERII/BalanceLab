@@ -10,5 +10,12 @@
   },
   "scripts": {
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@balancelab/device": "workspace:*"
+  },
+  "devDependencies": {
+    "@balancelab/simulator": "workspace:*",
+    "@balancelab/transport": "workspace:*"
   }
 }

@@ -10,6 +10,10 @@ Two workflows do the work (spec §14.1 and §15.3):
 
 **The installers:** Windows x64 `.exe` and `.msi`, Windows ARM64 `.exe`, macOS universal `.dmg`, Linux `.AppImage` and `.deb`. **The Link firmware:** `balancelab-link-esp32.bin` and `info.json`. `SHA256SUMS.txt` covers all of them. The `windows-11-arm` runner is free for public repositories only: in a private copy, that build may never start. To try a build without a release, download the `installers` artifact at the bottom of a workflow run page.
 
+## Third-party notices
+
+`node tools/licenses/notices.mjs --write` regenerates `THIRD_PARTY_NOTICES.md`. Run it in the release branch, so that the committed file matches the release. Each installer carries a copy generated during its own build. CI runs the same script without `--write` on every pull request, and fails on a license outside the policy (`docs/adr/0006-third-party-licenses.md`).
+
 ## Architecture guard (macOS)
 
 `tools/release/check-macos-archs.sh` runs on the app inside the `.dmg`. It fails if one Mach-O binary lacks an `arm64` or an `x86_64` slice. Each macOS build also runs it on two deliberately single-architecture copies, and fails if the guard accepts them.

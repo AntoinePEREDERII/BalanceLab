@@ -1,12 +1,19 @@
 [package]
 name = "bl-native-serial"
-description = "Serial ports and BalanceLab Link framing for the desktop app (spec §6.5)."
+description = "Serial ports for the BalanceLab Link in the desktop app (spec §6.5)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+
+[dependencies]
+# MPL-2.0, used unmodified as a library (.claude/rules/clean-room.md).
+serialport = "4.10"
+
+[dev-dependencies]
+serde_json = "1"
 
 [lints]
 workspace = true

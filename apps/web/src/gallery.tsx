@@ -1,6 +1,6 @@
 /**
  * Development-only gallery: renders components with scripted fakes, for
- * screenshots and manual checks. Not built (vite.config.ts builds index.html
+ * screenshots and manual checks. Not built (vite.config.ts builds index.html and flasher.html
  * only), so it never reaches the web demo.
  *
  * /gallery.html?view=pairing&scenario=board-not-found&lang=fr&theme=dark

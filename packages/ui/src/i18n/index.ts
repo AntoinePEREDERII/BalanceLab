@@ -11,6 +11,7 @@ const en = {
   nav: {
     label: 'Main menu',
     home: 'Home',
+    connect: 'Connection',
     measure: 'Measure',
     health: 'Health/Physio',
     games: 'Games',
@@ -86,6 +87,7 @@ const en = {
     prepare: [
       'Put batteries in the board and switch it on.',
       'Keep the board close to the computer.',
+      'Only one board should be in SYNC mode: the first board found is the one paired.',
       'Press the SYNC button of the board, then start pairing right away.',
     ],
     start: 'Start pairing',
@@ -138,6 +140,126 @@ const en = {
     diagnostics: 'Pairing diagnostics',
     diagnosticsHint: 'Attach this text to a bug report. It contains no personal data.',
   },
+  connection: {
+    intro:
+      'Choose how BalanceLab reaches the board. The BalanceLab Link is the recommended path; the simulator works without a board.',
+    pathsTitle: 'Connection paths',
+    recommended: 'Recommended',
+    path: {
+      link: {
+        name: 'BalanceLab Link',
+        body: 'The USB dongle that bridges the board. Works the same on every computer.',
+      },
+      bluetooth: {
+        name: 'Bluetooth direct',
+        body: 'Connects to the board without extra hardware, once it is paired.',
+      },
+      simulator: {
+        name: 'Simulator',
+        body: 'A virtual board with simulated values, to try BalanceLab without a board.',
+      },
+      replay: { name: 'Replay', body: 'Plays back a .blrec recording.' },
+    },
+    unavailable: {
+      'browser-unsupported': 'This browser cannot use it. Use Chrome or Edge, or the desktop app.',
+      'desktop-only': 'Available in the desktop app.',
+      'not-in-this-version': 'Not available in this version yet.',
+      'setting-off': 'Turn it on in Settings first.',
+    },
+    connect: 'Connect',
+    disconnect: 'Disconnect',
+    chooseFile: 'Recording (.blrec)',
+    statusTitle: 'Board status',
+    phase: {
+      idle: 'Not connected',
+      connecting: 'Connecting…',
+      initialising: 'Reading the board…',
+      streaming: 'Connected',
+      reconnecting: 'Connection lost. Reconnecting…',
+      blocked: 'Connected, measurements blocked',
+      failed: 'Not connected',
+    },
+    via: 'Path',
+    adapter: 'Adapter',
+    firmware: 'Link firmware',
+    battery: 'Battery',
+    batteryOk: 'OK',
+    batteryLow: 'Low. Replace the batteries soon.',
+    batteryUnknown: 'Not known yet',
+    interrupted:
+      'The connection was lost during this session. Recordings made meanwhile are marked interrupted.',
+    simulated: 'Simulated data: no real board is connected.',
+    problem: {
+      'link-not-found': {
+        title: 'BalanceLab Link not found',
+        body: 'Plug the Link into a USB port, wait a few seconds, then try again. If it still does not appear, try another cable or port.',
+      },
+      'link-firmware-outdated': {
+        title: 'The Link firmware is too old',
+        body: 'This version of BalanceLab needs a newer Link firmware. Update it with the web flasher, then connect again.',
+      },
+      'board-not-answering': {
+        title: 'The board does not answer',
+        body: 'Check that the board has batteries and is switched on. Press its SYNC button, then try again right away.',
+      },
+      'not-a-board': {
+        title: 'This device is not a balance board',
+        body: 'The device that answered is not a board compatible with the Wii Balance Board. Switch off other controllers nearby, then try again.',
+      },
+      'calibration-blocked': {
+        title: 'Measurements are blocked',
+        body: 'BalanceLab could not read a valid calibration from the board and has none saved for it, so weights would be wrong. Switch the board off and on, then try again.',
+      },
+      'recording-invalid': {
+        title: 'This recording cannot be read',
+        body: 'The file is not a valid .blrec recording. Choose another file.',
+      },
+      unknown: {
+        title: 'Connection failed',
+        body: 'Something unexpected stopped the connection. Try again, or use another path.',
+      },
+    },
+    action: {
+      retry: 'Try again',
+      flasher: 'Open the web flasher guide',
+      useLink: 'Use the BalanceLab Link',
+      useSimulator: 'Use the simulator',
+    },
+  },
+  measure: {
+    noBoardTitle: 'No board connected',
+    noBoardBody: 'Connect a board, or the simulator, to see the live values.',
+    blockedTitle: 'Measurements are blocked',
+    blockedBody:
+      'The board has no valid calibration, so its weights would be wrong. Open Connection to see what to do.',
+    openConnection: 'Open Connection',
+    total: 'Total weight',
+    phase: { empty: 'Board empty', measuring: 'Measuring…', locked: 'Stable' },
+    stableWeight: 'Stable weight: {{weight}}. Quality: {{quality}}.',
+    unit: 'Unit',
+    tare: 'Tare',
+    clearTare: 'Clear tare',
+    tareSet: 'Tare set: {{weight}}.',
+    tareRefused: 'Tare not possible. It needs an empty board, still for one second.',
+    simulated: 'Simulated data',
+    cop: 'Centre of pressure',
+    front: 'Front',
+    copAt: 'Centre of pressure: x = {{x}} mm (+ to the right), y = {{y}} mm (+ to the front).',
+    copNone: 'No centre of pressure: the load is too light.',
+    sensors: 'Sensors',
+    sensor: {
+      frontLeft: 'Front left',
+      frontRight: 'Front right',
+      backLeft: 'Back left',
+      backRight: 'Back right',
+    },
+    indicators: 'Indicators',
+    connection: 'Connection',
+    packetLoss: 'Packet loss',
+    gaps: 'Gaps over 50 ms',
+    limits:
+      'Indicative values. The board is a research-grade sensor (about ±9 N, PRT-16) and samples irregularly (PRT-15).',
+  },
   quality: {
     label: 'Quality',
     complete: 'Complete',
@@ -166,6 +288,7 @@ const fr: Texts = {
   nav: {
     label: 'Menu principal',
     home: 'Accueil',
+    connect: 'Connexion',
     measure: 'Mesure',
     health: 'Santé/Kiné',
     games: 'Jeux',
@@ -244,6 +367,7 @@ const fr: Texts = {
     prepare: [
       'Mettez des piles dans la planche et allumez-la.',
       "Gardez la planche près de l'ordinateur.",
+      'Une seule planche doit être en mode SYNC : la première trouvée est celle qui est appairée.',
       "Appuyez sur le bouton SYNC de la planche, puis lancez l'appairage tout de suite.",
     ],
     start: "Lancer l'appairage",
@@ -298,6 +422,127 @@ const fr: Texts = {
     diagnostics: "Diagnostic de l'appairage",
     diagnosticsHint:
       'Joignez ce texte à un signalement de bug. Il ne contient aucune donnée personnelle.',
+  },
+  connection: {
+    intro:
+      'Choisissez comment BalanceLab joint la planche. Le BalanceLab Link est la voie recommandée ; le simulateur fonctionne sans planche.',
+    pathsTitle: 'Voies de connexion',
+    recommended: 'Recommandé',
+    path: {
+      link: {
+        name: 'BalanceLab Link',
+        body: 'La clé USB qui fait le pont avec la planche. Fonctionne de la même façon sur tous les ordinateurs.',
+      },
+      bluetooth: {
+        name: 'Bluetooth direct',
+        body: 'Se connecte à la planche sans matériel en plus, une fois appairée.',
+      },
+      simulator: {
+        name: 'Simulateur',
+        body: 'Une planche virtuelle aux valeurs simulées, pour essayer BalanceLab sans planche.',
+      },
+      replay: { name: 'Relecture', body: 'Rejoue un enregistrement .blrec.' },
+    },
+    unavailable: {
+      'browser-unsupported':
+        "Ce navigateur ne peut pas l'utiliser. Utilisez Chrome ou Edge, ou l'application de bureau.",
+      'desktop-only': "Disponible dans l'application de bureau.",
+      'not-in-this-version': 'Pas encore disponible dans cette version.',
+      'setting-off': "Activez-la d'abord dans les Réglages.",
+    },
+    connect: 'Connecter',
+    disconnect: 'Déconnecter',
+    chooseFile: 'Enregistrement (.blrec)',
+    statusTitle: 'État de la planche',
+    phase: {
+      idle: 'Non connectée',
+      connecting: 'Connexion…',
+      initialising: 'Lecture de la planche…',
+      streaming: 'Connectée',
+      reconnecting: 'Connexion perdue. Reconnexion…',
+      blocked: 'Connectée, mesures bloquées',
+      failed: 'Non connectée',
+    },
+    via: 'Voie',
+    adapter: 'Adaptateur',
+    firmware: 'Firmware du Link',
+    battery: 'Piles',
+    batteryOk: 'OK',
+    batteryLow: 'Faibles. Remplacez les piles bientôt.',
+    batteryUnknown: 'Pas encore connu',
+    interrupted:
+      'La connexion a été perdue pendant cette session. Les enregistrements faits pendant ce temps sont marqués interrompus.',
+    simulated: "Données simulées : aucune vraie planche n'est connectée.",
+    problem: {
+      'link-not-found': {
+        title: 'BalanceLab Link introuvable',
+        body: "Branchez le Link sur un port USB, attendez quelques secondes, puis réessayez. S'il n'apparaît toujours pas, essayez un autre câble ou un autre port.",
+      },
+      'link-firmware-outdated': {
+        title: 'Le firmware du Link est trop ancien',
+        body: "Cette version de BalanceLab a besoin d'un firmware du Link plus récent. Mettez-le à jour avec le flasheur web, puis reconnectez-vous.",
+      },
+      'board-not-answering': {
+        title: 'La planche ne répond pas',
+        body: "Vérifiez que la planche a des piles et qu'elle est allumée. Appuyez sur son bouton SYNC, puis réessayez tout de suite.",
+      },
+      'not-a-board': {
+        title: "Cet appareil n'est pas une planche d'équilibre",
+        body: "L'appareil qui a répondu n'est pas une planche compatible avec la Wii Balance Board. Éteignez les autres manettes à proximité, puis réessayez.",
+      },
+      'calibration-blocked': {
+        title: 'Les mesures sont bloquées',
+        body: "BalanceLab n'a pas pu lire un étalonnage valide sur la planche et n'en a aucun en mémoire pour elle : les poids seraient faux. Éteignez puis rallumez la planche, puis réessayez.",
+      },
+      'recording-invalid': {
+        title: 'Cet enregistrement est illisible',
+        body: "Le fichier n'est pas un enregistrement .blrec valide. Choisissez un autre fichier.",
+      },
+      unknown: {
+        title: 'La connexion a échoué',
+        body: 'Un problème inattendu a interrompu la connexion. Réessayez, ou utilisez une autre voie.',
+      },
+    },
+    action: {
+      retry: 'Réessayer',
+      flasher: 'Ouvrir le guide du flasheur web',
+      useLink: 'Utiliser le BalanceLab Link',
+      useSimulator: 'Utiliser le simulateur',
+    },
+  },
+  measure: {
+    noBoardTitle: 'Aucune planche connectée',
+    noBoardBody: 'Connectez une planche, ou le simulateur, pour voir les valeurs en direct.',
+    blockedTitle: 'Les mesures sont bloquées',
+    blockedBody:
+      "La planche n'a pas d'étalonnage valide : ses poids seraient faux. Ouvrez Connexion pour savoir quoi faire.",
+    openConnection: 'Ouvrir Connexion',
+    total: 'Poids total',
+    phase: { empty: 'Planche vide', measuring: 'Mesure en cours…', locked: 'Stable' },
+    stableWeight: 'Poids stable : {{weight}}. Qualité : {{quality}}.',
+    unit: 'Unité',
+    tare: 'Tare',
+    clearTare: 'Effacer la tare',
+    tareSet: 'Tare enregistrée : {{weight}}.',
+    tareRefused: 'Tare impossible. Il faut une planche vide, immobile depuis une seconde.',
+    simulated: 'Données simulées',
+    cop: 'Centre de pression',
+    front: 'Avant',
+    copAt: "Centre de pression : x = {{x}} mm (+ vers la droite), y = {{y}} mm (+ vers l'avant).",
+    copNone: 'Pas de centre de pression : la charge est trop légère.',
+    sensors: 'Capteurs',
+    sensor: {
+      frontLeft: 'Avant gauche',
+      frontRight: 'Avant droit',
+      backLeft: 'Arrière gauche',
+      backRight: 'Arrière droit',
+    },
+    indicators: 'Indicateurs',
+    connection: 'Connexion',
+    packetLoss: 'Paquets perdus',
+    gaps: 'Trous de plus de 50 ms',
+    limits:
+      'Valeurs indicatives. La planche est un capteur de niveau recherche (environ ±9 N, PRT-16) et son échantillonnage est irrégulier (PRT-15).',
   },
   quality: {
     label: 'Qualité',

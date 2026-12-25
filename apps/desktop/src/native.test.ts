@@ -11,6 +11,7 @@ describe('native commands (spec §6.5)', () => {
       'transport_close',
       'bt_scan',
       'bt_pair',
+      'bt_pair_cancel',
       'input_start',
       'input_stop',
     ]);
@@ -27,6 +28,20 @@ describe('native commands (spec §6.5)', () => {
     expect(isNativeError({ kind: 'notImplemented', command: 'reboot', message: '' })).toBe(false);
     expect(isNativeError('boom')).toBe(false);
     expect(isNativeError(null)).toBe(false);
+  });
+
+  it('recognises the Link serial errors (issue #15)', () => {
+    expect(
+      isNativeError({
+        kind: 'serial',
+        command: 'transport_open',
+        remedy: 'plugInLink',
+        message: 'No such file or directory',
+      }),
+    ).toBe(true);
+    expect(
+      isNativeError({ kind: 'serial', command: 'transport_open', remedy: 'reboot', message: '' }),
+    ).toBe(false);
   });
 
   it('recognises the Bluetooth and invalid-argument errors', () => {

@@ -32,6 +32,7 @@ on:
       - tools/release/**
       - tools/firmware/setup-idf.sh
       - tools/firmware/flasher-bundle.py
+      - tools/licenses/**
       - apps/desktop/src-tauri/tauri.conf.json
       - apps/desktop/src-tauri/Info.plist
       - apps/desktop/src-tauri/icons/**
@@ -105,6 +106,9 @@ jobs:
           fi
       - name: Install
         run: pnpm install --frozen-lockfile
+      # The committed file may lag behind the lockfiles; the shipped copy never does.
+      - name: Regenerate the third-party notices
+        run: node tools/licenses/notices.mjs --write
       - name: Build the installers
         env:
           BUNDLES: ${{ matrix.bundles }}

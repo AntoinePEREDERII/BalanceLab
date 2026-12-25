@@ -28,16 +28,18 @@ The owner runs the plan on **Windows 11** and on an **Apple Silicon Mac (M2 Pro)
 - **Expected results** come from the dossier and the spec. When reality differs, that is a finding, not a failure of the day: write what you saw.
 - **Never** edit a recording, drop samples, or mark a step passed from memory.
 
-### Order of the day (about 5 h)
+### Order of the day (about 5 h 30)
 
 | Block | Parts | Computer | Time |
 |---|---|---|---|
 | 1 | Setup (SET) | both | 45 min |
-| 2 | Link on Windows (LNK) and measurements (MEA) | Windows | 2 h |
+| 2 | Link on Windows (LNK, including the protocol probes LNK-16…LNK-23) and measurements (MEA) | Windows | 2 h 30 |
 | 3 | Windows Bluetooth direct (WBT) | Windows | 45 min |
 | 4 | Link on macOS (MAC) | Mac | 45 min |
 | 5 | macOS Bluetooth spike (MBT) | Mac | 30 min |
 | 6 | Replay, release and CI checks (REC, REL), then `/hw-report` | either | 30 min |
+
+LNK-22 (idle power-off) runs during the break between blocks 2 and 3: the board stays connected and untouched for 15 minutes.
 
 The Link comes first because it is the primary path (spec §7.1). If the Link does not work at all, go on with WBT and MBT, then run the MEA steps on whichever path works, and record the path used.
 
@@ -87,8 +89,8 @@ Order anything missing **before 2026-12-26** so it arrives in time. Issue #31 tr
 
 | ID | Do | Expected | Evidence |
 |---|---|---|---|
-| SET-1 | Flash the Link: plug the ESP32 into the computer with Chrome/Edge, open the flasher page, click Install, choose the serial port. Without the flasher page (#17), use the esptool command of `docs/link/flashing-and-pairing.md` §4. | The flasher reports success. The firmware version is shown. | Screenshot; firmware version. |
-| SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI). If it does not, install the vendor driver from the install guide (#27) and note it. | Screenshot; chip and driver noted. |
+| SET-1 | Flash the Link from the [web flasher](https://antoineperederii.github.io/BalanceLab/flasher.html): plug the ESP32 into the computer, open the page in Chrome or Edge, click Install, choose the serial port, accept or refuse the erase prompt (erasing removes the Link's Bluetooth bonds). If the page or Web Serial fails, use the esptool command of `docs/link/flashing-and-pairing.md` §4 and note why. Before J+21, if an ESP32-C6 or ESP8266 is at hand, try it too: the installer must refuse it. | The page shows firmware version, commit and SHA-256 before Install. The installer detects `ESP32`, writes, and reports success. An ESP32-C6 or ESP8266 is refused as unsupported, with nothing written. | Screenshot of the page and of the success dialog; firmware version and commit; screenshot of the refusal if tried. |
+| SET-2 | Unplug and replug the Link on **Windows**. Open Device Manager → Ports (COM & LPT). | A COM port appears for the USB-serial chip (CP210x, CH340/CH9102 or FTDI); the LOLIN32 Lite is expected to show `USB-SERIAL CH340`. If no port appears, try another cable first (H2), then install the chip maker's driver (WCH for CH340/CH9102, Silicon Labs for CP210x) and note it. In the app, the port list shows the chip name next to the port (`transport_list`). | Screenshot; chip, driver version, and whether Windows installed it by itself. |
 | SET-3 | Install BalanceLab on **Windows** and on the **Mac** from the installers. Follow the first-launch steps for unsigned builds (`docs/install.md`). | The app opens on both. The About screen shows the version and both notices. | Screenshots; version and commit. |
 | SET-4 | Note the environment on both computers: OS version and build, Bluetooth adapter, app version, firmware version, board serial number (under the board). On the Mac: `sw_vers` and `system_profiler SPBluetoothDataType`. On Windows: `winver` and Device Manager → Bluetooth. | All noted in the results sheet. | Text. |
 | SET-5 | Board preparation: fresh batteries in, board on the hard floor. The subject stands on the board facing its power-button edge, so that front = +y (MEA-2, MEA-7). Mark the board centre and the four corners with tape (section 5, MEA-2 and MEA-3). | The power LED lights when the power button is pressed. | Photo of the set-up. |
@@ -133,6 +135,22 @@ If LNK-S1 or LNK-S2 fails, flash `firmware/spikes/bluepad32-raw` and repeat them
 | LNK-14 🔴 | From the log of LNK-13, compute the intervals between `tUs` values. | Irregular intervals, compared with PRT-15 (clusters 1–5, 18, 28 ms) and with LNK-S3. `tUs` only increases. | PRT-15 | Interval histogram. |
 | LNK-15 🔴 | Switch the board off with its power button, wait 10 s, switch it on and press the power button. Do not press SYNC. Then unplug the Link USB for 10 s, plug it back, start `link-cli.py` again and repeat the board power cycle. | `LOG board connected to the Link` then `connected` both times: the bond survives a Link reset (stored in NVS). | PRT-14 | Log. |
 
+**Protocol probes (#49).** They settle the dossier facts that the app never shows directly: status values, acknowledgements, the continuous flag, the init and read behaviour, the calibration CRC and the board's timing. They use `link-cli.py` like LNK-11…LNK-15, so every report in and out is in the log with its time. Run them right after LNK-15, with the board connected and **not yet initialised**: the power cycle of LNK-15 resets the extension, and LNK-19 needs it uninitialised. Keep the same log file.
+
+- Hex lines are typed as shown. A `16` write is always 22 bytes: the 6 address and size bytes, then 16 data bytes, padded with `00`.
+- After each probe, compare the log with the "Expected" column and with the simulator assumptions in `docs/protocol/verify-on-hardware.md`. Any difference is a finding: note it, do not repeat the probe until it matches.
+
+| ID | Do | Expected | Facts | Evidence |
+|---|---|---|---|---|
+| LNK-16 🔴 | `out 15 00` (status request). Repeat once with the used battery set during MEA-9. | One `REPORT_IN` `20 BB BB LF 00 00 VV`. In `LF`, bit `0x02` (extension connected) is set, and bit `0x01` (battery nearly empty) is clear with fresh cells. Note `LF` and `VV` for each battery set. | PRT-01, PRT-20, PRT-24, PRT-26 | Log; `LF` and `VV` noted. |
+| LNK-17 🔴 | `out 11 12` (LED on, ack request), then `out 11 11` (LED on, rumble bit), then `out 11 00`. | After `11 12`: one `22 BB BB 11 00` (acknowledge of report `0x11`, result `00`). After `11 11`: no error and nothing else changes, because the board has no rumble motor. The LED is on, then off. | PRT-22, PRT-29 | Log; note of the LED. |
+| LNK-18 🔴 | Put a ~10 kg weight at the centre and do not touch it. `out 12 00 34` for 20 s, then `out 12 04 34` for 20 s. Count the `REPORT_IN` lines of each period (`quiet` counts them). | With `TT = 00`, reports come only when the data changes, so fewer of them. With `TT = 04`, they come continuously. Note both counts. | PRT-23 | Log; the two counts. |
+| LNK-19 🔴 | Before any init: `out 17 04 a4 00 fa 00 06`. Then the init writes:<br>`out 16 04 a4 00 f0 01 55 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00`<br>`out 16 04 a4 00 fb 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00`<br>then `out 17 04 a4 00 fa 00 06` again. Then three reads in other spaces: `out 17 00 00 00 00 00 10` (EEPROM), `out 17 04 b0 00 00 00 01` (IR camera), `out 17 00 00 17 00 00 01` (past the EEPROM), and one write to an absent space: `out 16 04 b0 00 30 01 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00`. | First read: note the answer. The simulator assumes error `7` before the init. Each init write gets `22 BB BB 16 00`. The second read gives `21 BB BB 50 00 FA 00 00 A4 20 04 02`. EEPROM read: 16 bytes, error `0`. IR read: error `7`. Past the EEPROM: error `8`. Absent-space write: note the `22` result code. | PRT-04, PRT-25, PRT-27, PRT-28, PRT-29, PRT-32, PRT-35 | Log. |
+| LNK-20 🔴 | `out 12 04 34`, then while reports flow: `out 17 04 a4 00 20 00 20` (calibration region, 32 bytes). Repeat the read 10 times, a few seconds apart. | Two `0x21` reports per read, 16 bytes each. Note whether `0x34` reports pause between the request and the last `0x21`. From the log times, note the delay from each `out 17` to its first `0x21`: its median and maximum. | PRT-33, PRT-36 | Log; pause yes/no; median and maximum delay. |
+| LNK-21 🔴 | `out 17 04 a4 00 60 00 02` (reference temperature). Keep the calibration bytes of LNK-20. | Two bytes: `Tref`, then a byte seen as `01`. Afterwards, compute the standard CRC-32 of 28 bytes in this order: `0xA40024`–`0xA4003B`, then `0xA40020`–`0xA40021`, then `0xA40060`–`0xA40061`. Compare it with the big-endian u32 at `0xA4003C`. | PRT-19, PRT-34 | Log; CRC match yes/no. |
+| LNK-22 🔴 | During the break after block 2: leave the board connected through the Link, unloaded, with no command and no button press, for 15 minutes. | Note whether the board disconnects and when, and the `LINK_STATE` status number. The simulator has no idle power-off by default. | PRT-37 | Log; time of the disconnect, if any. |
+| LNK-23 🔴 | **Experimental.** One source reports this write fixing dead sensors; its effect is otherwise unknown (PRT-38, `research`, single-source). Skip it if in doubt. **Only if** a sensor stays constant in MEA-2 while its corner is loaded: write `out 16 04 a4 00 f1 01 aa 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00`, run the init of LNK-19 again, and repeat that corner of MEA-2. | Note whether the sensor now follows the load. If MEA-2 shows four working sensors, mark this step `skipped (not needed)`. | PRT-38 | Log; before and after values. |
+
 ---
 
 ## 5. Measurements (MEA) — S1 and the `verify` facts
@@ -163,7 +181,7 @@ Spec §7.3. Merged from #18 (section 11). **Unplug the Link first**, so that the
 | WBT-1 | Open the pairing assistant from the connection screen. Start the scan and press SYNC. | The assistant finds `Nintendo RVL-WBC-01`. | PRT-02 | Screenshot. |
 | WBT-2 | Let the assistant pair. | Authentication with PIN = host adapter address reversed succeeds, the HID service is enabled, and the HID device appears. If the host PIN is refused twice, the assistant tries the board-address PIN by itself: note which one worked. | PRT-14 | Screenshot; the assistant's diagnostics (they name the PIN variant and the attempts). |
 | WBT-3 | In Device Manager → Human Interface Devices, open the new device → Details → Hardware Ids. | `VID_057E` and `PID_0306`. | PRT-03 | Screenshot. |
-| WBT-4 🔴 | Connect and let the app initialise. | Calibration reads; live values arrive. The diagnostics show which output-report method works (`WriteFile` or `HidD_SetOutputReport`). | PRT-05, PRT-07 | Recording; method noted. |
+| WBT-4 🔴 | Connect and let the app initialise. | Calibration reads; live values arrive. The diagnostics show which output-report method works (`WriteFile` or `HidD_SetOutputReport`). No init request hits the driver's 1 s command timeout (PRT-36): the app opens the HID device twice, one handle for reads and one for sends (#82), so a send does not wait for a read. | PRT-05, PRT-07, PRT-36 | Recording; method noted; init time noted (from `transport_open` to `streaming`, or from pressing Connect to the first live values). |
 | WBT-5 🔴 | Quiet standing 60 s and one weighing with lock. | As MEA-6 and MEA-5 (b). The difference with MEA-5 is noted. | PRT-15, S1 | Recording. |
 | WBT-6 🔴 | Switch the board off and on, press the front button. | The app reconnects without a new pairing. | BRD-02 | Recording. |
 | WBT-7 | **On any failure:** collect, before retrying, (a) the app's "Copy diagnostics" text, (b) the filtered PowerShell `Get-PnpDevice` list (no personal device names), (c) a screenshot of Settings → Bluetooth & devices, (d) the adapter model and driver version. Then try the manual pairing procedure, once. Details of each log and the procedure: [`windows-bluetooth-pairing.md`](windows-bluetooth-pairing.md), sections 4 and 5. | The failure is documented with logs and the step where it stops. The known workaround is the Link (LNK). | S2 | Logs attached to the report. |
@@ -179,7 +197,7 @@ Merged from #13 and #15 (section 11). Plug the same Link into the Mac.
 
 | ID | Do | Expected | Facts | Evidence |
 |---|---|---|---|---|
-| MAC-1 | Plug the Link. In Terminal: `ls /dev/cu.*`. | A new `/dev/cu.*` port appears for the USB-serial chip. If not, install the vendor driver from the install guide and note it. | — | Output pasted. |
+| MAC-1 | Plug the Link. In Terminal: `ls /dev/cu.*`. | A new port appears for the USB-serial chip: `/dev/cu.usbserial-…` with the driver built into macOS, or `/dev/cu.wchusbserial…` with the WCH driver. If none appears, try another cable, then install the chip maker's driver (WCH for CH340/CH9102, Silicon Labs for CP210x) and note it. Use the `cu.` device, not `tty.`. | — | Output pasted; whether a driver was installed, and which. |
 | MAC-2 | Open the app, choose the Link. | HELLO / HELLO_ACK as LNK-1. | Link protocol | Screenshot. |
 | MAC-3 🔴 | Connect the board. | The board reconnects through the bond stored on the Link, with no SYNC press. If SYNC is needed, note it and pair as LNK-3. | PRT-14 | Recording. |
 | MAC-4 🔴 | Live view, empty board, 30 s; then tare. | As LNK-7 and MEA-1. | PRT-07 | Recording. |
@@ -280,28 +298,48 @@ Results sheet template:
 
 ### Protocol facts → steps
 
-Facts marked `verify` or `research` in spec §8.3 come first. Facts marked `probable` are checked too, because the steps cost nothing extra.
+Confidence as in the dossier (`docs/protocol/README.md`). Every fact marked `verify` or `research` has at least one step. The other facts are checked too, because the steps cost nothing extra.
 
-| Fact | Confidence (spec §8.3) | Steps |
+| Fact | Confidence (dossier) | Steps |
 |---|---|---|
-| PRT-08 Temperature and battery bytes | verify | MEA-9 |
-| PRT-09 Reporting mode | verify | MEA-9 |
-| PRT-14 Pairing PIN | verify | LNK-3, LNK-10, LNK-12, LNK-15, MAC-3, WBT-2, MBT-4 |
-| PRT-17 Sensor spacing and orientation | verify | MEA-2, MEA-3 |
-| PRT-18 Maximum rated load | verify | MEA-10 |
-| PRT-19 Temperature compensation | research | MEA-9 (temperature byte against room temperature and over time) |
-| PRT-20 Battery level mapping | research | MEA-9 (fresh and used sets, voltage) |
-| PRT-01 Board identity | confirmed | LNK-4 |
-| PRT-02 Bluetooth name | probable | LNK-2, WBT-1, MBT-3 |
-| PRT-03 HID IDs | probable | WBT-3 |
-| PRT-04 Extension ID | probable | LNK-4 |
-| PRT-05 Calibration block | confirmed | LNK-4, WBT-4, MBT-6 |
+| PRT-01 Board identity | confirmed | LNK-4, LNK-16 |
+| PRT-02 Bluetooth name | confirmed | LNK-2, LNK-12, WBT-1, MBT-3 |
+| PRT-03 HID IDs | probable | WBT-3, LNK-S2 |
+| PRT-04 Extension ID | confirmed | LNK-4, LNK-19 |
+| PRT-05 Calibration block | confirmed | LNK-4, LNK-20, WBT-4, MBT-6 |
 | PRT-06 Weight conversion | confirmed | MEA-1, MEA-4 |
-| PRT-07 Sensor data | probable | LNK-7, MEA-2 |
-| PRT-10 Power LED | probable | LNK-5 |
-| PRT-11 Front button | probable | LNK-6 |
-| PRT-15 Timing | confirmed (literature) | MEA-6, MAC-6, WBT-5 |
+| PRT-07 Sensor data | confirmed | LNK-7, MEA-2 |
+| PRT-08 Temperature and battery bytes | **verify**, single-source | MEA-9 |
+| PRT-09 Reporting mode | probable | LNK-S2, LNK-13, MEA-9 |
+| PRT-10 Power LED | confirmed | LNK-5, LNK-13, LNK-17 |
+| PRT-11 Front button | confirmed | LNK-6 |
+| PRT-12 Linux driver behaviour | confirmed | — (third-party behaviour, not a board fact) |
+| PRT-13 Bluepad32 support | confirmed | — (not a board fact; the Link stack is checked by LNK-S1…LNK-S4) |
+| PRT-14 Pairing PIN | **verify**, single-source | LNK-S1, LNK-S4, LNK-3, LNK-10, LNK-12, LNK-15, MAC-3, WBT-2, MBT-4 |
+| PRT-15 Timing | confirmed; clusters probable, single-source | LNK-S3, LNK-14, MEA-6, MAC-6, WBT-5 |
 | PRT-16 Accuracy | confirmed | MEA-3, MEA-4 |
+| PRT-17 Sensor spacing and orientation | **verify** | MEA-2, MEA-3 |
+| PRT-18 Maximum rated load | **research**, single-source | MEA-10 |
+| PRT-19 Temperature compensation | **research**, single-source | MEA-9, LNK-21 |
+| PRT-20 Battery level mapping | **research**, single-source | MEA-9, LNK-16 |
+| PRT-21 HID transport framing | confirmed | LNK-S2, LNK-13, MBT-5 |
+| PRT-22 Output report first byte | confirmed; ack request probable | LNK-17 |
+| PRT-23 Reporting mode report `0x12` | confirmed; rate **verify** | LNK-18 |
+| PRT-24 Status request | confirmed | LNK-16, MBT-5b |
+| PRT-25 Write report `0x16` | confirmed | LNK-19 |
+| PRT-26 Status report `0x20` | confirmed; values **verify** | LNK-16, MEA-9 |
+| PRT-27 Read report `0x17` | confirmed | LNK-19 |
+| PRT-28 Read data `0x21`, error codes | confirmed | LNK-19 |
+| PRT-29 Acknowledge `0x22` | confirmed; codes **research** | LNK-17, LNK-19, MBT-6 |
+| PRT-30 Data reports `0x32`, `0x34` | confirmed | MEA-9 |
+| PRT-31 Core buttons field | confirmed | LNK-6 |
+| PRT-32 Extension init | confirmed | LNK-19 |
+| PRT-33 16-byte read chunks | confirmed; data suspension **verify** | LNK-20 |
+| PRT-34 Calibration header, CRC, `Tref` | probable, single-source | LNK-21 |
+| PRT-35 Address spaces | probable, single-source | LNK-19 |
+| PRT-36 Response timing | **research**, single-source | LNK-20 |
+| PRT-37 Idle power-off | **research**, single-source | LNK-22 |
+| PRT-38 Wii init, `0xA400F1` writes | **research**, single-source | LNK-23 (only if a sensor stays constant) |
 
 **Keeping this table current.** The dossier (`docs/protocol/`, #5) is the source of truth. Any fact it marks `verify` or `research` must have a row here and at least one step. The thread that adds or re-rates a fact updates this table in the same PR.
 
@@ -317,7 +355,7 @@ The Link, Windows and macOS issues each ask for J+21 steps. They live in this pl
 | #17 Web flasher | flashing from Chrome/Edge | SET-1 | T3 Link |
 | #18 Windows Bluetooth | manual steps, which logs to collect | WBT-1…WBT-8 | T4 Windows Bluetooth |
 | #19 macOS spike | test steps for the M2 Pro Mac | MBT-1…MBT-8 | T5 macOS spike |
-| #5 Protocol dossier | "verify on hardware" list, PRT-17 measurement | MEA-2, MEA-3, MEA-9, MEA-10, table above | T2 Protocol |
+| #5, #49 Protocol dossier | "verify on hardware" list, PRT-17 measurement, protocol probes | MEA-2, MEA-3, MEA-9, MEA-10, LNK-16…LNK-23, table above | T2 Protocol |
 
 ---
 

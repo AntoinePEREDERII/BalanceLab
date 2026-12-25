@@ -13,6 +13,7 @@ export const NATIVE_COMMANDS = [
   'transport_close',
   'bt_scan',
   'bt_pair',
+  'bt_pair_cancel',
   'input_start',
   'input_stop',
 ] as const;
@@ -38,6 +39,14 @@ export type NativeError =
         | 'cancelled';
       /** Pairing-assistant advice ids, Windows only. */
       advice?: string[];
+    }
+  | {
+      /** A Link serial port error (spec §11). */
+      kind: 'serial';
+      command: NativeCommand;
+      /** Link unplugged or wrong port, port open in another program, or an I/O error. */
+      remedy: 'plugInLink' | 'closeOtherApp' | 'replugLink';
+      message: string;
     };
 
 /** A device seen by `bt_scan`. */
@@ -46,6 +55,8 @@ export interface BtDevice {
   name: string;
   kind: 'board' | 'wiiRemote' | 'other';
   paired: boolean;
+  /** Windows only: the HID path to open with `transport_open`, when the board's HID device is present (#84). */
+  hidPath?: string;
 }
 
 /** Progress of `bt_pair`, sent on its `onStep` channel. */
@@ -60,9 +71,13 @@ export type PairingStep =
 
 /** What `bt_pair` returns. */
 export interface PairingResult {
+  /** Address of the paired board, as in `bt_scan`: the board identity, never the HID path. */
+  address: string;
   pinSource: 'host-address-reversed' | 'board-address-reversed' | null;
   authAttempts: number;
   diagnostics: { tMs: number; event: string }[];
+  /** Windows only: the HID path of the paired board, to open with `transport_open` (#84). */
+  hidPath?: string;
 }
 
 /** Events of an open `bt-hid` transport. Reports start with the report ID (PRT-21); clock is `native`. */
@@ -74,7 +89,8 @@ export interface SendResult {
   method: 'WriteFile' | 'HidD_SetOutputReport' | 'l2cap';
 }
 
-const ERROR_KINDS = ['notImplemented', 'invalidArgument', 'bluetooth'] as const;
+const ERROR_KINDS = ['notImplemented', 'invalidArgument', 'bluetooth', 'serial'] as const;
+const SERIAL_REMEDIES = ['plugInLink', 'closeOtherApp', 'replugLink'];
 
 export function isNativeError(value: unknown): value is NativeError {
   if (typeof value !== 'object' || value === null) return false;
@@ -88,6 +104,7 @@ export function isNativeError(value: unknown): value is NativeError {
   ) {
     return false;
   }
+  if (kind === 'serial') return SERIAL_REMEDIES.includes(candidate['remedy'] as string);
   return kind !== 'bluetooth' || isBluetoothRemedy(candidate['remedy']);
 }
 

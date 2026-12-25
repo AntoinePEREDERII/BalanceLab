@@ -1,0 +1,278 @@
+{
+  "recorded_from": "https://endoflife.date/api/v1/products/ubuntu/",
+  "generated_at": "2026-12-25T00:07:40+00:00",
+  "result": {
+    "releases": [
+      {
+        "name": "26.10",
+        "label": "26.10 'Stonking Stingray'",
+        "isEol": false,
+        "eolFrom": "2027-07-15"
+      },
+      {
+        "name": "26.04",
+        "label": "26.04 'Resolute Raccoon' (LTS)",
+        "isEol": false,
+        "eolFrom": "2031-05-29"
+      },
+      {
+        "name": "25.10",
+        "label": "25.10 'Questing Quokka'",
+        "isEol": true,
+        "eolFrom": "2026-07-09"
+      },
+      {
+        "name": "25.04",
+        "label": "25.04 'Plucky Puffin'",
+        "isEol": true,
+        "eolFrom": "2026-01-15"
+      },
+      {
+        "name": "24.10",
+        "label": "24.10 'Oracular Oriole'",
+        "isEol": true,
+        "eolFrom": "2025-07-10"
+      },
+      {
+        "name": "24.04",
+        "label": "24.04 'Noble Numbat' (LTS)",
+        "isEol": false,
+        "eolFrom": "2029-05-31"
+      },
+      {
+        "name": "23.10",
+        "label": "23.10 'Mantic Minotaur'",
+        "isEol": true,
+        "eolFrom": "2024-07-12"
+      },
+      {
+        "name": "23.04",
+        "label": "23.04 'Lunar Lobster'",
+        "isEol": true,
+        "eolFrom": "2024-01-20"
+      },
+      {
+        "name": "22.10",
+        "label": "22.10 'Kinetic Kudu'",
+        "isEol": true,
+        "eolFrom": "2023-07-20"
+      },
+      {
+        "name": "22.04",
+        "label": "22.04 'Jammy Jellyfish' (LTS)",
+        "isEol": false,
+        "eolFrom": "2027-06-01"
+      },
+      {
+        "name": "21.10",
+        "label": "21.10 'Impish Indri'",
+        "isEol": true,
+        "eolFrom": "2022-07-14"
+      },
+      {
+        "name": "21.04",
+        "label": "21.04 'Hirsute Hippo'",
+        "isEol": true,
+        "eolFrom": "2022-01-20"
+      },
+      {
+        "name": "20.10",
+        "label": "20.10 'Groovy Gorilla'",
+        "isEol": true,
+        "eolFrom": "2021-07-22"
+      },
+      {
+        "name": "20.04",
+        "label": "20.04 'Focal Fossa' (LTS)",
+        "isEol": true,
+        "eolFrom": "2025-05-31"
+      },
+      {
+        "name": "19.10",
+        "label": "19.10 'Eoan Ermine'",
+        "isEol": true,
+        "eolFrom": "2020-07-06"
+      },
+      {
+        "name": "19.04",
+        "label": "19.04 'Disco Dingo'",
+        "isEol": true,
+        "eolFrom": "2020-01-23"
+      },
+      {
+        "name": "18.10",
+        "label": "18.10 'Cosmic Cuttlefish'",
+        "isEol": true,
+        "eolFrom": "2019-07-18"
+      },
+      {
+        "name": "18.04",
+        "label": "18.04 'Bionic Beaver' (LTS)",
+        "isEol": true,
+        "eolFrom": "2023-05-31"
+      },
+      {
+        "name": "17.10",
+        "label": "17.10 'Artful Aardvark'",
+        "isEol": true,
+        "eolFrom": "2018-07-19"
+      },
+      {
+        "name": "17.04",
+        "label": "17.04 'Zesty Zapus'",
+        "isEol": true,
+        "eolFrom": "2018-01-13"
+      },
+      {
+        "name": "16.10",
+        "label": "16.10 'Yakkety Yak'",
+        "isEol": true,
+        "eolFrom": "2017-07-20"
+      },
+      {
+        "name": "16.04",
+        "label": "16.04 'Xenial Xerus' (LTS)",
+        "isEol": true,
+        "eolFrom": "2021-04-02"
+      },
+      {
+        "name": "15.10",
+        "label": "15.10 'Wily Werewolf'",
+        "isEol": true,
+        "eolFrom": "2016-07-28"
+      },
+      {
+        "name": "15.04",
+        "label": "15.04 'Vivid Vervet'",
+        "isEol": true,
+        "eolFrom": "2016-02-04"
+      },
+      {
+        "name": "14.10",
+        "label": "14.10 'Utopic Unicorn'",
+        "isEol": true,
+        "eolFrom": "2015-07-23"
+      },
+      {
+        "name": "14.04",
+        "label": "14.04 'Trusty Tahr' (LTS)",
+        "isEol": true,
+        "eolFrom": "2019-04-02"
+      },
+      {
+        "name": "13.10",
+        "label": "13.10 'Saucy Salamander'",
+        "isEol": true,
+        "eolFrom": "2014-07-17"
+      },
+      {
+        "name": "13.04",
+        "label": "13.04 'Raring Ringtail'",
+        "isEol": true,
+        "eolFrom": "2014-01-27"
+      },
+      {
+        "name": "12.10",
+        "label": "12.10 'Quantal Quetzal'",
+        "isEol": true,
+        "eolFrom": "2014-05-16"
+      },
+      {
+        "name": "12.04",
+        "label": "12.04 'Precise Pangolin' (LTS)",
+        "isEol": true,
+        "eolFrom": "2017-04-28"
+      },
+      {
+        "name": "11.10",
+        "label": "11.10 'Oneiric Ocelot'",
+        "isEol": true,
+        "eolFrom": "2013-05-09"
+      },
+      {
+        "name": "11.04",
+        "label": "11.04 'Natty Narwhal'",
+        "isEol": true,
+        "eolFrom": "2012-10-28"
+      },
+      {
+        "name": "10.10",
+        "label": "10.10 'Maverick Meerkat'",
+        "isEol": true,
+        "eolFrom": "2012-04-10"
+      },
+      {
+        "name": "10.04",
+        "label": "10.04 'Lucid Lynx' (LTS)",
+        "isEol": true,
+        "eolFrom": "2013-05-09"
+      },
+      {
+        "name": "9.10",
+        "label": "9.10 'Karmic Koala'",
+        "isEol": true,
+        "eolFrom": "2011-04-30"
+      },
+      {
+        "name": "9.04",
+        "label": "9.04 'Jaunty Jackalope'",
+        "isEol": true,
+        "eolFrom": "2010-10-23"
+      },
+      {
+        "name": "8.10",
+        "label": "8.10 'Intrepid Ibex'",
+        "isEol": true,
+        "eolFrom": "2010-04-30"
+      },
+      {
+        "name": "8.04",
+        "label": "8.04 'Hardy Heron' (LTS)",
+        "isEol": true,
+        "eolFrom": "2013-05-09"
+      },
+      {
+        "name": "7.10",
+        "label": "7.10 'Gutsy Gibbon'",
+        "isEol": true,
+        "eolFrom": "2009-04-18"
+      },
+      {
+        "name": "7.04",
+        "label": "7.04 'Feisty Fawn'",
+        "isEol": true,
+        "eolFrom": "2008-10-19"
+      },
+      {
+        "name": "6.10",
+        "label": "6.10 'Edgy Eft'",
+        "isEol": true,
+        "eolFrom": "2008-04-26"
+      },
+      {
+        "name": "6.06",
+        "label": "6.06 'Dapper Drake' (LTS)",
+        "isEol": true,
+        "eolFrom": "2011-06-01"
+      },
+      {
+        "name": "5.10",
+        "label": "5.10 'Breezy Badger'",
+        "isEol": true,
+        "eolFrom": "2007-04-13"
+      },
+      {
+        "name": "5.04",
+        "label": "5.04 'Hoary Hedgehog'",
+        "isEol": true,
+        "eolFrom": "2006-10-31"
+      },
+      {
+        "name": "4.10",
+        "label": "4.10 'Warty Warthog'",
+        "isEol": true,
+        "eolFrom": "2006-04-30"
+      }
+    ]
+  }
+}
