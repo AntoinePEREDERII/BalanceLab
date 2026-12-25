@@ -1,4 +1,4 @@
-import { App, standardPaths } from '@balancelab/ui';
+import { App, standardPaths, webSerialLink, type WebSerialLike } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -10,10 +10,7 @@ if (root === null) {
 
 // Spec §7.4: Web Serial carries the Link in Chrome and Edge; Firefox and Safari get the simulator.
 const connectionPaths = standardPaths({
-  link: {
-    available: false,
-    reason: 'serial' in navigator ? 'not-in-this-version' : 'browser-unsupported',
-  },
+  link: webSerialLink('serial' in navigator ? (navigator.serial as WebSerialLike) : undefined),
   bluetooth: { available: false, reason: 'desktop-only' },
 });
 

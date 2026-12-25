@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { BoardSession } from '@balancelab/device';
-import { SimTransport, type BoardProfile } from '@balancelab/simulator';
-import type { Transport } from '@balancelab/transport';
+import {
+  SimTransport,
+  VirtualBoard,
+  VirtualLink,
+  type BoardProfile,
+  type VirtualLinkOptions,
+} from '@balancelab/simulator';
+import { LinkTransport, type LinkPort, type Transport } from '@balancelab/transport';
 import { VirtualScheduler } from '@balancelab/transport/testing';
 import { describe, expect, it } from 'vitest';
 import { createConnectionStore, type ConnectionPhase } from './connection.ts';
@@ -37,7 +43,45 @@ class SilentTransport implements Transport {
   }
 }
 
-function rig(options: { profile?: Partial<BoardProfile>; extra?: ConnectionPath[] } = {}) {
+/** A Link path over the virtual Link: the serial port is a direct pipe to it. */
+function virtualLinkPath(
+  scheduler: VirtualScheduler,
+  options: Partial<Omit<VirtualLinkOptions, 'scheduler'>>,
+): ConnectionPath {
+  return {
+    id: 'link',
+    availability: { available: true },
+    createTransport: () => {
+      const board = new VirtualBoard({ scheduler, seed: 7 });
+      const link = new VirtualLink({ scheduler, boards: [board], seed: 3, ...options });
+      const data = new Set<(bytes: Uint8Array) => void>();
+      link.onData((bytes) => {
+        for (const l of [...data]) l(bytes);
+      });
+      const port: LinkPort = {
+        open: () => Promise.resolve(),
+        write: (bytes) => {
+          link.write(bytes);
+          return Promise.resolve();
+        },
+        onData: (listener) => {
+          data.add(listener);
+          return () => data.delete(listener);
+        },
+        onLost: () => () => undefined,
+        close: () => Promise.resolve(),
+      };
+      return new LinkTransport({ kind: 'link-webserial', port, scheduler });
+    },
+  };
+}
+
+function rig(
+  options: {
+    profile?: Partial<BoardProfile>;
+    extra?: (scheduler: VirtualScheduler) => ConnectionPath[];
+  } = {},
+) {
   const scheduler = new VirtualScheduler();
   const sims: SimTransport[] = [];
   const simulator: ConnectionPath = {
@@ -54,7 +98,7 @@ function rig(options: { profile?: Partial<BoardProfile>; extra?: ConnectionPath[
     },
   };
   const store = createConnectionStore({
-    paths: [simulator, ...(options.extra ?? [])],
+    paths: [simulator, ...(options.extra?.(scheduler) ?? [])],
     createSession: (transport) =>
       new BoardSession({
         transport,
@@ -105,7 +149,7 @@ describe('connection store (spec §7.1, §11)', () => {
         throw new ConnectionProblemError('link-not-found', 'no serial port');
       },
     };
-    const { store, connect } = rig({ extra: [link] });
+    const { store, connect } = rig({ extra: () => [link] });
     await connect('link', 1);
     expect(store.getState()).toMatchObject({
       pathId: 'link',
@@ -115,6 +159,36 @@ describe('connection store (spec §7.1, §11)', () => {
     });
   });
 
+  it('a Link with an old firmware fails with link-firmware-outdated (#96)', async () => {
+    const { store, connect } = rig({
+      extra: (scheduler) => [
+        virtualLinkPath(scheduler, { firmwareVersion: { major: 0, minor: 0, patch: 9 } }),
+      ],
+    });
+    await connect('link', 400);
+    expect(store.getState()).toMatchObject({
+      pathId: 'link',
+      phase: 'failed',
+      problem: 'link-firmware-outdated',
+    });
+  });
+
+  it('a Link speaking a newer protocol fails with link-app-outdated (#96)', async () => {
+    const { store, connect } = rig({
+      extra: (scheduler) => [virtualLinkPath(scheduler, { protocolVersion: 2 })],
+    });
+    await connect('link', 400);
+    expect(store.getState()).toMatchObject({ phase: 'failed', problem: 'link-app-outdated' });
+  });
+
+  it('a Link that never answers fails with link-not-found', async () => {
+    const { store, connect } = rig({
+      extra: (scheduler) => [virtualLinkPath(scheduler, { faults: { silent: true } })],
+    });
+    await connect('link', 5000);
+    expect(store.getState()).toMatchObject({ phase: 'failed', problem: 'link-not-found' });
+  });
+
   it('a silent board fails with board-not-answering and closes the transport', async () => {
     const silent = new SilentTransport();
     const bluetooth: ConnectionPath = {
@@ -122,7 +196,7 @@ describe('connection store (spec §7.1, §11)', () => {
       availability: { available: true },
       createTransport: () => silent,
     };
-    const { store, connect } = rig({ extra: [bluetooth] });
+    const { store, connect } = rig({ extra: () => [bluetooth] });
     await connect('bluetooth', 3000);
     expect(store.getState()).toMatchObject({ phase: 'failed', problem: 'board-not-answering' });
     expect(silent.closed).toBeGreaterThan(0);
@@ -185,7 +259,7 @@ describe('connection store (spec §7.1, §11)', () => {
       availability: { available: false, reason: 'browser-unsupported' },
       createTransport: () => new SilentTransport(),
     };
-    const { store, connect } = rig({ extra: [off] });
+    const { store, connect } = rig({ extra: () => [off] });
     await connect('link', 1);
     expect(store.getState().phase).toBe('idle');
     await connect('replay', 1);
@@ -203,7 +277,7 @@ describe('connection store (spec §7.1, §11)', () => {
         throw new ConnectionProblemError('recording-invalid', 'not a .blrec');
       },
     };
-    const { store, connect } = rig({ extra: [replay] });
+    const { store, connect } = rig({ extra: () => [replay] });
     const file = new Blob(['nope']);
     await connect('replay', 1, file);
     expect(received).toBe(file);

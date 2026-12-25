@@ -7,7 +7,7 @@ Ouvrez **Connexion** dans le menu. L'écran liste les voies par lesquelles Balan
 3. **Simulateur** : une planche virtuelle aux valeurs simulées, pour essayer BalanceLab sans planche.
 4. **Relecture** : rejoue un enregistrement `.blrec`. Choisissez le fichier, puis **Connecter**.
 
-Une voie inutilisable ici dit pourquoi, par exemple « Disponible dans l'application de bureau ». Dans cette version, le Link et le Bluetooth direct ne sont pas encore branchés ; le simulateur et la relecture fonctionnent partout.
+Une voie inutilisable ici dit pourquoi, par exemple « Disponible dans l'application de bureau ». Dans cette version, la démo web atteint le Link par Web Serial dans Chrome et Edge : **Connecter** vous fait choisir son port série, puis attend la planche appairée. L'application de bureau n'atteint pas encore le Link, et le Bluetooth direct n'est pas encore branché. Le simulateur et la relecture fonctionnent partout.
 
 BalanceLab est compatible avec la Wii Balance Board. BalanceLab n'est ni affilié à Nintendo, ni approuvé ou sponsorisé par Nintendo. Wii et Wii Balance Board sont des marques de Nintendo.
 
@@ -22,7 +22,8 @@ Si la connexion est perdue, l'état indique « Connexion perdue. Reconnexion… 
 | Message | Que faire |
 |---|---|
 | BalanceLab Link introuvable | Branchez le Link sur un port USB, attendez quelques secondes, puis **Réessayer**. Essayez un autre câble ou un autre port. |
-| Le firmware du Link est trop ancien | Ouvrez le guide du flasheur web, mettez le Link à jour, puis reconnectez-vous. |
+| Le firmware du Link est trop ancien | **Mettre à jour le firmware du Link** ouvre le flasheur web dans votre langue (dans le navigateur du système avec l'application de bureau). Flashez le Link, puis reconnectez-vous. |
+| BalanceLab doit être mis à jour | Le Link a un firmware plus récent que ce que cette version de BalanceLab comprend. **Télécharger la dernière version de BalanceLab** ouvre la page des versions. |
 | La planche ne répond pas | Vérifiez les piles et que la planche est allumée. Appuyez sur son bouton SYNC, puis **Réessayer** tout de suite, ou utilisez le Link. |
 | Cet appareil n'est pas une planche d'équilibre | Éteignez les autres manettes à proximité, puis **Réessayer**. |
 | Les mesures sont bloquées | L'étalonnage de la planche n'a pas pu être lu et aucun n'est en mémoire pour elle. Éteignez puis rallumez la planche, puis **Réessayer**. |

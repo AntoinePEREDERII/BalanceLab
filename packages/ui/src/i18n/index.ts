@@ -198,6 +198,10 @@ const en = {
         title: 'The Link firmware is too old',
         body: 'This version of BalanceLab needs a newer Link firmware. Update it with the web flasher, then connect again.',
       },
+      'link-app-outdated': {
+        title: 'BalanceLab needs an update',
+        body: 'The Link runs a newer firmware than this version of BalanceLab understands. Install the latest BalanceLab, then connect again.',
+      },
       'board-not-answering': {
         title: 'The board does not answer',
         body: 'Check that the board has batteries and is switched on. Press its SYNC button, then try again right away.',
@@ -221,7 +225,8 @@ const en = {
     },
     action: {
       retry: 'Try again',
-      flasher: 'Open the web flasher guide',
+      flasher: 'Update the Link firmware',
+      appUpdate: 'Download the latest BalanceLab',
       useLink: 'Use the BalanceLab Link',
       useSimulator: 'Use the simulator',
     },
@@ -475,6 +480,10 @@ const fr: Texts = {
         title: 'Le firmware du Link est trop ancien',
         body: "Cette version de BalanceLab a besoin d'un firmware du Link plus récent. Mettez-le à jour avec le flasheur web, puis reconnectez-vous.",
       },
+      'link-app-outdated': {
+        title: 'BalanceLab doit être mis à jour',
+        body: 'Le Link utilise un firmware plus récent que ce que cette version de BalanceLab comprend. Installez la dernière version de BalanceLab, puis reconnectez-vous.',
+      },
       'board-not-answering': {
         title: 'La planche ne répond pas',
         body: "Vérifiez que la planche a des piles et qu'elle est allumée. Appuyez sur son bouton SYNC, puis réessayez tout de suite.",
@@ -498,7 +507,8 @@ const fr: Texts = {
     },
     action: {
       retry: 'Réessayer',
-      flasher: 'Ouvrir le guide du flasheur web',
+      flasher: 'Mettre à jour le firmware du Link',
+      appUpdate: 'Télécharger la dernière version de BalanceLab',
       useLink: 'Utiliser le BalanceLab Link',
       useSimulator: 'Utiliser le simulateur',
     },
