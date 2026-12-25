@@ -31,6 +31,8 @@ export interface LiveSnapshot {
   /** Oldest first; broken at a null COP or a gap, so no line crosses missing data. */
   trail: CopPoint[];
   quality: QualityFlag;
+  /** PRT-11: the front button. */
+  button: boolean;
   lossRate: number;
   gaps: number;
 }
@@ -112,6 +114,7 @@ export class LiveView {
       cop: f.cop,
       trail: this.#trail.map(({ xMm, yMm }) => ({ xMm, yMm })),
       quality: qualityOf(f, context),
+      button: f.button,
       lossRate: stats.lossRate,
       gaps: stats.gaps,
     };

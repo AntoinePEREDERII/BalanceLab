@@ -5,12 +5,15 @@
  * indicators. Every block of results carries the quality flag (spec §10.5).
  * Driven by Frames from packages/device: the UI parses no bytes.
  */
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { QualityBadge } from '../components/QualityBadge.tsx';
 import { useConnection } from '../connection/connectionContext.ts';
 import { hrefFor } from '../app/router.ts';
+import { SimulatorPanel } from '../simulator/SimulatorPanel.tsx';
+import { useSimulator } from '../simulator/simulatorContext.ts';
 import { BoardDiagram } from './BoardDiagram.tsx';
 import { useLiveSnapshot, weighingFor, type AnimationClock } from './useLiveSnapshot.ts';
 import { useWeightFormat } from './useWeightFormat.ts';
@@ -31,8 +34,15 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
   const pathId = useConnection((s) => s.pathId);
   const interrupted = useConnection((s) => s.interrupted);
   const lowBattery = useConnection((s) => s.lowBattery);
+  const simulator = useSimulator();
   const live = phase === 'streaming' || phase === 'reconnecting';
   const snapshot = useLiveSnapshot(live ? session : null, { interrupted, lowBattery }, clock);
+  const seq = snapshot?.seq;
+  const showSimulator = simulator !== null && pathId === 'simulator';
+  // At most once per rendered frame: the controls follow what a scenario does on its own.
+  useEffect(() => {
+    if (showSimulator && seq !== undefined) simulator.sync();
+  }, [showSimulator, simulator, seq]);
   const weight = useWeightFormat();
   const percent = new Intl.NumberFormat(i18n.language, {
     style: 'percent',
@@ -115,6 +125,10 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
                     ? t('connection.batteryLow')
                     : t('connection.batteryOk')}
               </dd>
+              <dt className="text-fg-muted">{t('measure.button')}</dt>
+              <dd data-testid="front-button">
+                {snapshot?.button === true ? t('measure.buttonDown') : t('measure.buttonUp')}
+              </dd>
               <dt className="text-fg-muted">{t('measure.packetLoss')}</dt>
               <dd data-testid="packet-loss">
                 {snapshot === null ? '–' : percent.format(snapshot.lossRate)}
@@ -126,6 +140,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
         </div>
       </div>
       <p className="text-sm text-fg-muted">{t('measure.limits')}</p>
+      {showSimulator ? <SimulatorPanel simulator={simulator} /> : null}
     </div>
   );
 }

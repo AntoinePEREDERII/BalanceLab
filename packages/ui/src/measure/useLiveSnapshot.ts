@@ -54,13 +54,14 @@ export function useLiveSnapshot(
       view.push(frame); // no React work at the report rate
     });
     let shown = -1;
-    let shownQuality: string | null = null;
+    let shownKey: string | null = null;
     let handle = 0;
     const tick = () => {
       const next = view.snapshot(source.stats, contextRef.current);
-      if (next !== null && (next.seq !== shown || next.quality !== shownQuality)) {
+      const key = next === null ? null : `${next.quality}|${String(next.button)}`;
+      if (next !== null && (next.seq !== shown || key !== shownKey)) {
         shown = next.seq;
-        shownQuality = next.quality;
+        shownKey = key;
         setSnapshot(next);
       }
       handle = clock.request(tick);

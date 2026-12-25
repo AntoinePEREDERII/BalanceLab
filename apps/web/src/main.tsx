@@ -1,4 +1,4 @@
-import { App, standardPaths } from '@balancelab/ui';
+import { App, createSimulatorController, standardPaths } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,12 +9,15 @@ if (root === null) {
 }
 
 // Spec §7.4: Web Serial carries the Link in Chrome and Edge; Firefox and Safari get the simulator.
+// The web demo always shows the simulator control panel (#23).
+const simulator = createSimulatorController();
 const connectionPaths = standardPaths({
   link: {
     available: false,
     reason: 'serial' in navigator ? 'not-in-this-version' : 'browser-unsupported',
   },
   bluetooth: { available: false, reason: 'desktop-only' },
+  simulator,
 });
 
 createRoot(root).render(
@@ -22,6 +25,7 @@ createRoot(root).render(
     <App
       versionLabel={`${import.meta.env.MODE === 'production' ? '' : 'dev · '}web`}
       connectionPaths={connectionPaths}
+      simulator={simulator}
     />
   </StrictMode>,
 );
