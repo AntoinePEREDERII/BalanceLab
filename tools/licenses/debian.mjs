@@ -24,7 +24,6 @@ export const REVIEWED = {
   libffi8: 'MIT',
   libgcrypt20: 'LGPL-2.1+',
   'libglib2.0-0': 'LGPL-2+',
-  'libglib2.0-dev': 'LGPL-2+',
   libgnutls30: 'LGPL-2.1+',
   libgnutls30t64: 'LGPL-2.1+',
   'libgssapi-krb5-2': 'MIT and other permissive licenses',
@@ -45,15 +44,15 @@ export const REVIEWED = {
   'libtasn1-6': 'LGPL-2.1+',
 };
 
-/** `dpkg-query -S` output -> Map from file name to the packages that install such a file. */
+/** `dpkg-query -S` output -> Map from file name to a Map from package to path. */
 export function parseOwners(output) {
   const owners = new Map();
   for (const line of output.split('\n')) {
-    const match = /^(?!diversion by )(.+?): (\/.*)$/.exec(line);
+    const match = /^(?!(?:local )?diversion )(.+?): (\/.*)$/.exec(line);
     if (!match) continue;
     const file = match[2].split('/').pop();
-    const packages = owners.get(file) ?? new Set();
-    for (const name of match[1].split(', ')) packages.add(name.replace(/:.*$/, ''));
+    const packages = owners.get(file) ?? new Map();
+    for (const name of match[1].split(', ')) packages.set(name.replace(/:.*$/, ''), match[2]);
     owners.set(file, packages);
   }
   return owners;
