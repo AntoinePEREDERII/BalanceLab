@@ -41,6 +41,14 @@ export type NativeError =
         | 'cancelled';
       /** Pairing-assistant advice ids, Windows only. */
       advice?: string[];
+    }
+  | {
+      /** A Link serial port error (spec §11). */
+      kind: 'serial';
+      command: NativeCommand;
+      /** Link unplugged or wrong port, port open in another program, or an I/O error. */
+      remedy: 'plugInLink' | 'closeOtherApp' | 'replugLink';
+      message: string;
     };
 
 /** A device seen by `bt_scan`. */
@@ -83,7 +91,14 @@ export interface SendResult {
   method: 'WriteFile' | 'HidD_SetOutputReport' | 'l2cap';
 }
 
-const ERROR_KINDS = ['notImplemented', 'invalidArgument', 'storage', 'bluetooth'] as const;
+const ERROR_KINDS = [
+  'notImplemented',
+  'invalidArgument',
+  'storage',
+  'bluetooth',
+  'serial',
+] as const;
+const SERIAL_REMEDIES = ['plugInLink', 'closeOtherApp', 'replugLink'];
 
 export function isNativeError(value: unknown): value is NativeError {
   if (typeof value !== 'object' || value === null) return false;
@@ -97,6 +112,7 @@ export function isNativeError(value: unknown): value is NativeError {
   ) {
     return false;
   }
+  if (kind === 'serial') return SERIAL_REMEDIES.includes(candidate['remedy'] as string);
   return kind !== 'bluetooth' || isBluetoothRemedy(candidate['remedy']);
 }
 

@@ -1,0 +1,113 @@
+/* Web flasher page: the design tokens of @balancelab/ui (theme/tokens.css), plain CSS. */
+.flasher {
+  box-sizing: border-box;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.flasher h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.flasher h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.flasher a {
+  color: var(--bl-primary);
+  text-decoration: underline;
+}
+
+.flasher li + li {
+  margin-top: 0.4rem;
+}
+
+.flasher-header {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.flasher-install {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--bl-border);
+  border-radius: 0.75rem;
+  background: var(--bl-surface);
+}
+
+.flasher-version {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.flasher-button {
+  padding: 0.6rem 1.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--bl-primary);
+  color: var(--bl-primary-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flasher-button:hover {
+  background: var(--bl-primary-hover);
+}
+
+.flasher-note {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--bl-warning-bg);
+  color: var(--bl-warning);
+}
+
+.flasher-meta {
+  margin: 0.75rem 0 0;
+  color: var(--bl-fg-muted);
+  font-size: 0.85rem;
+}
+
+.flasher-hash {
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.flasher-footer {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bl-border);
+  color: var(--bl-fg-muted);
+  font-size: 0.85rem;
+}
+
+/* Tailwind's preflight removes list markers and paragraph margins: put them back here. */
+.flasher ul,
+.flasher ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.flasher ul {
+  list-style: disc;
+}
+
+.flasher ol {
+  list-style: decimal;
+}
+
+.flasher p {
+  margin: 0.75rem 0 0;
+}
+
+.flasher-links {
+  margin-top: 1.5rem;
+}

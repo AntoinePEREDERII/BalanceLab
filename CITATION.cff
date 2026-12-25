@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: If you use BalanceLab in your work, please cite it as below.
+title: BalanceLab
+abstract: >-
+  Open-source desktop app and web demo that turns a balance board compatible with the
+  Wii Balance Board into a low-cost balance and weight assessment tool. BalanceLab is not
+  a medical device. It is a support tool for assessment and rehabilitation and does not
+  provide any diagnosis.
+type: software
+authors:
+  - family-names: Perederii
+    given-names: Antoine
+  - name: BalanceLab contributors
+repository-code: https://github.com/AntoinePEREDERII/BalanceLab
+url: https://antoineperederii.github.io/BalanceLab/
+license: MIT
+keywords:
+  - balance
+  - centre of pressure
+  - posturography
+  - physiotherapy
+  - rehabilitation
