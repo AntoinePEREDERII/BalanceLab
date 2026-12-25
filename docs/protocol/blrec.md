@@ -59,6 +59,7 @@ A `.blrec` file records the **raw reports** exchanged with a board, not processe
 
 - `t` keeps the clock of the source: the Link clock on `link-*` paths, the native layer on `bt-hid`, the JavaScript clock otherwise. v1 has no per-report clock field; the replay adapter derives `RawReport.clock` from `transport` (`link-*` → `link`, `bt-hid` → `native`, others → `js`).
 - `SessionRecorder`, used by the app, never changes the timing of input reports because of the host clock: an output report takes the time of the last input report. If the source clock restarts, later times are shifted to continue the timeline (ADR-007).
+- **Timing studies (PRT-15) must skip a leading status report (`0x20`)** in a recording made by the app. It was received before the recording started, and its time is raised to the start, so it is not a real arrival time (ADR-007, decision 2).
 - `recordTransport`, used in tests, stamps output reports with the host clock. When host and board clocks disagree, a timestamp that would go backwards is raised to the previous one, so the file stays valid. Timing analysis should use the input reports.
 
 ## Replay

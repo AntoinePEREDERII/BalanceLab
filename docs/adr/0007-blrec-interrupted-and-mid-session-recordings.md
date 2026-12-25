@@ -20,6 +20,22 @@
 
 The `Transport` and `Frame` contracts do not change.
 
+## Exception to invariant 1
+
+Invariant 1 says that the layers above the transport never know which path is used. Decision 3 is a **known, limited exception**: with `playback`, `BoardSession` knows that its source is a recording. It then skips the handshake, reads a silence as a pause, stops at the end instead of reconnecting, and accepts both PRT-09 data modes.
+
+What contains it:
+
+- Only the replay path sets the option (`playbackOf` in `packages/ui/src/connection/connection.ts`, for a `ReplayTransport`). A live transport never gets it.
+- The parsing, the calibration maths and the `Frame` output are the same code as for a live board. Signal, clinical features and games still do not know the path.
+
+## Alternative rejected
+
+A replay transport that answers the handshake itself, with reports built from the header's calibration, would keep the session path-blind. It was rejected for two reasons:
+
+- The replay would mix made-up reports with recorded ones, while a `.blrec` replay is meant to deliver only bytes that a board sent.
+- It covers only the handshake. A pause would still look like a lost connection, and the end of the file would still start a reconnection, because the `Transport` contract has no way to say "paused" or "finished". Adding one would change the contract for every path.
+
 ## Consequences
 
 - A replay gives the same frames as the live session, except for `seq`, which starts at 0 again.
