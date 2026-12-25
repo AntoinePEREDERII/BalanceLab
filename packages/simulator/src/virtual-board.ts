@@ -80,12 +80,23 @@ export class VirtualBoard {
   #idleTimer: unknown = null;
   #poweredAtMs = 0;
   #inBurst = false;
+  /** Live controls (#105): they start from the profile, which stays read-only. */
+  #noiseRaw: number;
+  #battery: { raw: number; status: number; low: boolean };
+  /** Where the battery drain counts from: power-on, or the last `setBattery`. */
+  #drainFromMs = 0;
   readonly #nextInterval: (() => number) | null;
 
   constructor(options: VirtualBoardOptions) {
     this.#scheduler = options.scheduler;
     this.profile = makeProfile(options.profile);
     this.prng = createPrng(options.seed ?? 1);
+    this.#noiseRaw = this.profile.noiseRaw;
+    this.#battery = {
+      raw: this.profile.batteryRaw,
+      status: this.profile.statusBattery,
+      low: this.profile.batteryLow,
+    };
     // A separate stream, so a timing model does not change the noise of a given seed.
     const timing = this.profile.timing;
     this.#nextInterval =
@@ -112,6 +123,44 @@ export class VirtualBoard {
     return this.#initStage === 2;
   }
 
+  /** Current noise standard deviation, raw counts. */
+  get noiseRaw(): number {
+    return this.#noiseRaw;
+  }
+
+  /** Current battery values, with the drain applied (PRT-20, PRT-26). */
+  get battery(): { batteryRaw: number; statusBattery: number; batteryLow: boolean } {
+    return {
+      batteryRaw: this.#drained(this.#battery.raw),
+      statusBattery: this.#drained(this.#battery.status),
+      batteryLow: this.#batteryLow(),
+    };
+  }
+
+  /** Live control (#105): the noise standard deviation, raw counts, from the next report. */
+  setNoise(raw: number): void {
+    if (!Number.isFinite(raw) || raw < 0)
+      throw new RangeError(`noise must be ≥ 0, got ${String(raw)}`);
+    this.#noiseRaw = raw;
+  }
+
+  /**
+   * Live control (#105): battery values from the next report. The fields left out keep
+   * their current (drained) value, and the profile's drain restarts from now.
+   */
+  setBattery(b: { batteryRaw?: number; statusBattery?: number; batteryLow?: boolean }): void {
+    for (const v of [b.batteryRaw, b.statusBattery]) {
+      if (v !== undefined && !(Number.isInteger(v) && v >= 0 && v <= 0xff))
+        throw new RangeError(`battery values are bytes, got ${String(v)}`);
+    }
+    this.#battery = {
+      raw: b.batteryRaw ?? this.#drained(this.#battery.raw),
+      status: b.statusBattery ?? this.#drained(this.#battery.status),
+      low: b.batteryLow ?? this.#battery.low,
+    };
+    this.#drainFromMs = this.#scheduler.now();
+  }
+
   onReport(listener: ReportListener): () => void {
     this.#reportListeners.add(listener);
     return () => this.#reportListeners.delete(listener);
@@ -127,6 +176,7 @@ export class VirtualBoard {
     if (this.#powered) return;
     this.#powered = true;
     this.#poweredAtMs = this.#scheduler.now();
+    this.#drainFromMs = this.#poweredAtMs;
     this.#inBurst = false;
     this.#registers = this.#buildRegisters();
     this.#initStage = 0;
@@ -186,16 +236,16 @@ export class VirtualBoard {
     );
   }
 
-  /** PRT-20/PRT-26: `base` minus the battery drain since power-on. */
+  /** PRT-20/PRT-26: `base` minus the battery drain since power-on or the last `setBattery`. */
   #drained(base: number): number {
-    return Math.max(0, Math.round(base - this.profile.batteryDrainRawPerMin * this.#minutes()));
+    const from = Math.max(this.#poweredAtMs, this.#drainFromMs);
+    const minutes = this.#powered ? (this.#scheduler.now() - from) / 60_000 : 0;
+    return Math.max(0, Math.round(base - this.profile.batteryDrainRawPerMin * minutes));
   }
 
   #batteryLow(): boolean {
     const low = this.profile.lowBatteryRaw;
-    return (
-      this.profile.batteryLow || (low !== null && this.#drained(this.profile.batteryRaw) < low)
-    );
+    return this.#battery.low || (low !== null && this.#drained(this.#battery.raw) < low);
   }
 
   /** An output report from the host, report ID first (PRT-21: no 0xA2 header). */
@@ -256,7 +306,7 @@ export class VirtualBoard {
 
   /** PRT-07/PRT-08: the 11 board bytes, with seeded noise, quantised to u16. */
   #boardBytes(): Uint8Array {
-    const noise = this.profile.noiseRaw;
+    const noise = this.#noiseRaw;
     const raw = this.rawValues().map((v) => {
       const n = noise > 0 ? noise * this.prng.normal() : 0;
       return Math.min(0xffff, Math.max(0, Math.round(v + n)));
@@ -264,7 +314,7 @@ export class VirtualBoard {
     const data = encodeBoardData({
       raw,
       temperatureRaw: this.#temperature(),
-      batteryRaw: this.#drained(this.profile.batteryRaw),
+      batteryRaw: this.#drained(this.#battery.raw),
     });
     /* v8 ignore next -- values are clamped above */
     if (!data.ok) throw data.error;
@@ -296,7 +346,7 @@ export class VirtualBoard {
       speakerEnabled: false,
       irEnabled: false,
       leds: [...this.#leds],
-      battery: this.#drained(this.profile.statusBattery),
+      battery: this.#drained(this.#battery.status),
     });
   }
 
