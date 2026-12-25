@@ -1,5 +1,8 @@
 # Web demo on GitHub Pages (spec §6.6 and §14.1, issue #16).
 # `dev` is deployed until the first release is published; after that, only `main` is.
+# The site also carries the Link firmware flasher (issue #17): flasher.html, with the
+# firmware built here and published under firmware/, because the browser must fetch the
+# image from the same origin (release assets send no CORS headers).
 # Owner settings (Pages source, github-pages environment): docs/setup/github-checklist.md.
 name: pages
 
@@ -19,7 +22,8 @@ jobs:
   build:
     name: pages build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # ESP-IDF is installed from scratch: no cache for what is published.
+    timeout-minutes: 45
     permissions:
       contents: read
     outputs:
@@ -61,6 +65,19 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @balancelab/web build
           cp THIRD_PARTY_NOTICES.md apps/web/dist/
+      - name: Install ESP-IDF
+        if: steps.source.outputs.deploy == 'true'
+        run: tools/firmware/setup-idf.sh
+      - name: Build the Link firmware for the flasher page
+        if: steps.source.outputs.deploy == 'true'
+        run: |
+          eval "$(tools/firmware/setup-idf.sh --print-env)"
+          build="$RUNNER_TEMP/link-build"
+          idf.py -C firmware/esp32-link -B "$build" build
+          # One image to flash at offset 0x0 (bootloader, partition table and app).
+          (cd "$build" && python -m esptool --chip esp32 merge_bin -o "$RUNNER_TEMP/link.bin" @flash_args)
+          python3 tools/firmware/flasher-bundle.py "$RUNNER_TEMP/link.bin" apps/web/dist/firmware \
+            --commit "${GITHUB_SHA::8}"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.source.outputs.deploy == 'true'
         with:

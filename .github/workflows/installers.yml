@@ -163,6 +163,10 @@ jobs:
             done
           done
           ls -l installers
+      # The AppImage carries system libraries of this runner; the .deb does not (ADR-006).
+      - name: List the libraries of the AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: node tools/licenses/appimage.mjs installers/*.AppImage installers
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-${{ matrix.name }}

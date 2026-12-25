@@ -1,0 +1,62 @@
+{
+  "recorded_from": "https://endoflife.date/api/v1/products/pnpm/",
+  "generated_at": "2026-12-25T00:07:40+00:00",
+  "result": {
+    "releases": [
+      {
+        "name": "12",
+        "label": "12",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "11",
+        "label": "11",
+        "isEol": false,
+        "eolFrom": "2027-04-30"
+      },
+      {
+        "name": "10",
+        "label": "10",
+        "isEol": false,
+        "eolFrom": "2027-04-30"
+      },
+      {
+        "name": "9",
+        "label": "9",
+        "isEol": true,
+        "eolFrom": "2026-04-30"
+      },
+      {
+        "name": "8",
+        "label": "8",
+        "isEol": true,
+        "eolFrom": "2025-04-30"
+      },
+      {
+        "name": "7",
+        "label": "7",
+        "isEol": true,
+        "eolFrom": "2024-04-16"
+      },
+      {
+        "name": "6",
+        "label": "6",
+        "isEol": true,
+        "eolFrom": "2023-03-20"
+      },
+      {
+        "name": "5",
+        "label": "5",
+        "isEol": true,
+        "eolFrom": "2022-04-29"
+      },
+      {
+        "name": "4",
+        "label": "4",
+        "isEol": true,
+        "eolFrom": "2021-04-24"
+      }
+    ]
+  }
+}

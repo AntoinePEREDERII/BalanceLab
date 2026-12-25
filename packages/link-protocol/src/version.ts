@@ -48,3 +48,14 @@ export function checkCompatibility(
   }
   return { status: 'ok' };
 }
+
+/**
+ * The web flasher page (issue #17), published with the web demo. The app opens it when
+ * checkCompatibility() returns `update-firmware`.
+ */
+export const WEB_FLASHER_URL = 'https://antoineperederii.github.io/BalanceLab/flasher.html';
+
+/** The flasher page in the app's language. */
+export function webFlasherUrl(language: 'en' | 'fr'): string {
+  return `${WEB_FLASHER_URL}?lang=${language}`;
+}

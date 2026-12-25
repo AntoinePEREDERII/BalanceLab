@@ -1,0 +1,50 @@
+[
+  {
+    "product": "macos",
+    "name": "macOS",
+    "releases": ["15", "26", "27"],
+    "affects": "The macOS versions of the support policy."
+  },
+  {
+    "product": "windows",
+    "name": "Windows",
+    "pattern": "^11-\\d+h\\d-[ew]$",
+    "affects": "Users of this Windows 11 version must update it. The support policy covers the versions that Microsoft still updates."
+  },
+  {
+    "product": "ubuntu",
+    "name": "Ubuntu",
+    "releases": ["22.04", "24.04"],
+    "affects": "The Linux versions of the support policy."
+  },
+  {
+    "product": "github-actions-runner-images",
+    "name": "GitHub runner",
+    "releases": ["ubuntu-22.04"],
+    "affects": "The Linux installers are built on this image (`ubuntu-22.04` in `.github/workflows/installers.yml`). It sets the oldest Ubuntu that can run the app."
+  },
+  {
+    "product": "github-actions-runner-images",
+    "name": "GitHub runner",
+    "releases": ["windows-11-vs2026-arm64"],
+    "affects": "The Windows ARM64 installer is built on this image (`windows-11-arm` in `.github/workflows/installers.yml`)."
+  },
+  {
+    "product": "github-actions-runner-images",
+    "name": "GitHub runner",
+    "releases": ["macos-26"],
+    "affects": "The last GitHub image for Intel Macs. Support for Intel Macs lasts as long as our tests can run on one."
+  },
+  {
+    "product": "nodejs",
+    "name": "Node.js",
+    "releases": ["26"],
+    "affects": "The Node.js version that builds and tests the project (`.nvmrc`, ADR-001)."
+  },
+  {
+    "product": "pnpm",
+    "name": "pnpm",
+    "releases": ["12"],
+    "affects": "The package manager of the project (`packageManager` in `package.json`, ADR-001)."
+  }
+]

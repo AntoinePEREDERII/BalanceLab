@@ -39,7 +39,8 @@ export {
   standardPaths,
   type StandardPathsOptions,
 } from './connection/standardPaths.ts';
-export { QUALITY_FLAGS, QualityBadge, type QualityFlag } from './components/QualityBadge.tsx';
+export { QUALITY_FLAGS, type QualityFlag } from '@balancelab/signal';
+export { QualityBadge } from './components/QualityBadge.tsx';
 export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl.tsx';
 export { Switch, type SwitchProps } from './components/Switch.tsx';
 export { MeasureScreen } from './measure/MeasureScreen.tsx';
