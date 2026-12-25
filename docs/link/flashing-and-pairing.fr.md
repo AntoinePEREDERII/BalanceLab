@@ -22,7 +22,9 @@ BalanceLab est compatible avec la Wii Balance Board. BalanceLab n'est ni affili�
 
 ## 2. Récupérer le firmware
 
-En attendant le flasheur web (#17), le firmware vient de la CI :
+**Depuis le navigateur (le plus simple).** Ouvrez le [flasheur web](https://antoineperederii.github.io/BalanceLab/flasher.html?lang=fr) dans Google Chrome ou Microsoft Edge sur un ordinateur, branchez l'ESP32, cliquez sur **Installer** et choisissez son port série. La page affiche la version du firmware, son commit et le SHA-256 de l'image. Elle n'accepte qu'un ESP32 d'origine. Passez ensuite à la section 5. Les sections 3 et 4 sont la voie en ligne de commande, qui vérifie aussi la puce d'abord.
+
+**Depuis la CI.** La même image vient du workflow `ci` :
 
 1. Ouvrez l'onglet **Actions** du dépôt, workflow **ci**, la dernière exécution réussie sur `dev`.
 2. Téléchargez l'artefact **balancelab-link-firmware** et décompressez-le.
