@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks that a folder holds exactly the installers of spec §14.1, then writes SHA256SUMS.txt.
+# Checks that a folder holds exactly the installers of spec §14.1 and the list of the
+# libraries inside the AppImage, then writes SHA256SUMS.txt.
 # Usage: check-artifacts.sh folder
 set -euo pipefail
 
@@ -12,6 +13,7 @@ expected=(
   'BalanceLab_*_arm64-setup.exe'
   'BalanceLab_*_universal.dmg'
   'BalanceLab_*_amd64.AppImage'
+  'BalanceLab_*_amd64.AppImage-libraries.tar.gz'
   'BalanceLab_*_amd64.deb'
 )
 status=0
