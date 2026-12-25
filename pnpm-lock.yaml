@@ -319,6 +319,13 @@ importers:
       '@balancelab/device':
         specifier: workspace:*
         version: link:../device
+    devDependencies:
+      '@balancelab/simulator':
+        specifier: workspace:*
+        version: link:../simulator
+      '@balancelab/transport':
+        specifier: workspace:*
+        version: link:../transport
 
   packages/simulator:
     dependencies:
@@ -348,6 +355,9 @@ importers:
       '@balancelab/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@balancelab/signal':
+        specifier: workspace:*
+        version: link:../signal
       '@balancelab/simulator':
         specifier: workspace:*
         version: link:../simulator

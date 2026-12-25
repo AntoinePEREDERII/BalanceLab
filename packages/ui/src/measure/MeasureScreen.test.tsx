@@ -1,13 +1,15 @@
-import { BoardSession } from '@balancelab/device';
-import { SimTransport } from '@balancelab/simulator';
+import { BoardSession, type Quad } from '@balancelab/device';
+import { SimTransport, type VirtualBoard } from '@balancelab/simulator';
 import { VirtualScheduler } from '@balancelab/transport/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it } from 'vitest';
+import { SettingsContext } from '../app/settingsContext.ts';
 import { createConnectionStore } from '../connection/connection.ts';
 import { ConnectionContext } from '../connection/connectionContext.ts';
 import type { ConnectionPath } from '../connection/paths.ts';
 import { createI18n, type Language } from '../i18n/index.ts';
+import { createSettingsStore } from '../settings.ts';
 import type { AnimationClock } from './useLiveSnapshot.ts';
 import { MeasureScreen } from './MeasureScreen.tsx';
 
@@ -23,7 +25,10 @@ const LOAD = [18, 17, 20, 19] as const;
 const EXPECTED_X = (216.5 * (18 + 17 - 20 - 19)) / 74; // -11.70 mm
 const EXPECTED_Y = (114 * (18 + 20 - 17 - 19)) / 74; // +3.08 mm
 
-function rig(options: { noiseRaw?: number; badCalibration?: boolean } = {}) {
+function rig(options: { noiseRaw?: number; badCalibration?: boolean; load?: Quad<number> } = {}) {
+  localStorage.clear();
+  const settings = createSettingsStore(localStorage, 'en');
+  let board: VirtualBoard | null = null;
   const scheduler = new VirtualScheduler();
   const simulator: ConnectionPath = {
     id: 'simulator',
@@ -45,7 +50,8 @@ function rig(options: { noiseRaw?: number; badCalibration?: boolean } = {}) {
             : {}),
         },
       });
-      sim.board.setLoad([...LOAD]);
+      sim.board.setLoad(options.load ?? [...LOAD]);
+      board = sim.board;
       return sim;
     },
   };
@@ -91,12 +97,22 @@ function rig(options: { noiseRaw?: number; badCalibration?: boolean } = {}) {
   const renderScreen = (language: Language = 'en') =>
     render(
       <I18nextProvider i18n={createI18n(language)}>
-        <ConnectionContext value={{ store, paths: [simulator] }}>
-          <MeasureScreen clock={clock} />
-        </ConnectionContext>
+        <SettingsContext value={settings}>
+          <ConnectionContext value={{ store, paths: [simulator] }}>
+            <MeasureScreen clock={clock} />
+          </ConnectionContext>
+        </SettingsContext>
       </I18nextProvider>,
     );
-  return { store, connect, run, frame, renderScreen };
+  /** Changes the load, waits `ms` and renders the next animation frame. */
+  const load = async (kg: Quad<number>, ms: number) => {
+    board?.setLoad(kg);
+    await act(async () => {
+      await run(ms);
+    });
+    frame();
+  };
+  return { store, settings, connect, run, frame, load, renderScreen };
 }
 
 const text = (id: string) => screen.getByTestId(id).textContent;
@@ -181,5 +197,92 @@ describe('<MeasureScreen/> (MES-01)', () => {
     frame();
     expect(screen.getByText(/PRT-16/).textContent).toContain('Valeurs indicatives');
     expect(text('total-kg')).toBe('74,0 kg');
+  });
+});
+
+describe('<MeasureScreen/> weighing (MES-02)', () => {
+  const EMPTY: Quad<number> = [0, 0, 0, 0];
+  const PAD: Quad<number> = [0.3, 0.3, 0.3, 0.3];
+  const PERSON: Quad<number> = [18, 17, 20, 19];
+
+  it('locks the weight, says so once, and shows its quality flag', async () => {
+    const { connect, load, renderScreen } = rig({ load: EMPTY });
+    renderScreen();
+    await connect();
+    await load(PERSON, 500);
+    expect(text('weighing-phase')).toBe('Measuring…');
+    expect(text('weight-announcement')).toBe('');
+    await load(PERSON, 1000);
+    expect(text('weighing-phase')).toBe('Stable');
+    expect(text('total-kg')).toBe('74.0 kg');
+    expect(text('weight-announcement')).toBe('Stable weight: 74.0 kg. Quality: Complete.');
+    const card = screen.getByRole('region', { name: 'Total weight' });
+    expect(card.querySelector('[data-quality="complete"]')).not.toBeNull();
+  });
+
+  it('unlocks when the person steps off, and never locks an empty board', async () => {
+    const { connect, load, renderScreen } = rig();
+    renderScreen();
+    await connect();
+    await load(PERSON, 1500);
+    expect(text('weighing-phase')).toBe('Stable');
+    await load(EMPTY, 50);
+    expect(text('weighing-phase')).toBe('Board empty');
+    await load(EMPTY, 3000);
+    expect(text('weighing-phase')).toBe('Board empty');
+    expect(text('total-kg')).toBe('0.0 kg');
+  });
+
+  it('tares an empty board: total and sensors are net, and the tare is shown', async () => {
+    const { connect, load, renderScreen } = rig({ load: PAD });
+    renderScreen();
+    await connect();
+    await load(PAD, 1500);
+    expect(text('total-kg')).toBe('1.2 kg');
+    fireEvent.click(screen.getByRole('button', { name: 'Tare' }));
+    expect(screen.getByText('Tare set: 1.2 kg.')).toBeDefined();
+    await load(PAD, 50);
+    expect(text('total-kg')).toBe('0.0 kg');
+    await load([18.3, 17.3, 20.3, 19.3], 1500);
+    expect(text('total-kg')).toBe('74.0 kg');
+    expect(text('sensor-frontRight')).toBe('18.0 kg');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear tare' }));
+    await load(PAD, 50);
+    expect(text('total-kg')).toBe('1.2 kg');
+  });
+
+  it('refuses a tare with someone on the board, and says what to do', async () => {
+    const { connect, load, renderScreen } = rig();
+    renderScreen('fr');
+    await connect();
+    await load(PERSON, 1500);
+    fireEvent.click(screen.getByRole('button', { name: 'Tare' }));
+    expect(screen.getByText(/Tare impossible/).textContent).toContain('planche vide');
+    await load(PERSON, 50);
+    expect(text('total-kg')).toBe('74,0 kg');
+  });
+
+  it('keeps the tare when the screen is left and opened again', async () => {
+    const { connect, load, renderScreen } = rig({ load: PAD });
+    const first = renderScreen();
+    await connect();
+    await load(PAD, 1500);
+    fireEvent.click(screen.getByRole('button', { name: 'Tare' }));
+    first.unmount();
+    renderScreen();
+    await load(PAD, 50);
+    expect(text('total-kg')).toBe('0.0 kg');
+  });
+
+  it('switches to pounds, for the total, the sensors and the tare, and remembers it', async () => {
+    const { settings, connect, load, renderScreen } = rig();
+    renderScreen();
+    await connect();
+    fireEvent.click(screen.getByRole('radio', { name: 'lb' }));
+    await load(PERSON, 1500);
+    // 74 kg = 163.14 lb and 18 kg = 39.68 lb, within one count of the board and the display rounding.
+    expect(text('total-kg')).toMatch(/^163\.[12] lb$/);
+    expect(text('sensor-frontRight')).toMatch(/^39\.[67] lb$/);
+    expect(settings.getState().weightUnit).toBe('lb');
   });
 });

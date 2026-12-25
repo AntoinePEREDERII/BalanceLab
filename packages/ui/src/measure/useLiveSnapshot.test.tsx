@@ -52,7 +52,7 @@ function fakeSource() {
       seq: seq,
       tUs: seq * 10_000,
       raw: [0, 0, 0, 0],
-      kg: [1, 1, 1, 1],
+      kg: [1 + seq, 1, 1, 1],
       totalKg: 4 + seq,
       cop: { xMm: 0, yMm: 0 },
       button: false,

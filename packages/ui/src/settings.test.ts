@@ -31,6 +31,7 @@ describe('settings', () => {
       theme: 'system',
       showLab: false,
       macosBluetoothDirect: false,
+      weightUnit: 'kg',
     });
   });
 
@@ -42,6 +43,7 @@ describe('settings', () => {
       theme: 'dark',
       showLab: true,
       macosBluetoothDirect: true,
+      weightUnit: 'lb',
     });
     expect(loadSettings(storage, 'en')).toEqual({
       firstRunAccepted: true,
@@ -49,6 +51,7 @@ describe('settings', () => {
       theme: 'dark',
       showLab: true,
       macosBluetoothDirect: true,
+      weightUnit: 'lb',
     });
   });
 
@@ -56,6 +59,7 @@ describe('settings', () => {
     expect(loadSettings(memoryStorage('{not json'), 'en').firstRunAccepted).toBe(false);
     expect(loadSettings(memoryStorage('{"language":"de"}'), 'en').language).toBe('en');
     expect(loadSettings(memoryStorage('{"theme":"neon"}'), 'en').theme).toBe('system');
+    expect(loadSettings(memoryStorage('{"weightUnit":"stone"}'), 'en').weightUnit).toBe('kg');
     expect(
       loadSettings(memoryStorage('{"macosBluetoothDirect":"yes"}'), 'en').macosBluetoothDirect,
     ).toBe(false);
@@ -72,6 +76,7 @@ describe('settings', () => {
       theme: 'system',
       showLab: true,
       macosBluetoothDirect: false,
+      weightUnit: 'kg',
     });
   });
 
