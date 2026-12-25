@@ -53,6 +53,9 @@ jobs:
         run: pnpm typecheck
       - name: Test with coverage
         run: pnpm test:coverage
+      # Recorded answers only: no network.
+      - name: Test the platform watch
+        run: node --test tools/platform-watch/
       - name: Build
         run: pnpm build
       - name: Upload the coverage report
