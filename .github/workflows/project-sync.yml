@@ -1,0 +1,45 @@
+# Mirrors labels and pull request state into the Projects board (spec §15.6, issue #29).
+# Labels are the source of truth; the board is only a view of them.
+# Owner steps (the token with the scope `project`, the secret PROJECT_TOKEN and the variable
+# PROJECT_NUMBER): docs/setup/project-board.md. Without them, the job skips with a notice.
+name: project-sync
+
+on:
+  issues:
+    types: [opened, reopened, closed, labeled, unlabeled]
+  # `_target` runs the version of this file and of the script that is on the base branch. The
+  # code of the pull request never runs here, so it cannot read the token.
+  pull_request_target:
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft, labeled, unlabeled]
+  # Every day at 04:41 UTC: changes made by other workflows send no event.
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# The script reads the current state, so only the last of several quick changes matters.
+concurrency:
+  group: project-sync-${{ github.event.issue.number || github.event.pull_request.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: project sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Without `ref`: the base branch, never the head of the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/project-sync
+      - name: Update the board
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        # The Node.js of the runner image is enough: the script has no dependency.
+        run: node tools/project-sync/run.mjs ${NUMBER:+"$NUMBER"}

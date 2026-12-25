@@ -53,6 +53,8 @@ jobs:
         run: pnpm typecheck
       - name: Test with coverage
         run: pnpm test:coverage
+      - name: Test the board synchronisation
+        run: node --test tools/project-sync/
       - name: Build
         run: pnpm build
       - name: Upload the coverage report
