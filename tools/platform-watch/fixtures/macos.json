@@ -1,0 +1,146 @@
+{
+  "recorded_from": "https://endoflife.date/api/v1/products/macos/",
+  "generated_at": "2026-12-25T00:07:40+00:00",
+  "result": {
+    "releases": [
+      {
+        "name": "27",
+        "label": "macOS 27 (Golden Gate)",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "26",
+        "label": "macOS 26 (Tahoe)",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "15",
+        "label": "macOS 15 (Sequoia)",
+        "isEol": false,
+        "eolFrom": null
+      },
+      {
+        "name": "14",
+        "label": "macOS 14 (Sonoma)",
+        "isEol": true,
+        "eolFrom": "2026-09-14"
+      },
+      {
+        "name": "13",
+        "label": "macOS 13 (Ventura)",
+        "isEol": true,
+        "eolFrom": "2025-09-15"
+      },
+      {
+        "name": "12",
+        "label": "macOS 12 (Monterey)",
+        "isEol": true,
+        "eolFrom": "2024-09-16"
+      },
+      {
+        "name": "11",
+        "label": "macOS 11 (Big Sur)",
+        "isEol": true,
+        "eolFrom": "2026-02-02"
+      },
+      {
+        "name": "10.15",
+        "label": "macOS 10.15 (Catalina)",
+        "isEol": true,
+        "eolFrom": "2026-02-02"
+      },
+      {
+        "name": "10.14",
+        "label": "macOS 10.14 (Mojave)",
+        "isEol": true,
+        "eolFrom": "2021-10-25"
+      },
+      {
+        "name": "10.13",
+        "label": "macOS 10.13 (High Sierra)",
+        "isEol": true,
+        "eolFrom": "2020-12-01"
+      },
+      {
+        "name": "10.12",
+        "label": "macOS 10.12 (Sierra)",
+        "isEol": true,
+        "eolFrom": "2019-10-01"
+      },
+      {
+        "name": "10.11",
+        "label": "OS X 10.11 (El Capitan)",
+        "isEol": true,
+        "eolFrom": "2018-12-01"
+      },
+      {
+        "name": "10.10",
+        "label": "OS X 10.10 (Yosemite)",
+        "isEol": true,
+        "eolFrom": "2017-08-01"
+      },
+      {
+        "name": "10.9",
+        "label": "OS X 10.9 (Mavericks)",
+        "isEol": true,
+        "eolFrom": "2016-12-01"
+      },
+      {
+        "name": "10.8",
+        "label": "OS X 10.8 (Mountain Lion)",
+        "isEol": true,
+        "eolFrom": "2015-08-13"
+      },
+      {
+        "name": "10.7",
+        "label": "Mac OS X 10.7 (Lion)",
+        "isEol": true,
+        "eolFrom": "2012-10-04"
+      },
+      {
+        "name": "10.6",
+        "label": "Mac OS X 10.6 (Snow Leopard)",
+        "isEol": true,
+        "eolFrom": "2011-07-25"
+      },
+      {
+        "name": "10.5",
+        "label": "Mac OS X 10.5 (Leopard)",
+        "isEol": true,
+        "eolFrom": "2009-08-13"
+      },
+      {
+        "name": "10.4",
+        "label": "Mac OS X 10.4 (Tiger)",
+        "isEol": true,
+        "eolFrom": "2007-11-14"
+      },
+      {
+        "name": "10.3",
+        "label": "Mac OS X 10.3 (Panther)",
+        "isEol": true,
+        "eolFrom": "2005-04-15"
+      },
+      {
+        "name": "10.2",
+        "label": "Mac OS X 10.2 (Jaguar)",
+        "isEol": true,
+        "eolFrom": "2003-10-03"
+      },
+      {
+        "name": "10.1",
+        "label": "Mac OS X 10.1 (Puma)",
+        "isEol": true,
+        "eolFrom": "2002-06-06"
+      },
+      {
+        "name": "10.0",
+        "label": "Mac OS X 10.0 (Cheetah)",
+        "isEol": true,
+        "eolFrom": "2001-06-22"
+      }
+    ]
+  }
+}
