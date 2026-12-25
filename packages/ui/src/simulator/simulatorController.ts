@@ -66,6 +66,11 @@ export interface SimulatorController {
   setBatteryRaw: (raw: number) => void;
   stepOn: () => void;
   stepOff: () => void;
+  /**
+   * Reads back what the body's own schedule changed (a scenario stepping on
+   * or off, or changing the mass), so the controls show the running state.
+   */
+  sync: () => void;
 }
 
 export interface SimulatorControllerOptions {
@@ -89,8 +94,17 @@ export function createSimulatorController({
 }: SimulatorControllerOptions = {}): SimulatorController {
   const store = createStore<SimulatorState>()(() => ({ scenario: 'demo', seed: 1, live: null }));
   let running: { transport: SimTransport; body: BodySimulator } | null = null;
+  /** The pending release of a front-button press, if any. */
+  let release: unknown = null;
+
+  function cancelRelease() {
+    if (release === null) return;
+    scheduler.clearTimeout(release);
+    release = null;
+  }
 
   function start(): SimTransport {
+    cancelRelease();
     running?.body.stop();
     const { scenario, seed } = store.getState();
     let swayScale = 1;
@@ -147,12 +161,15 @@ export function createSimulatorController({
     pressButton: () => {
       const board = running?.transport.board;
       if (board === undefined) return;
+      cancelRelease();
       board.setButton(true);
-      scheduler.setTimeout(() => {
+      release = scheduler.setTimeout(() => {
+        release = null;
         board.setButton(false);
       }, PRESS_MS);
     },
     dropConnection: () => {
+      cancelRelease();
       running?.transport.board.powerOff();
     },
     setMass: (massKg) => {
@@ -189,6 +206,13 @@ export function createSimulatorController({
       live({ onBoard: false }, (r) => {
         r.body.stepOff();
       });
+    },
+    sync: () => {
+      const current = store.getState().live;
+      if (running === null || current === null) return;
+      const { massKg, onBoard } = running.body.state;
+      if (massKg === current.massKg && onBoard === current.onBoard) return;
+      store.setState({ live: { ...current, massKg, onBoard } });
     },
   };
 }

@@ -39,6 +39,9 @@ test('a scenario changes the simulated board: simple weighing reaches 70 kg', as
     .poll(async () => kgOf(await page.getByTestId('total-kg').textContent()), { timeout: 8000 })
     .toBeGreaterThan(69);
   expect(kgOf(await page.getByTestId('total-kg').textContent())).toBeLessThan(71);
+  // The scenario stepped on by itself: the step buttons follow it.
+  await expect(panel.getByRole('button', { name: 'Step off', exact: true })).toBeEnabled();
+  await expect(panel.getByRole('button', { name: 'Step on', exact: true })).toBeDisabled();
 });
 
 test('the front button and a dropped connection reach the screen', async ({ page }) => {

@@ -2,7 +2,7 @@
 import { BoardSession } from '@balancelab/device';
 import { SimTransport } from '@balancelab/simulator';
 import { VirtualScheduler } from '@balancelab/transport/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createSimulatorController, SIMULATOR_SCENARIOS } from './simulatorController.ts';
 
 const run = async (scheduler: VirtualScheduler, ms: number) => {
@@ -163,5 +163,41 @@ describe('simulator controller (spec §9, #23)', () => {
       batteryRaw: 0x69,
       onBoard: true,
     });
+  });
+  it('sync() reads back what a scenario did to the body (step-on at 1 s)', async () => {
+    const { sim, open, scheduler } = rig();
+    sim.setScenario('simple-weighing');
+    await open();
+    sim.sync();
+    expect(sim.store.getState().live).toMatchObject({ onBoard: false, massKg: 70 });
+    scheduler.advance(2500);
+    sim.sync();
+    expect(sim.store.getState().live).toMatchObject({ onBoard: true, massKg: 70 });
+  });
+
+  it('sync() keeps the same state object when nothing changed', async () => {
+    const { sim, open } = rig();
+    await open();
+    const before = sim.store.getState();
+    sim.sync();
+    expect(sim.store.getState()).toBe(before);
+  });
+
+  it('a new transport or a drop clears a pending button release', async () => {
+    const { sim, open, scheduler } = rig();
+    await open();
+    const set = vi.spyOn(scheduler, 'setTimeout');
+    const cleared = vi.spyOn(scheduler, 'clearTimeout');
+    const press = () => {
+      set.mockClear();
+      sim.pressButton();
+      return set.mock.results.at(-1)?.value as unknown;
+    };
+    const first = press();
+    sim.dropConnection();
+    expect(cleared).toHaveBeenCalledWith(first);
+    const second = press();
+    await open();
+    expect(cleared).toHaveBeenCalledWith(second);
   });
 });

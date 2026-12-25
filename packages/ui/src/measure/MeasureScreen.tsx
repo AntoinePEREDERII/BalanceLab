@@ -5,6 +5,7 @@
  * Driven by Frames from packages/device: the UI parses no bytes.
  */
 import type { Quad } from '@balancelab/device';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../components/Badge.tsx';
 import { buttonVariants } from '../components/Button.tsx';
@@ -35,6 +36,12 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
   const simulator = useSimulator();
   const live = phase === 'streaming' || phase === 'reconnecting';
   const snapshot = useLiveSnapshot(live ? session : null, { interrupted, lowBattery }, clock);
+  const seq = snapshot?.seq;
+  const showSimulator = simulator !== null && pathId === 'simulator';
+  // At most once per rendered frame: the controls follow what a scenario does on its own.
+  useEffect(() => {
+    if (showSimulator && seq !== undefined) simulator.sync();
+  }, [showSimulator, simulator, seq]);
   const kg = new Intl.NumberFormat(i18n.language, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -141,9 +148,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
         </div>
       </div>
       <p className="text-sm text-fg-muted">{t('measure.limits')}</p>
-      {simulator !== null && pathId === 'simulator' ? (
-        <SimulatorPanel simulator={simulator} />
-      ) : null}
+      {showSimulator ? <SimulatorPanel simulator={simulator} /> : null}
     </div>
   );
 }
