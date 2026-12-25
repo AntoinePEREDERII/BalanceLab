@@ -11,5 +11,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@balancelab/link-protocol": "workspace:*"
   }
 }

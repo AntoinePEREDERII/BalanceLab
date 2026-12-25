@@ -331,7 +331,11 @@ importers:
 
   packages/storage: {}
 
-  packages/transport: {}
+  packages/transport:
+    dependencies:
+      '@balancelab/link-protocol':
+        specifier: workspace:*
+        version: link:../link-protocol
 
   packages/ui:
     dependencies:
