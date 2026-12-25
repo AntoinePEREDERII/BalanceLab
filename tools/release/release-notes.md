@@ -15,7 +15,7 @@ These builds are not code-signed yet, so the system asks for a confirmation the 
 - **macOS:** open the app once and close the warning. Then go to *System Settings → Privacy & Security* and click *Open Anyway*.
 - **Linux (AppImage):** make the file executable (`chmod +x`), then open it.
 
-`SHA256SUMS.txt` lists the checksum of every file.
+`SHA256SUMS.txt` lists the checksum of every file. `…_amd64.AppImage-libraries.tar.gz` lists the system libraries inside the AppImage, with their licenses: you do not need it to use the app.
 
 > BalanceLab is not a medical device. It is a support tool for assessment and rehabilitation and does not provide any diagnosis.
 >
@@ -38,7 +38,7 @@ Ces versions ne sont pas encore signées ; le système demande donc une confirma
 - **macOS :** ouvrez l'application une fois et fermez l'avertissement. Allez ensuite dans *Réglages Système → Confidentialité et sécurité* et cliquez sur *Ouvrir quand même*.
 - **Linux (AppImage) :** rendez le fichier exécutable (`chmod +x`), puis ouvrez-le.
 
-`SHA256SUMS.txt` donne la somme de contrôle de chaque fichier.
+`SHA256SUMS.txt` donne la somme de contrôle de chaque fichier. `…_amd64.AppImage-libraries.tar.gz` liste les bibliothèques système contenues dans l'AppImage et leurs licences : vous n'en avez pas besoin pour utiliser l'application.
 
 > BalanceLab n'est pas un dispositif médical. C'est un outil d'aide à l'évaluation et à la rééducation ; il ne fournit aucun diagnostic.
 >
