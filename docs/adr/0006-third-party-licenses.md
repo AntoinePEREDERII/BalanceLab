@@ -1,6 +1,6 @@
 # ADR-006: Third-party licenses beyond the standard list
 
-- **Status:** cases 1 to 3 accepted by the owner on 2026-12-24. Case 4 is **proposed** (issue #98) and waits for the owner.
+- **Status:** accepted by the owner: cases 1 to 3 on 2026-12-24, case 4 (issue #98) on 2026-12-25.
 - **Date:** 2026-12-24
 - **Issue:** #27
 - **Rules:** `.claude/rules/clean-room.md`, "Dependencies": a license outside MIT, BSD, Apache-2.0, ISC, Zlib and MPL-2.0 needs an ADR and the owner's approval.
@@ -19,7 +19,7 @@
 1. **Accept Unicode-3.0** as a dependency license. It is a permissive license approved by the Open Source Initiative. Its condition is to keep the notice, which `THIRD_PARTY_NOTICES.md` does.
 2. **Keep the `.AppImage`**, with the code of the libraries unchanged and as separate shared files. The packaging tool only strips their symbols and sets where they look for each other. Each release lists them with their exact versions, license texts and sources. The LGPL allows this use by an MIT application; it does not change BalanceLab's own license.
 3. **Accept 0BSD** as a dependency license. It is approved by the Open Source Initiative and has no condition, not even keeping the notice.
-4. **Proposed: keep `libjbig0` in the `.AppImage`.** The GPL allows its redistribution, and the MIT license is compatible with it. The release gives its license text and a link to its exact source code. BalanceLab's own code stays under MIT.
+4. **Keep `libjbig0`** in the `.AppImage`. The GPL allows its redistribution, and the MIT license is compatible with it. The release gives its license text and a link to its exact source code. BalanceLab's own code stays under MIT.
 
 Every other license outside the list stays refused: the check fails in CI.
 

@@ -42,6 +42,7 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [basic-udev](https://github.com/xobs/basic-udev) | 0.1.3 | MIT |
 | [bit-set](https://github.com/contain-rs/bit-vec) | 0.11.1 | MIT |
 | [bit-vec](https://github.com/contain-rs/bit-vec) | 0.10.2 | MIT |
+| [bitflags](https://github.com/bitflags/bitflags) | 1.3.2 | MIT |
 | [bitflags](https://github.com/bitflags/bitflags) | 2.13.2 | MIT |
 | [block2](https://github.com/madsmtm/objc2) | 0.6.2 | MIT |
 | [brotli](https://github.com/dropbox/rust-brotli) | 9.1.6 | BSD-3-Clause, MIT |
@@ -131,6 +132,7 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [idna_adapter](https://github.com/hsivonen/idna_adapter) | 1.2.2 | MIT |
 | [indexmap](https://github.com/indexmap-rs/indexmap) | 2.15.0 | MIT |
 | [infer](https://github.com/bojand/infer) | 0.22.0 | MIT |
+| [io-kit-sys](https://github.com/jtakakura/io-kit-rs) | 0.4.1 | MIT |
 | [itoa](https://github.com/dtolnay/itoa) | 1.0.19 | MIT |
 | [javascriptcore-rs](https://github.com/tauri-apps/javascriptcore-rs) | 2.1.0 | MIT |
 | [javascriptcore-rs-sys](https://github.com/tauri-apps/javascriptcore-rs) | 2.1.0 | MIT |
@@ -142,9 +144,12 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [libc](https://github.com/rust-lang/libc) | 0.2.191 | MIT |
 | [libdbus-sys](https://github.com/diwic/dbus-rs) | 0.2.7 | MIT |
 | [libloading](https://github.com/nagisa/rust_libloading/) | 0.9.1 | ISC |
+| [libudev](https://github.com/dcuddeback/libudev-rs) | 0.3.0 | MIT |
+| [libudev-sys](https://github.com/dcuddeback/libudev-sys) | 0.1.4 | MIT |
 | [litemap](https://github.com/unicode-org/icu4x) | 0.8.3 | Unicode-3.0 |
 | [lock_api](https://github.com/Amanieu/parking_lot) | 0.4.14 | MIT |
 | [log](https://github.com/rust-lang/log) | 0.4.35 | MIT |
+| [mach2](https://github.com/JohnTitor/mach2) | 0.4.3 | MIT |
 | [markup5ever](https://github.com/servo/html5ever) | 0.40.0 | MIT |
 | [memchr](https://github.com/BurntSushi/memchr) | 2.8.4 | MIT |
 | [memoffset](https://github.com/Gilnaa/memoffset) | 0.9.1 | MIT |
@@ -154,6 +159,7 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [mio](https://github.com/tokio-rs/mio) | 1.2.6 | MIT |
 | [muda](https://github.com/tauri-apps/muda) | 0.22.3 | MIT |
 | [new_debug_unreachable](https://github.com/mbrubeck/rust-debug-unreachable) | 1.0.6 | MIT |
+| [nix](https://github.com/nix-rust/nix) | 0.26.4 | MIT |
 | [nix](https://github.com/nix-rust/nix) | 0.30.1 | MIT |
 | [num-conv](https://github.com/jhpratt/num-conv) | 0.2.2 | MIT |
 | [objc2](https://github.com/madsmtm/objc2) | 0.6.5 | MIT |
@@ -203,6 +209,7 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [serde_spanned](https://github.com/toml-rs/toml) | 1.1.3 | MIT |
 | [serde_with](https://github.com/jonasbb/serde_with/) | 3.25.0 | MIT |
 | [serialize-to-javascript](https://github.com/chippers/serialize-to-javascript) | 0.1.2 | MIT |
+| [serialport](https://github.com/serialport/serialport-rs) | 4.10.1 | MPL-2.0 |
 | [servo_arc](https://github.com/servo/stylo) | 0.5.0 | MIT |
 | [simd-adler32](https://github.com/mcountryman/simd-adler32) | 0.3.10 | MIT |
 | [siphasher](https://github.com/jedisct1/rust-siphash) | 1.0.5 | MIT |
@@ -231,6 +238,7 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [toml_writer](https://github.com/toml-rs/toml) | 1.2.0+spec-1.1.0 | MIT |
 | [tray-icon](https://github.com/tauri-apps/tray-icon) | 0.27.0 | MIT |
 | [typeid](https://github.com/dtolnay/typeid) | 1.0.3 | MIT |
+| [unescaper](https://github.com/hack-ink/unescaper) | 0.1.10 | MIT |
 | [unicode-ident](https://github.com/dtolnay/unicode-ident) | 1.0.27 | MIT, Unicode-3.0 |
 | [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) | 1.14.0 | MIT |
 | [url](https://github.com/servo/rust-url) | 2.5.9 | MIT |
@@ -257,9 +265,13 @@ BalanceLab is MIT-licensed (see `LICENSE`). It ships with the open-source packag
 | [windows-result](https://github.com/microsoft/windows-rs) | 0.4.1 | MIT |
 | [windows-strings](https://github.com/microsoft/windows-rs) | 0.5.1 | MIT |
 | [windows-sys](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT |
+| [windows-sys](https://github.com/microsoft/windows-rs) | 0.52.0 | MIT |
 | [windows-sys](https://github.com/microsoft/windows-rs) | 0.61.2 | MIT |
+| [windows-targets](https://github.com/microsoft/windows-rs) | 0.52.6 | MIT |
 | [windows-threading](https://github.com/microsoft/windows-rs) | 0.2.1 | MIT |
 | [windows-version](https://github.com/microsoft/windows-rs) | 0.1.7 | MIT |
+| [windows_aarch64_msvc](https://github.com/microsoft/windows-rs) | 0.52.6 | MIT |
+| [windows_x86_64_msvc](https://github.com/microsoft/windows-rs) | 0.52.6 | MIT |
 | [winnow](https://github.com/winnow-rs/winnow) | 1.0.5 | MIT |
 | [writeable](https://github.com/unicode-org/icu4x) | 0.6.4 | Unicode-3.0 |
 | [wry](https://github.com/tauri-apps/wry) | 0.58.2 | MIT |
@@ -533,7 +545,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 `````
 
-### bitflags 2.13.2, glob 0.3.4, log 0.4.35, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12
+### bitflags 1.3.2, bitflags 2.13.2, glob 0.3.4, log 0.4.35, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12
 
 `````text
 Copyright (c) 2014 The Rust Project Developers
@@ -3250,6 +3262,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `````
 
+### io-kit-sys 0.4.1
+
+`````text
+Copyright (c) 2017-2018 Junji Takakura
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+`````
+
 ### javascriptcore-rs 2.1.0
 
 `````text
@@ -3453,6 +3477,31 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 `````
 
+### libudev 0.3.0, libudev-sys 0.1.4
+
+`````text
+Copyright (c) 2015 David Cuddeback
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+`````
+
 ### lock_api 0.4.14, parking_lot 0.12.5, parking_lot_core 0.9.12
 
 `````text
@@ -3529,6 +3578,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+`````
+
+### mach2 0.4.3
+
+`````text
+Copyright (c) 2019 Nick Fitzgerald, 2021 Yuki Okushi
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 `````
 
 ### memoffset 0.9.1
@@ -3742,7 +3821,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 `````
 
-### nix 0.30.1
+### nix 0.26.4, nix 0.30.1
 
 `````text
 The MIT License (MIT)
@@ -4581,6 +4660,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `````
 
+### serialport 4.10.1
+
+`````text
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+`````
+
 ### simd-adler32 0.3.10
 
 `````text
@@ -4910,6 +4996,32 @@ PackageDownloadLocation: git://github.com/tauri-apps/tray-icon
 PackageDownloadLocation: git+https://github.com/tauri-apps/tray-icon.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
+`````
+
+### unescaper 0.1.10
+
+`````text
+MIT License
+
+Copyright (c) 2023 Hack Ink
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 `````
 
 ### unicode-ident 1.0.27
@@ -5251,7 +5363,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 `````
 
-### windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7
+### windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-link 0.101.0, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_aarch64_msvc 0.52.6, windows_x86_64_msvc 0.52.6
 
 `````text
 MIT License
