@@ -55,3 +55,31 @@ const { transport } = startScenario('romberg', { scheduler, seed: 42 });
 ## Board models
 
 The level 2 board fields (PRT-15 timing, loss and bursts, dropouts, drift, battery drain) are described in [`docs/protocol/verify-on-hardware.md`](../protocol/verify-on-hardware.md#simulator-assumptions-to-compare-with-the-real-board), with what J+21 checks against the real board.
+
+## Live controls
+
+The simulator control panel (#23) changes a running board and body through these calls. Each change takes effect from the next body step (2 ms) or the next report. None restarts a random stream: the same seed and the same calls at the same virtual times give the same reports.
+
+```ts
+const { transport, body } = startScenario('simple-weighing', { scheduler, seed: 1 });
+body.update({ massKg: 80, rightShare: 0.6 }); // also footSpacingMm, feetYMm
+body.setSway('eyes-closed'); // or { stdMm: { x, y }, tauS }, or null to go back to the script
+body.setCopOffset({ x: 40, y: -20 }); // mm, added to the mean COP
+body.stepOff(); // the load ramps to 0 from now (default 800 ms)
+body.stepOn(); // and back to the mass
+body.state; // { massKg, rightShare, copOffsetMm, sway, onBoard }
+transport.board.setNoise(3); // raw counts
+transport.board.setBattery({ batteryRaw: 0x70, statusBattery: 0x90, batteryLow: true });
+```
+
+| Call | Notes |
+|---|---|
+| `update` | Scripted events keep their times; a `shift` event moves from the new share. |
+| `setSway` | Wins over the configuration and its `condition` events until called with `null`. The OU process carries on and widens or narrows towards the new values. |
+| `stepOn`, `stepOff` | A smoothstep ramp from the current load, multiplied with the scripted load. Before a scripted `step-on`, nobody is on the board, so `stepOn` shows nothing until then. |
+| `setNoise` | The standard deviation of the noise added to each raw sensor value. |
+| `setBattery` | Fields left out keep their current value. The profile's battery drain restarts from that value and from now. |
+
+Calling `body.start()` again restarts from time 0: it resets the `stepOn` and `stepOff` ramp, so the body is on the board again, but keeps `update`, `setSway` and `setCopOffset`.
+
+The board's `profile` stays as it was built; the live values are kept apart and read back with `board.noiseRaw` and `board.battery`. Everything these calls produce is simulated data.
