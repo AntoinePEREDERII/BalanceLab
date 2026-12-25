@@ -13,4 +13,15 @@ Les valeurs sont indicatives. La planche est un capteur de niveau recherche (env
 
 Dans la démo web, le simulateur porte une charge synthétique fixe de 74 kg ; ce n'est pas l'enregistrement d'une personne.
 
+## Commandes du simulateur
+
+Dans la démo web et dans le mode développement de l'application de bureau, l'écran Mesure affiche aussi les commandes du simulateur quand le simulateur est connecté. Elles sont masquées dans les versions de production de l'application de bureau.
+
+- **Scénario** : la démo (une charge immobile de 74 kg) ou l'un des scénarios du simulateur.
+- **Graine** : la graine utilisée s'affiche sous les commandes. Saisissez une graine et appuyez sur **Redémarrer avec cette graine** pour rejouer la même séquence.
+- **Curseurs** : masse, oscillation, décalage du CdP en x et en y, bruit des capteurs et octet des piles.
+- **Boutons** : monter sur la planche, descendre de la planche, appuyer sur le bouton avant et couper la connexion.
+
+Toutes les valeurs du simulateur sont synthétiques.
+
 BalanceLab n'est pas un dispositif médical. C'est un outil d'aide à l'évaluation et à la rééducation ; il ne fournit aucun diagnostic.
