@@ -13,5 +13,9 @@
   },
   "dependencies": {
     "@balancelab/device": "workspace:*"
+  },
+  "devDependencies": {
+    "@balancelab/simulator": "workspace:*",
+    "@balancelab/transport": "workspace:*"
   }
 }

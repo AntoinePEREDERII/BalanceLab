@@ -4,7 +4,7 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 
 | Check name | Workflow | What it runs | `protect-main` | `protect-dev` |
 |---|---|---|---|---|
-| `typescript` | `.github/workflows/ci.yml` | ESLint + Prettier, `tsc` in every package, Vitest with the 90 % coverage threshold on the core packages, `pnpm build` | required | required |
+| `typescript` | `.github/workflows/ci.yml` | ESLint + Prettier, `tsc` in every package, Vitest with the 90 % coverage threshold on the core packages, the platform-watch tests, `pnpm build` | required | required |
 | `e2e` | `.github/workflows/ci.yml` | Playwright smoke test on the web build (Chromium, Linux) | required | required |
 | `rust (ubuntu-latest)` | `.github/workflows/ci.yml` | builds the desktop frontend, then `cargo fmt --check`, `clippy -D warnings`, `cargo test` on the whole workspace, the Tauri app included, on Linux | required | required |
 | `rust (windows-latest)` | `.github/workflows/ci.yml` | the same on Windows | required | required |
@@ -13,7 +13,7 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 | `installers / all installers` | `.github/workflows/release.yml` | builds the installers on Windows x64 and ARM64, macOS and Linux, runs the macOS architecture guard, then checks the list of files | required | — |
 | `review-gate` | `.github/workflows/review-gate.yml` | the `review:approved` label (spec §16.5) | — | required |
 
-The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run only after a push to `dev` or `main`, never on a pull request. Do not add them to a ruleset.
+The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run only after a push to `dev` or `main`, never on a pull request. The `platform watch` job of `.github/workflows/platform-watch.yml` runs once a month. The `project sync` job of `.github/workflows/project-sync.yml` only updates the Projects board, and a newer run cancels it. Do not add them to a ruleset.
 
 ## Rules for these names
 

@@ -42,6 +42,15 @@ pub enum NativeError {
         #[serde(skip_serializing_if = "Option::is_none")]
         advice: Option<Vec<&'static str>>,
     },
+    /// A Link serial port error (spec §11: Link unplugged or not found).
+    Serial {
+        /// Name of the command.
+        command: &'static str,
+        /// `plugInLink`, `closeOtherApp` or `replugLink`; the UI shows its own text.
+        remedy: &'static str,
+        /// The system's message, for the diagnostics.
+        message: String,
+    },
 }
 
 impl NativeError {
@@ -72,6 +81,16 @@ impl NativeError {
             message: message.into(),
             failure: None,
             advice: None,
+        }
+    }
+
+    /// From a Link serial port error.
+    #[must_use]
+    pub fn from_serial(command: &'static str, error: &bl_native_serial::SerialError) -> Self {
+        Self::Serial {
+            command,
+            remedy: crate::serial::remedy(error.kind),
+            message: error.message.clone(),
         }
     }
 
@@ -112,7 +131,8 @@ impl std::fmt::Display for NativeError {
         match self {
             Self::NotImplemented { message, .. }
             | Self::InvalidArgument { message, .. }
-            | Self::Bluetooth { message, .. } => f.write_str(message),
+            | Self::Bluetooth { message, .. }
+            | Self::Serial { message, .. } => f.write_str(message),
         }
     }
 }

@@ -3,6 +3,7 @@
  * per animation frame (MES-01: rendering is decoupled from the report rate).
  */
 import type { Frame, SessionStats } from '@balancelab/device';
+import { WeighingMonitor } from '@balancelab/signal';
 import { useEffect, useRef, useState } from 'react';
 import { LiveView, type LiveContext, type LiveSnapshot } from './liveView.ts';
 
@@ -10,6 +11,18 @@ import { LiveView, type LiveContext, type LiveSnapshot } from './liveView.ts';
 export interface FrameSource {
   onFrame: (listener: (frame: Frame) => void) => () => void;
   readonly stats: SessionStats;
+}
+
+const monitors = new WeakMap<FrameSource, WeighingMonitor>();
+
+/** One weighing monitor per session, so the tare survives leaving the screen. */
+export function weighingFor(source: FrameSource): WeighingMonitor {
+  let monitor = monitors.get(source);
+  if (monitor === undefined) {
+    monitor = new WeighingMonitor();
+    monitors.set(source, monitor);
+  }
+  return monitor;
 }
 
 export interface AnimationClock {
@@ -36,7 +49,7 @@ export function useLiveSnapshot(
   useEffect(() => {
     setSnapshot(null);
     if (source === null) return;
-    const view = new LiveView();
+    const view = new LiveView({ monitor: weighingFor(source) });
     const unsubscribe = source.onFrame((frame) => {
       view.push(frame); // no React work at the report rate
     });

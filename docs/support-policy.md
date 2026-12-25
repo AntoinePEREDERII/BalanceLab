@@ -20,9 +20,12 @@
 | Date | What | Effect |
 |---|---|---|
 | to decide at the next review | Ubuntu 26.04 LTS, released on 2026-04-23 | Not tested yet, so not supported yet. |
-| 2027-06-01 | Ubuntu 22.04 LTS leaves standard support | It leaves this policy, and the Linux builds move to a newer Ubuntu. |
+| 2027-04-17 | GitHub removes its Ubuntu 22.04 runner, which builds our Linux app | The Linux build moves before this date. Ubuntu 22.04 stays supported until June only if the new build still runs on it. |
+| 2027-06-01 | Ubuntu 22.04 LTS leaves standard support | It leaves this policy. |
 | 2027-10-12 | Windows 11 24H2 and 25H2 end for some editions | Update Windows 11 to a newer version. |
 | autumn 2027 | next major macOS version | macOS 15 leaves this policy. |
+
+A [monthly workflow](../.github/workflows/platform-watch.yml) reads endoflife.date and opens a `platform-watch` issue 6 months before an end of life that affects this page. The versions it watches are in `tools/platform-watch/watch.json`: change that file together with this page. ESP-IDF is not on endoflife.date, so check it at each review.
 
 ## Web demo
 

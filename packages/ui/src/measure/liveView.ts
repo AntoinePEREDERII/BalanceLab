@@ -1,11 +1,11 @@
 /**
- * The live view model of the Measure screen (MES-01): the latest Frame, a
- * short COP trail, packet loss and the quality flag. Frames arrive at the
+ * The live view model of the Measure screen (MES-01, MES-02): the latest
+ * Frame, the weighing state, a short COP trail, packet loss and the quality flag. Frames arrive at the
  * report rate; the screen reads a snapshot once per animation frame, so the
  * two rates stay decoupled.
  */
 import type { Frame, Quad, SessionStats } from '@balancelab/device';
-import type { QualityFlag } from '../components/QualityBadge.tsx';
+import { WeighingMonitor, type QualityFlag, type WeighingState } from '@balancelab/signal';
 
 export interface LiveContext {
   /** Spec §11: the connection was lost during this session. */
@@ -21,8 +21,11 @@ export interface CopPoint {
 
 export interface LiveSnapshot {
   seq: number;
+  /** Net of the tare, like `totalKg`. */
   kg: Quad<number>;
   totalKg: number;
+  /** The locked weight carries its own quality flag, for the second it was averaged over. */
+  weighing: Pick<WeighingState, 'phase' | 'locked'>;
   /** Null when the total is below copMinKg (spec §6.4). */
   cop: CopPoint | null;
   /** Oldest first; broken at a null COP or a gap, so no line crosses missing data. */
@@ -35,18 +38,37 @@ export interface LiveSnapshot {
 export interface LiveViewOptions {
   /** How long the COP trail lasts. Default 1 s. */
   trailMs?: number;
+  /** Kept outside when the tare must outlive the view. */
+  monitor?: WeighingMonitor;
 }
 
-/**
- * Spec §10.5: one flag per result, the most serious first. `noisy` needs a
- * signal-quality rule from packages/signal and is not derived here.
- */
+/** Spec §10.5: one flag per result, the most serious one. Least serious first. */
+const SEVERITY: readonly QualityFlag[] = [
+  'complete',
+  'noisy',
+  'interrupted',
+  'low-battery',
+  'clipped',
+  'overload',
+];
+
+function worst(...flags: QualityFlag[]): QualityFlag {
+  return flags.reduce((a, b) => (SEVERITY.indexOf(b) > SEVERITY.indexOf(a) ? b : a));
+}
+
+function contextQuality(context: LiveContext): QualityFlag {
+  if (context.lowBattery === true) return 'low-battery';
+  return context.interrupted ? 'interrupted' : 'complete';
+}
+
+/** Flag of the live values. `noisy` needs a window of frames, so only a locked weight can have it. */
 export function qualityOf(frame: Frame, context: LiveContext): QualityFlag {
-  if (frame.flags.overload === true) return 'overload';
-  if (frame.flags.clamped === true) return 'clipped';
-  if (frame.flags.lowBattery === true || context.lowBattery === true) return 'low-battery';
-  if (context.interrupted) return 'interrupted';
-  return 'complete';
+  return worst(
+    contextQuality(context),
+    frame.flags.lowBattery === true ? 'low-battery' : 'complete',
+    frame.flags.clamped === true ? 'clipped' : 'complete',
+    frame.flags.overload === true ? 'overload' : 'complete',
+  );
 }
 
 interface TrailPoint extends CopPoint {
@@ -55,15 +77,17 @@ interface TrailPoint extends CopPoint {
 
 export class LiveView {
   readonly #trailUs: number;
-  #latest: Frame | null = null;
+  readonly #monitor: WeighingMonitor;
+  #latest: { frame: Frame; weighing: WeighingState } | null = null;
   #trail: TrailPoint[] = [];
 
   constructor(options: LiveViewOptions = {}) {
     this.#trailUs = (options.trailMs ?? 1000) * 1000;
+    this.#monitor = options.monitor ?? new WeighingMonitor();
   }
 
   push(frame: Frame): void {
-    this.#latest = frame;
+    this.#latest = { frame, weighing: this.#monitor.push(frame) };
     if (frame.cop === null || frame.flags.gapBefore === true) this.#trail = [];
     if (frame.cop !== null) this.#trail.push({ ...frame.cop, tUs: frame.tUs });
     const oldest = frame.tUs - this.#trailUs;
@@ -72,12 +96,19 @@ export class LiveView {
   }
 
   snapshot(stats: SessionStats, context: LiveContext): LiveSnapshot | null {
-    const f = this.#latest;
-    if (f === null) return null;
+    if (this.#latest === null) return null;
+    const { frame: f, weighing: w } = this.#latest;
     return {
       seq: f.seq,
-      kg: f.kg,
-      totalKg: f.totalKg,
+      kg: w.sensorsKg,
+      totalKg: w.currentKg,
+      weighing: {
+        phase: w.phase,
+        locked:
+          w.locked === null
+            ? null
+            : { ...w.locked, quality: worst(w.locked.quality, contextQuality(context)) },
+      },
       cop: f.cop,
       trail: this.#trail.map(({ xMm, yMm }) => ({ xMm, yMm })),
       quality: qualityOf(f, context),

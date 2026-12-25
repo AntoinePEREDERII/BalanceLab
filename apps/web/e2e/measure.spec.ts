@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-import { openWith } from './fixtures.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { choose, openWith } from './fixtures.ts';
 
 test.use({ locale: 'en-US' });
 
@@ -17,8 +17,12 @@ const KG_TOLERANCE = 0.051;
 
 const kgOf = (text: string | null) => Number.parseFloat((text ?? '').replace(' kg', ''));
 
-test('Measure shows the live values of the simulator (#22)', async ({ page }) => {
+async function connectSimulator(page: Page) {
   await openWith(page, { firstRunAccepted: true }, '#/measure');
+  await connectSimulatorFromHere(page);
+}
+
+async function connectSimulatorFromHere(page: Page) {
   await expect(page.getByRole('heading', { name: 'No board connected' })).toBeVisible();
   await page.getByRole('link', { name: 'Open Connection' }).click();
   await page.getByRole('button', { name: 'Connect: Simulator' }).click();
@@ -26,6 +30,10 @@ test('Measure shows the live values of the simulator (#22)', async ({ page }) =>
     'Connected',
   );
   await page.getByRole('navigation').getByRole('link', { name: 'Measure', exact: true }).click();
+}
+
+test('Measure shows the live values of the simulator (#22)', async ({ page }) => {
+  await connectSimulator(page);
 
   const total = page.getByTestId('total-kg');
   await expect(total).toHaveText(/kg$/);
@@ -45,6 +53,31 @@ test('Measure shows the live values of the simulator (#22)', async ({ page }) =>
   );
   await expect(page.getByText('Simulated data', { exact: true })).toBeVisible();
   await expect(page.getByTestId('packet-loss')).toHaveText(/%$/);
+
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test('the weight locks when still, in kg or lb, and a tare needs an empty board (#24)', async ({
+  page,
+}) => {
+  await connectSimulator(page);
+  await expect(page.getByTestId('weighing-phase')).toHaveText('Stable');
+  const total = page.getByTestId('total-kg');
+  expect(Math.abs(kgOf(await total.textContent()) - 74)).toBeLessThan(KG_TOLERANCE);
+  await expect(page.getByTestId('weight-announcement')).toHaveText(
+    /^Stable weight: 7\d\.\d kg\. Quality: Complete\.$/,
+  );
+
+  await choose(page, 'lb');
+  await expect(total).toHaveText(/^163\.\d lb$/);
+  await page.reload(); // the unit is remembered; the connection is not
+  await connectSimulatorFromHere(page);
+  await expect(total).toHaveText(/ lb$/);
+
+  await page.getByRole('button', { name: 'Tare' }).click();
+  await expect(page.getByText(/^Tare not possible/)).toBeVisible();
+  await expect(total).toHaveText(/^163\.\d lb$/);
 
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(results.violations).toEqual([]);

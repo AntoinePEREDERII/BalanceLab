@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@balancelab/ui": "workspace:*",
+    "esp-web-tools": "10.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

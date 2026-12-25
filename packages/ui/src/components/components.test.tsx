@@ -1,9 +1,10 @@
+import { QUALITY_FLAGS } from '@balancelab/signal';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from '../i18n/index.ts';
 import { Button } from './Button.tsx';
-import { QUALITY_FLAGS, QualityBadge } from './QualityBadge.tsx';
+import { QualityBadge } from './QualityBadge.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
 import { Switch } from './Switch.tsx';
 

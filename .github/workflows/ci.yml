@@ -55,6 +55,9 @@ jobs:
         run: pnpm test:coverage
       - name: Test the board synchronisation
         run: node --test tools/project-sync/
+      # Recorded answers only: no network.
+      - name: Test the platform watch
+        run: node --test tools/platform-watch/
       - name: Build
         run: pnpm build
       - name: Upload the coverage report
@@ -155,6 +158,8 @@ jobs:
         run: firmware/esp32-link/test/host/run.sh "$RUNNER_TEMP/link-host-tests"
       - name: link-cli codec against the shared vectors
         run: python3 tools/firmware/link-cli.py --self-test
+      - name: Flasher bundle script
+        run: python3 tools/firmware/flasher-bundle.py --self-test
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.balancelab/esp-idf
@@ -172,6 +177,8 @@ jobs:
           (cd "$RUNNER_TEMP/link-build" &&
             python -m esptool --chip esp32 merge_bin -o "$out/balancelab-link-esp32.bin" @flash_args)
           cp "$RUNNER_TEMP/link-build/balancelab_link.bin" "$out/"
+          # What the pages workflow publishes beside the web flasher (issue #17).
+          python3 tools/firmware/flasher-bundle.py "$out/balancelab-link-esp32.bin" "$RUNNER_TEMP/flasher"
           echo "LINK_FIRMWARE_DIR=$out" >> "$GITHUB_ENV"
       - name: Upload the firmware
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
