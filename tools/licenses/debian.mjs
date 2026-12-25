@@ -8,7 +8,7 @@ const FREE_COMPONENTS = new Set(['main', 'universe']);
 
 /**
  * Packages whose copyright file gives the GPL for the package as a whole, or mentions it without
- * naming a main license. Each file was read by hand: the value is the license of the library
+ * naming a main license. Each file was read by hand, in the Ubuntu 22.04 version that ships: the value is the license of the library
  * itself. Where the GPL covers other files only, such as tools or build scripts, it is left out.
  */
 export const REVIEWED = {
@@ -21,7 +21,10 @@ export const REVIEWED = {
   libdw1t64: 'LGPL-3+ or GPL-2+',
   libelf1: 'LGPL-3+ or GPL-2+',
   libelf1t64: 'LGPL-3+ or GPL-2+',
+  libffi8: 'MIT',
   libgcrypt20: 'LGPL-2.1+',
+  'libglib2.0-0': 'LGPL-2+',
+  'libglib2.0-dev': 'LGPL-2+',
   libgnutls30: 'LGPL-2.1+',
   libgnutls30t64: 'LGPL-2.1+',
   'libgssapi-krb5-2': 'MIT and other permissive licenses',
@@ -36,7 +39,9 @@ export const REVIEWED = {
   'libkrb5-3': 'MIT and other permissive licenses',
   libkrb5support0: 'MIT and other permissive licenses',
   libmount1: 'LGPL-2.1+',
+  libproxy1v5: 'LGPL-2.1+',
   librtmp1: 'LGPL-2.1+',
+  libselinux1: 'public domain',
   'libtasn1-6': 'LGPL-2.1+',
 };
 
