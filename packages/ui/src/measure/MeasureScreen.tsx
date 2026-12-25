@@ -1,19 +1,20 @@
 /**
- * Measure screen (MES-01, #22): the four sensors in kg, the total, the COP on
+ * Measure screen (MES-01, MES-02): the weight with its stability lock and tare,
+ * the four sensors, the COP on
  * our board diagram, and the battery, connection, quality and packet-loss
  * indicators. Every block of results carries the quality flag (spec §10.5).
  * Driven by Frames from packages/device: the UI parses no bytes.
  */
-import type { Quad } from '@balancelab/device';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '../components/Badge.tsx';
 import { buttonVariants } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import { QualityBadge } from '../components/QualityBadge.tsx';
 import { useConnection } from '../connection/connectionContext.ts';
 import { hrefFor } from '../app/router.ts';
 import { BoardDiagram } from './BoardDiagram.tsx';
-import { useLiveSnapshot, type AnimationClock } from './useLiveSnapshot.ts';
+import { useLiveSnapshot, weighingFor, type AnimationClock } from './useLiveSnapshot.ts';
+import { useWeightFormat } from './useWeightFormat.ts';
+import { WeightCard } from './WeightCard.tsx';
 
 /** Display order: front row, then back row, as on the diagram (Quad order is TR, BR, TL, BL). */
 const SENSORS = [
@@ -32,10 +33,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
   const lowBattery = useConnection((s) => s.lowBattery);
   const live = phase === 'streaming' || phase === 'reconnecting';
   const snapshot = useLiveSnapshot(live ? session : null, { interrupted, lowBattery }, clock);
-  const kg = new Intl.NumberFormat(i18n.language, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  const weight = useWeightFormat();
   const percent = new Intl.NumberFormat(i18n.language, {
     style: 'percent',
     maximumFractionDigits: 1,
@@ -62,17 +60,11 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
 
   return (
     <div className="grid max-w-5xl gap-6">
-      <Card aria-labelledby="total-title" className="flex flex-wrap items-center gap-4">
-        <h2 id="total-title" className="sr-only">
-          {t('measure.total')}
-        </h2>
-        <p className="text-fg-muted">{t('measure.total')}</p>
-        <p className="text-4xl font-bold text-fg tabular-nums" data-testid="total-kg">
-          {snapshot === null ? '–' : `${kg.format(snapshot.totalKg)} kg`}
-        </p>
-        {snapshot !== null ? <QualityBadge flag={snapshot.quality} /> : null}
-        {pathId === 'simulator' ? <Badge tone="info">{t('measure.simulated')}</Badge> : null}
-      </Card>
+      <WeightCard
+        snapshot={snapshot}
+        monitor={session === null ? null : weighingFor(session)}
+        simulated={pathId === 'simulator'}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card aria-labelledby="cop-title">
@@ -101,7 +93,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
                     className="text-xl font-semibold text-fg tabular-nums"
                     data-testid={`sensor-${key}`}
                   >
-                    {snapshot === null ? '–' : `${kg.format(sensorKg(snapshot.kg, index))} kg`}
+                    {snapshot === null ? '–' : weight(snapshot.kg[index])}
                   </dd>
                 </div>
               ))}
@@ -136,8 +128,4 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
       <p className="text-sm text-fg-muted">{t('measure.limits')}</p>
     </div>
   );
-}
-
-function sensorKg(kg: Quad<number>, index: number): number {
-  return kg[index] ?? 0;
 }

@@ -33,7 +33,7 @@ Samples arrive irregularly (PRT-15). The window is one second of time, not a num
 | Unlock: slow drift | \|`m` − locked value\| > 0.3 kg | our choice |
 | Unlock and restart: missing data | interval between two frames > 200 ms | our choice |
 
-Every value is an option of `WeighingMonitor`. They were tested on hand-computed sequences only. Whether 0.1 kg suits a real person standing still on a real board is to be checked on the hardware day (steps MEA-5 and MEA-8 of the [test plan](../hardware/test-plan-j21.md)).
+Every value is an option of `WeighingMonitor`. They were tested on hand-computed sequences and on simulator scenarios (70, 25 and 140 kg) only. Whether 0.1 kg suits a real person standing still on a real board is to be checked on the hardware day (steps MEA-5 and MEA-8 of the [test plan](../hardware/test-plan-j21.md)).
 
 ### Quality flag
 

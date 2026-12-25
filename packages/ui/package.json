@@ -16,6 +16,7 @@
     "@balancelab/device": "workspace:*",
     "@balancelab/link-protocol": "workspace:*",
     "@balancelab/protocol": "workspace:*",
+    "@balancelab/signal": "workspace:*",
     "@balancelab/simulator": "workspace:*",
     "@balancelab/transport": "workspace:*",
     "class-variance-authority": "0.7.1",
