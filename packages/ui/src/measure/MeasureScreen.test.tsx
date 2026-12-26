@@ -1,7 +1,7 @@
 import { BoardSession, type Quad } from '@balancelab/device';
 import { SimTransport, type VirtualBoard } from '@balancelab/simulator';
 import { VirtualScheduler } from '@balancelab/transport/testing';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SettingsContext } from '../app/settingsContext.ts';
@@ -9,6 +9,8 @@ import { createConnectionStore } from '../connection/connection.ts';
 import { ConnectionContext } from '../connection/connectionContext.ts';
 import type { ConnectionPath } from '../connection/paths.ts';
 import { createI18n, type Language } from '../i18n/index.ts';
+import { createRecordingStore, type SaveFile } from '../recording/recording.ts';
+import { RecordingContext } from '../recording/recordingContext.ts';
 import { createSettingsStore } from '../settings.ts';
 import type { AnimationClock } from './useLiveSnapshot.ts';
 import { MeasureScreen } from './MeasureScreen.tsx';
@@ -25,7 +27,14 @@ const LOAD = [18, 17, 20, 19] as const;
 const EXPECTED_X = (216.5 * (18 + 17 - 20 - 19)) / 74; // -11.70 mm
 const EXPECTED_Y = (114 * (18 + 20 - 17 - 19)) / 74; // +3.08 mm
 
-function rig(options: { noiseRaw?: number; badCalibration?: boolean; load?: Quad<number> } = {}) {
+function rig(
+  options: {
+    noiseRaw?: number;
+    badCalibration?: boolean;
+    load?: Quad<number>;
+    saveFile?: SaveFile;
+  } = {},
+) {
   localStorage.clear();
   const settings = createSettingsStore(localStorage, 'en');
   let board: VirtualBoard | null = null;
@@ -64,6 +73,11 @@ function rig(options: { noiseRaw?: number; badCalibration?: boolean; load?: Quad
         calibrationCache: { get: () => undefined, set: () => undefined },
       }),
   });
+  const recording = createRecordingStore({
+    connection: store,
+    appVersion: 'test',
+    saveFile: options.saveFile ?? (() => Promise.resolve('saved')),
+  });
   let queue: (() => void)[] = [];
   const clock: AnimationClock = {
     request: (cb) => queue.push(cb),
@@ -99,7 +113,9 @@ function rig(options: { noiseRaw?: number; badCalibration?: boolean; load?: Quad
       <I18nextProvider i18n={createI18n(language)}>
         <SettingsContext value={settings}>
           <ConnectionContext value={{ store, paths: [simulator] }}>
-            <MeasureScreen clock={clock} />
+            <RecordingContext value={recording}>
+              <MeasureScreen clock={clock} />
+            </RecordingContext>
           </ConnectionContext>
         </SettingsContext>
       </I18nextProvider>,
@@ -284,5 +300,75 @@ describe('<MeasureScreen/> weighing (MES-02)', () => {
     expect(text('total-kg')).toMatch(/^163\.[12] lb$/);
     expect(text('sensor-frontRight')).toMatch(/^39\.[67] lb$/);
     expect(settings.getState().weightUnit).toBe('lb');
+  });
+});
+
+describe('<MeasureScreen/> recording (REC-01)', () => {
+  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+  const card = () => screen.getByRole('region', { name: 'Recording' });
+
+  it('records, stops and saves', async () => {
+    const { connect, load, renderScreen } = rig();
+    renderScreen();
+    await connect();
+    fireEvent.click(button('Record'));
+    expect(within(card()).getByRole('status').textContent).toBe('Recording');
+    expect(screen.getByRole('timer').textContent).toBe('0:00');
+    await load([18, 17, 20, 19], 100);
+    fireEvent.click(button('Stop'));
+    expect(within(card()).getByRole('status').textContent).toBe('Not saved yet');
+    await act(async () => {
+      fireEvent.click(button('Save the recording'));
+      await flush();
+    });
+    expect(within(card()).getByRole('status').textContent).toBe('Saved');
+    expect(button('Record').disabled).toBe(false);
+  });
+
+  it('a storage error says the recording is safe and offers an export', async () => {
+    let broken = true;
+    const { connect, renderScreen } = rig({
+      saveFile: () => (broken ? Promise.reject(new Error('disk full')) : Promise.resolve('saved')),
+    });
+    renderScreen();
+    await connect();
+    fireEvent.click(button('Record'));
+    fireEvent.click(button('Stop'));
+    await act(async () => {
+      fireEvent.click(button('Save the recording'));
+      await flush();
+    });
+    expect(screen.getByRole('alert').textContent).toContain('still in memory');
+    broken = false;
+    await act(async () => {
+      fireEvent.click(button('Export it now'));
+      await flush();
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(card()).getByRole('status').textContent).toBe('Saved');
+  });
+
+  it('asks twice before it discards', async () => {
+    const { connect, renderScreen } = rig();
+    renderScreen();
+    await connect();
+    fireEvent.click(button('Record'));
+    fireEvent.click(button('Stop'));
+    fireEvent.click(button('Discard'));
+    expect(within(card()).getByRole('status').textContent).toBe('Not saved yet');
+    fireEvent.click(button('Discard for good'));
+    expect(within(card()).getByRole('status').textContent).toBe('Not recording');
+  });
+
+  it('an unsaved recording stays reachable once the board is disconnected', async () => {
+    const { store, connect, renderScreen } = rig();
+    renderScreen();
+    await connect();
+    fireEvent.click(button('Record'));
+    await act(async () => {
+      await store.getState().disconnect();
+    });
+    expect(screen.getByRole('heading', { name: 'No board connected' })).toBeDefined();
+    expect(button('Save the recording')).toBeDefined();
   });
 });

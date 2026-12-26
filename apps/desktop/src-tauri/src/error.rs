@@ -26,6 +26,13 @@ pub enum NativeError {
         /// What was wrong, in English.
         message: String,
     },
+    /// A file could not be written (spec §11, storage failure).
+    Storage {
+        /// Name of the command.
+        command: &'static str,
+        /// The OS error, in English or the OS language. Never the path: it may hold a name.
+        message: String,
+    },
     /// A Bluetooth direct error, with what the UI should offer (spec §11).
     Bluetooth {
         /// Name of the command.
@@ -67,6 +74,15 @@ impl NativeError {
     #[must_use]
     pub fn invalid(command: &'static str, message: impl Into<String>) -> Self {
         Self::InvalidArgument {
+            command,
+            message: message.into(),
+        }
+    }
+
+    /// Builds the error for a file that could not be written.
+    #[must_use]
+    pub fn storage(command: &'static str, message: impl Into<String>) -> Self {
+        Self::Storage {
             command,
             message: message.into(),
         }
@@ -131,6 +147,7 @@ impl std::fmt::Display for NativeError {
         match self {
             Self::NotImplemented { message, .. }
             | Self::InvalidArgument { message, .. }
+            | Self::Storage { message, .. }
             | Self::Bluetooth { message, .. }
             | Self::Serial { message, .. } => f.write_str(message),
         }

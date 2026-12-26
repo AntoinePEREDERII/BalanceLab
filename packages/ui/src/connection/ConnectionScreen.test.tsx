@@ -43,8 +43,11 @@ function fakeStore(initial: Partial<ConnectionState> = {}) {
     lowBattery: null,
     interrupted: false,
     session: null,
+    recorder: null,
+    replay: null,
     connect,
     disconnect,
+    restart: () => Promise.resolve(),
     ...initial,
   }));
   return { store, connect, disconnect };

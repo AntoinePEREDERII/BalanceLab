@@ -16,6 +16,7 @@ export const NATIVE_COMMANDS = [
   'bt_pair_cancel',
   'input_start',
   'input_stop',
+  'recording_save',
 ] as const;
 
 export type NativeCommand = (typeof NATIVE_COMMANDS)[number];
@@ -24,6 +25,7 @@ export type NativeCommand = (typeof NATIVE_COMMANDS)[number];
 export type NativeError =
   | { kind: 'notImplemented'; command: NativeCommand; message: string }
   | { kind: 'invalidArgument'; command: NativeCommand; message: string }
+  | { kind: 'storage'; command: NativeCommand; message: string }
   | {
       kind: 'bluetooth';
       command: NativeCommand;
@@ -89,7 +91,13 @@ export interface SendResult {
   method: 'WriteFile' | 'HidD_SetOutputReport' | 'l2cap';
 }
 
-const ERROR_KINDS = ['notImplemented', 'invalidArgument', 'bluetooth', 'serial'] as const;
+const ERROR_KINDS = [
+  'notImplemented',
+  'invalidArgument',
+  'storage',
+  'bluetooth',
+  'serial',
+] as const;
 const SERIAL_REMEDIES = ['plugInLink', 'closeOtherApp', 'replugLink'];
 
 export function isNativeError(value: unknown): value is NativeError {

@@ -8,8 +8,8 @@ import type { Quad } from '@balancelab/protocol';
 import { SimTransport } from '@balancelab/simulator';
 import {
   createWebSerialPort,
+  decodeBlrec,
   LinkTransport,
-  parseBlrec,
   ReplayTransport,
   requestLinkPort,
   type WebSerialLike,
@@ -44,10 +44,10 @@ function notBuilt(id: PathId, availability: PathAvailability): ConnectionPath {
   };
 }
 
-/** Reads a `.blrec` file (spec §6.8) into a replay transport. */
+/** Reads a `.blrec` file, gzipped or not (spec §6.8) into a replay transport. */
 export async function replayFromFile(file: Blob | undefined): Promise<ReplayTransport> {
   if (file === undefined) throw new ConnectionProblemError('recording-invalid', 'no file chosen');
-  const parsed = parseBlrec(await file.text());
+  const parsed = await decodeBlrec(new Uint8Array(await file.arrayBuffer()));
   if (!parsed.ok) throw new ConnectionProblemError('recording-invalid', parsed.error.message);
   return new ReplayTransport(parsed.value);
 }
