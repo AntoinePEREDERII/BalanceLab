@@ -16,11 +16,10 @@ import {
   requestLinkPort,
   type Scheduler,
   type TauriSerialApi,
-  type TauriSerialPortEntry,
   type WebSerialLike,
 } from '@balancelab/transport';
 import type { ConnectionPath, PathAvailability, PathChoice, PathId } from './paths.ts';
-import { ConnectionProblemError } from './problems.ts';
+import { ConnectionProblemError, errorText } from './problems.ts';
 
 export interface StandardPathsOptions {
   /** An availability alone, or the shell's Link path with its adapter. */
@@ -83,11 +82,6 @@ export function webSerialLink(serial: WebSerialLike | undefined): ConnectionPath
   };
 }
 
-/** The serial ports the desktop app sees; none when the command fails. */
-function serialPorts(api: TauriSerialApi): Promise<TauriSerialPortEntry[]> {
-  return listTauriSerialPorts(api).catch(() => []);
-}
-
 /**
  * The Link over the desktop app's serial commands (#15, #117). The person picks
  * the port; known USB-to-UART bridges come first and are marked as likely Links.
@@ -101,7 +95,7 @@ export function tauriSerialLink(
     id: 'link',
     availability: { available: true },
     listChoices: async () =>
-      (await serialPorts(api)).map((p): PathChoice => ({
+      (await listTauriSerialPorts(api)).map((p): PathChoice => ({
         id: p.id,
         // Windows names often say the chip already: "USB-SERIAL CH340 (COM5)".
         label:
@@ -113,7 +107,13 @@ export function tauriSerialLink(
     createTransport: async (_file, choice) => {
       let path = choice;
       if (path === undefined) {
-        const ports = await serialPorts(api);
+        // A failed list is not "no port": keep its reason for the diagnostics.
+        const ports = await listTauriSerialPorts(api).catch((cause: unknown) => {
+          throw new ConnectionProblemError(
+            'link-not-found',
+            `could not list the serial ports: ${errorText(cause)}`,
+          );
+        });
         path = (ports.find((p) => p.bridge !== undefined) ?? ports[0])?.id;
       }
       if (path === undefined) {

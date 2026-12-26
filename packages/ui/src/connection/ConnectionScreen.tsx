@@ -5,6 +5,7 @@
 import { webFlasherUrl } from '@balancelab/link-protocol';
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { redactPaths } from '../app/diagnostics.ts';
 import { useOpenExternal } from '../app/externalLinks.ts';
 import { Badge, type BadgeProps } from '../components/Badge.tsx';
 import { Button, buttonVariants } from '../components/Button.tsx';
@@ -12,7 +13,7 @@ import { Card } from '../components/Card.tsx';
 import type { ConnectionPhase } from './connection.ts';
 import { useConnection, useConnectionPaths } from './connectionContext.ts';
 import { sortPaths, type ConnectionPath, type PathChoice, type PathId } from './paths.ts';
-import type { ConnectionProblem } from './problems.ts';
+import { errorText, type ConnectionProblem } from './problems.ts';
 
 /** Where the installers of every release are (docs/setup/releasing.md). */
 const RELEASES_URL = 'https://github.com/AntoinePEREDERII/BalanceLab/releases';
@@ -184,10 +185,19 @@ function ChoicePicker({
 }) {
   const { t } = useTranslation();
   const [options, setOptions] = useState<PathChoice[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const refresh = useCallback(async () => {
-    const found = byRecommendation(await list().catch(() => []));
-    setOptions(found);
-    onChoice(found[0]?.id);
+    try {
+      const found = byRecommendation(await list());
+      setFailure(null);
+      setOptions(found);
+      onChoice(found[0]?.id);
+    } catch (error) {
+      // Not "no port": the list itself failed (permissions, native error).
+      setFailure(redactPaths(errorText(error)));
+      setOptions([]);
+      onChoice(undefined);
+    }
   }, [list, onChoice]);
   useEffect(() => {
     void refresh();
@@ -198,7 +208,12 @@ function ChoicePicker({
   const selectId = `choice-${pathId}`;
   return (
     <div className="flex min-w-0 flex-col gap-2 text-sm text-fg">
-      {options.length === 0 ? (
+      {failure !== null ? (
+        <>
+          <p>{t('connection.portListFailed')}</p>
+          <p className="break-words text-fg-muted">{failure}</p>
+        </>
+      ) : options.length === 0 ? (
         <p>{t('connection.noPort')}</p>
       ) : (
         <>

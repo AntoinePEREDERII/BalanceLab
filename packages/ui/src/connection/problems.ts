@@ -77,3 +77,12 @@ function isPortBusy(cause: unknown): boolean {
     cause.remedy === 'closeOtherApp'
   );
 }
+
+/** Message of an Error, or of a serialised NativeError, for diagnostics. */
+export function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String(error.message);
+  }
+  return String(error);
+}

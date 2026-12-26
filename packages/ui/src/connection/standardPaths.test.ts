@@ -190,6 +190,30 @@ describe('standard paths', () => {
       );
     });
 
+    it('a failed port list is an error, not an empty list (#125 review)', async () => {
+      const scheduler = new VirtualScheduler();
+      const failure = {
+        kind: 'serial',
+        command: 'transport_list',
+        remedy: 'plugInLink',
+        message: 'udev: permission denied',
+      };
+      const api: TauriSerialApi = {
+        channel: (onMessage) => onMessage,
+        // Tauri rejects with the serialised NativeError object, not an Error.
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+        invoke: () => Promise.reject(failure),
+      };
+      const link = tauriSerialLink(api, { scheduler });
+      await expect(link.listChoices?.()).rejects.toBe(failure);
+      const outcome = await Promise.resolve()
+        .then(() => link.createTransport())
+        .catch((e: unknown) => e);
+      expect(outcome).toBeInstanceOf(ConnectionProblemError);
+      expect((outcome as ConnectionProblemError).problem).toBe('link-not-found');
+      expect((outcome as ConnectionProblemError).message).toContain('udev: permission denied');
+    });
+
     it('a port held by another program is link-port-busy', async () => {
       const busy = {
         kind: 'serial',

@@ -271,6 +271,20 @@ describe('<ConnectionScreen/>', () => {
     expect(connect).toHaveBeenLastCalledWith('link', undefined);
   });
 
+  it('says when the port list cannot be read, with the reason (#125 review)', async () => {
+    const { store } = fakeStore();
+    const link: ConnectionPath = {
+      id: 'link',
+      availability: { available: true },
+      listChoices: () => Promise.reject(new Error('udev: permission denied')),
+      createTransport: unusable,
+    };
+    renderScreen(store, 'en', [link, ...PATHS.filter((p) => p.id !== 'link')]);
+    expect(await screen.findByText('BalanceLab could not read the serial ports.')).toBeTruthy();
+    expect(screen.getByText('udev: permission denied')).toBeTruthy();
+    expect(screen.queryByText('No serial port found. Plug the Link in.')).toBeNull();
+  });
+
   it('follows the store live', () => {
     const { store } = fakeStore();
     renderScreen(store);
