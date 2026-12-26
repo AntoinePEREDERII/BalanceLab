@@ -13,7 +13,7 @@ The owner adds these check names to the rulesets of `docs/setup/github-checklist
 | `installers / all installers` | `.github/workflows/release.yml` | builds the installers on Windows x64 and ARM64, macOS and Linux, runs the macOS architecture guard, then checks the list of files | required | — |
 | `review-gate` | `.github/workflows/review-gate.yml` | the `review:approved` label (spec §16.5) | — | required |
 
-The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run only after a push to `dev` or `main`, never on a pull request. The `platform watch` job of `.github/workflows/platform-watch.yml` runs once a month. Do not add them to a ruleset.
+The `pages build` and `pages deploy` jobs of `.github/workflows/pages.yml` run only after a push to `dev` or `main`, never on a pull request. The `platform watch` job of `.github/workflows/platform-watch.yml` runs once a month. The `project sync` job of `.github/workflows/project-sync.yml` only updates the Projects board, and a newer run cancels it. Do not add them to a ruleset.
 
 ## Rules for these names
 

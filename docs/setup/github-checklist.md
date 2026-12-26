@@ -166,7 +166,7 @@ Settings → Advanced Security → **Code scanning** → CodeQL analysis → **S
 
 ### 4. Board-sync token
 
-The `project-sync` workflow mirrors labels into the board. It needs a token, because GitHub Projects require GraphQL.
+The `project-sync` workflow mirrors labels into the board (`docs/setup/project-board.md`). It needs a token, because GitHub Projects require GraphQL.
 
 1. GitHub → *Settings* → *Developer settings* → *Personal access tokens* → **Tokens (classic)** → *Generate new token (classic)*:
    - **Note:** `BalanceLab project-sync`;
@@ -175,6 +175,7 @@ The `project-sync` workflow mirrors labels into the board. It needs a token, bec
 2. Repository → *Settings* → *Secrets and variables* → *Actions*:
    - **Secrets** → *New repository secret*: `PROJECT_TOKEN` = the token;
    - **Variables** → *New repository variable*: `PROJECT_NUMBER` = the board number from its URL (`github.com/users/AntoinePEREDERII/projects/<number>`).
+3. Fill the board: *Actions* → **project-sync** → **Run workflow**, on `dev`.
 
 ### 5. Notifications
 

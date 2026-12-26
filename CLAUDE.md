@@ -30,7 +30,7 @@ packages/ui/           React app: screens, design system, charts, i18n (fr/en)
 crates/                Rust: bl-native-serial, -hid, -bt, -input, -api
 firmware/esp32-link/   ESP32 firmware (ESP-IDF), host-side tests, web flasher
 hardware/              case (parametric CAD), later PCB (KiCad)
-tools/                 GitHub setup scripts (tools/github), release and license checks, platform watch, blrec and trace tools
+tools/                 GitHub setup scripts (tools/github), release and license checks, platform watch, board sync, blrec and trace tools
 docs/                  spec, ADRs, protocol dossier, clinical methods, setup, test plans
 ```
 

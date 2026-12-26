@@ -53,6 +53,8 @@ jobs:
         run: pnpm typecheck
       - name: Test with coverage
         run: pnpm test:coverage
+      - name: Test the board synchronisation
+        run: node --test tools/project-sync/
       # Recorded answers only: no network.
       - name: Test the platform watch
         run: node --test tools/platform-watch/
