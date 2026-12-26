@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
+import { OpenExternalContext } from '../app/externalLinks.ts';
 import { createI18n, type Language } from '../i18n/index.ts';
 import type { ConnectionState, ConnectionStore } from './connection.ts';
 import { ConnectionContext } from './connectionContext.ts';
@@ -56,12 +57,15 @@ function renderScreen(
   store: ConnectionStore,
   language: Language = 'en',
   paths: ConnectionPath[] = PATHS,
+  openExternal: ((url: string) => void) | null = null,
 ) {
   render(
     <I18nextProvider i18n={createI18n(language)}>
-      <ConnectionContext value={{ store, paths }}>
-        <ConnectionScreen />
-      </ConnectionContext>
+      <OpenExternalContext value={openExternal}>
+        <ConnectionContext value={{ store, paths }}>
+          <ConnectionScreen />
+        </ConnectionContext>
+      </OpenExternalContext>
     </I18nextProvider>,
   );
 }
@@ -178,15 +182,51 @@ describe('<ConnectionScreen/>', () => {
     expect(connect).toHaveBeenLastCalledWith('link', undefined);
   });
 
-  it('an outdated Link firmware links to the flasher guide', () => {
+  it('an outdated Link firmware links to the web flasher in the app language (#96)', () => {
     const { store } = fakeStore({
       pathId: 'link',
       phase: 'failed',
       problem: 'link-firmware-outdated',
     });
     renderScreen(store, 'fr');
-    const link = screen.getByRole('link', { name: 'Ouvrir le guide du flasheur web' });
-    expect(link.getAttribute('href')).toMatch(/docs\/link\/flashing-and-pairing\.fr\.md$/);
+    const link = screen.getByRole('link', { name: 'Mettre à jour le firmware du Link' });
+    expect(link.getAttribute('href')).toBe(
+      'https://antoineperederii.github.io/BalanceLab/flasher.html?lang=fr',
+    );
+    expect(link.getAttribute('target')).toBe('_blank');
+    cleanup();
+    renderScreen(store, 'en');
+    expect(
+      screen.getByRole('link', { name: 'Update the Link firmware' }).getAttribute('href'),
+    ).toBe('https://antoineperederii.github.io/BalanceLab/flasher.html?lang=en');
+  });
+
+  it('opens the web flasher through the shell when it can open links itself (desktop)', () => {
+    const { store } = fakeStore({
+      pathId: 'link',
+      phase: 'failed',
+      problem: 'link-firmware-outdated',
+    });
+    const openExternal = vi.fn<(url: string) => void>();
+    renderScreen(store, 'en', PATHS, openExternal);
+    const link = screen.getByRole('link', { name: 'Update the Link firmware' });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(openExternal).toHaveBeenCalledWith(
+      'https://antoineperederii.github.io/BalanceLab/flasher.html?lang=en',
+    );
+  });
+
+  it('a Link newer than the app asks to update BalanceLab, not the firmware (#96)', () => {
+    const { store } = fakeStore({ pathId: 'link', phase: 'failed', problem: 'link-app-outdated' });
+    renderScreen(store);
+    const alert = screen.getByRole('alert');
+    expect(alert.querySelector('h2')?.textContent).toBe('BalanceLab needs an update');
+    expect(screen.queryByRole('link', { name: 'Update the Link firmware' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Download the latest BalanceLab' }).getAttribute('href'),
+    ).toBe('https://github.com/AntoinePEREDERII/BalanceLab/releases');
   });
 
   it('follows the store live', () => {

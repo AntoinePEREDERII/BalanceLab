@@ -7,7 +7,7 @@ Open **Connection** in the menu. The screen lists the ways BalanceLab can reach 
 3. **Simulator**: a virtual board with simulated values, to try BalanceLab without a board.
 4. **Replay**: plays back a `.blrec` recording. Choose the file, then **Connect**.
 
-A path that cannot be used here says why, for example "Available in the desktop app". In this version the Link and Bluetooth direct are not wired yet; the simulator and replay work everywhere.
+A path that cannot be used here says why, for example "Available in the desktop app". In this version, the web demo reaches the Link through Web Serial in Chrome and Edge: **Connect** asks you to pick its serial port, then waits for the paired board. The desktop app does not reach the Link yet, and Bluetooth direct is not wired yet. The simulator and replay work everywhere.
 
 BalanceLab is compatible with the Wii Balance Board. BalanceLab is not affiliated with, endorsed or sponsored by Nintendo. Wii and Wii Balance Board are trademarks of Nintendo.
 
@@ -22,7 +22,8 @@ If the connection is lost, the status reads "Connection lost. Reconnecting…" a
 | Message | What to do |
 |---|---|
 | BalanceLab Link not found | Plug the Link into a USB port, wait a few seconds, then **Try again**. Try another cable or port. |
-| The Link firmware is too old | Open the web flasher guide, update the Link, then connect again. |
+| The Link firmware is too old | **Update the Link firmware** opens the web flasher in your language (in the system browser in the desktop app). Flash the Link, then connect again. |
+| BalanceLab needs an update | The Link has a newer firmware than this version of BalanceLab understands. **Download the latest BalanceLab** opens the releases page. |
 | The board does not answer | Check the batteries and that the board is on. Press its SYNC button, then **Try again** right away, or use the Link. |
 | This device is not a balance board | Switch off other controllers nearby, then **Try again**. |
 | Measurements are blocked | The board's calibration could not be read and none is saved for it. Switch the board off and on, then **Try again**. |

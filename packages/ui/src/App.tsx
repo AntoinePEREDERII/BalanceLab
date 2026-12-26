@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrandMark } from './app/BrandMark.tsx';
+import { OpenExternalContext, type OpenExternal } from './app/externalLinks.ts';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
 import { PlatformContext, usePlatform, type Platform } from './app/platformContext.ts';
 import { SettingsContext, useSettings } from './app/settingsContext.ts';
@@ -27,6 +28,8 @@ export interface AppProps {
   connectionPaths?: readonly ConnectionPath[];
   /** Where recordings go: the desktop app passes its save dialog; the default is a download. */
   saveFile?: SaveFile;
+  /** Opens a web page outside the app. The desktop app passes the system browser; the web build, nothing. */
+  openExternal?: OpenExternal;
 }
 
 export function App({
@@ -35,6 +38,7 @@ export function App({
   platform = 'web',
   connectionPaths = NO_PATHS,
   saveFile = downloadFile,
+  openExternal,
 }: AppProps) {
   const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
   const [connection] = useState(() => ({
@@ -61,13 +65,15 @@ export function App({
   }, [recording]);
   return (
     <PlatformContext value={platform}>
-      <SettingsContext value={store}>
-        <ConnectionContext value={connection}>
-          <RecordingContext value={recording}>
-            <Root versionLabel={versionLabel} />
-          </RecordingContext>
-        </ConnectionContext>
-      </SettingsContext>
+      <OpenExternalContext value={openExternal ?? null}>
+        <SettingsContext value={store}>
+          <ConnectionContext value={connection}>
+            <RecordingContext value={recording}>
+              <Root versionLabel={versionLabel} />
+            </RecordingContext>
+          </ConnectionContext>
+        </SettingsContext>
+      </OpenExternalContext>
     </PlatformContext>
   );
 }

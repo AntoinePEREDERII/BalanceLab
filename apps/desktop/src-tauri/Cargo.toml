@@ -26,6 +26,7 @@ bl-native-serial = { path = "../../../crates/bl-native-serial" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2.7.3"
 
 [target.'cfg(windows)'.dependencies]
 bl-native-hid = { path = "../../../crates/bl-native-hid" }

@@ -4,15 +4,17 @@ Two workflows do the work (spec §14.1 and §15.3):
 
 | Workflow | When | What |
 |---|---|---|
-| `installers` | called by `release`; pull requests into `dev` that change the packaging; by hand | builds the six installers and checks them; publishes nothing |
+| `installers` | called by `release`; pull requests into `dev` that change the packaging; by hand | builds the six installers and the Link firmware, and checks them; publishes nothing |
 | `release` | pull requests into `main` | `installers` only: the build-only run that `/release-check` reads |
 | `release` | pushes to `main` | release-please; when a draft release is created, builds the installers from its tag, attaches them, then publishes it |
 
-**The installers:** Windows x64 `.exe` and `.msi`, Windows ARM64 `.exe`, macOS universal `.dmg`, Linux `.AppImage` and `.deb`, plus `SHA256SUMS.txt`. The `windows-11-arm` runner is free for public repositories only: in a private copy, that build may never start. To try a build without a release, download the `installers` artifact at the bottom of a workflow run page.
+**The installers:** Windows x64 `.exe` and `.msi`, Windows ARM64 `.exe`, macOS universal `.dmg`, Linux `.AppImage` and `.deb`, plus the list of the libraries inside the `.AppImage`. **The Link firmware:** `balancelab-link-esp32.bin` and `info.json`. `SHA256SUMS.txt` covers all of them. The `windows-11-arm` runner is free for public repositories only: in a private copy, that build may never start. To try a build without a release, download the `installers` artifact at the bottom of a workflow run page.
 
 ## Third-party notices
 
 `node tools/licenses/notices.mjs --write` regenerates `THIRD_PARTY_NOTICES.md`. Run it in the release branch, so that the committed file matches the release. Each installer carries a copy generated during its own build. CI runs the same script without `--write` on every pull request, and fails on a license outside the policy (`docs/adr/0006-third-party-licenses.md`).
+
+`tools/licenses/appimage.mjs` lists the system libraries inside the `.AppImage`. When it refuses a library under the GPL, read the copyright file of its package. If the library itself has another license, add it to `REVIEWED` in `tools/licenses/debian.mjs`; otherwise the owner decides (ADR-006).
 
 ## Architecture guard (macOS)
 

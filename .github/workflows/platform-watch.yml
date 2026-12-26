@@ -1,0 +1,47 @@
+# Monthly platform watch (spec §14.4, issue #28): opens or updates one `platform-watch` issue for
+# each end of life within 6 months that affects docs/support-policy.md.
+# What is watched: tools/platform-watch/watch.json. Unit tests: the `typescript` job of ci.yml.
+name: platform-watch
+
+on:
+  schedule:
+    # The 3rd of each month, 05:23 UTC. GitHub runs schedules from the default branch only.
+    - cron: '23 5 3 * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only print what would change
+        type: boolean
+        default: false
+
+permissions: {}
+
+# Two runs at once could both create the same issue.
+concurrency:
+  group: platform-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: platform watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check the ends of life
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WRITE: ${{ !inputs.dry-run && '--write' || '' }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086 # empty in a dry run
+          node tools/platform-watch/run.mjs $WRITE | tee -a "$GITHUB_STEP_SUMMARY"

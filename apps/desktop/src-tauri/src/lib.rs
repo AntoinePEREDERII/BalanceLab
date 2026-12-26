@@ -15,6 +15,9 @@ pub mod serial;
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Opens the web flasher and the releases page in the system browser (#96).
+        // The capability limits it to BalanceLab's own pages.
+        .plugin(tauri_plugin_opener::init())
         .manage(bluetooth::BtState::default())
         .manage(serial::SerialState::default())
         .invoke_handler(tauri::generate_handler![
