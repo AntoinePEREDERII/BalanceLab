@@ -31,7 +31,7 @@ export interface ConnectionState {
   /** Spec §11: the connection was lost at least once; recordings are `interrupted`. */
   interrupted: boolean;
   session: BoardSession | null;
-  connect: (pathId: PathId, file?: Blob) => Promise<void>;
+  connect: (pathId: PathId, file?: Blob, choice?: string) => Promise<void>;
   disconnect: () => Promise<void>;
 }
 
@@ -84,7 +84,7 @@ export function createConnectionStore({
     return {
       ...IDLE,
 
-      async connect(pathId, file) {
+      async connect(pathId, file, choice) {
         const path = paths.find((p) => p.id === pathId);
         if (path === undefined || !path.availability.available) return;
         const mine = ++attempt;
@@ -94,7 +94,7 @@ export function createConnectionStore({
 
         let session: BoardSession;
         try {
-          const transport = await path.createTransport(file);
+          const transport = await path.createTransport(file, choice);
           if (!live(mine)) return;
           session = createSession(transport);
           set({ session, info: transport.info });

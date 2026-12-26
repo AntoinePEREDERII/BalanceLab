@@ -283,4 +283,21 @@ describe('connection store (spec §7.1, §11)', () => {
     expect(received).toBe(file);
     expect(store.getState().problem).toBe('recording-invalid');
   });
+
+  it('passes the chosen serial port to a path that offers choices (#117)', async () => {
+    let received: string | undefined;
+    const link: ConnectionPath = {
+      id: 'link',
+      availability: { available: true },
+      listChoices: () => Promise.resolve([{ id: '/dev/ttyUSB0', label: 'USB Serial' }]),
+      createTransport: (_file, choice) => {
+        received = choice;
+        throw new ConnectionProblemError('link-not-found', 'gone');
+      },
+    };
+    const { store } = rig({ extra: () => [link] });
+    await store.getState().connect('link', undefined, '/dev/ttyUSB0');
+    expect(received).toBe('/dev/ttyUSB0');
+    expect(store.getState().problem).toBe('link-not-found');
+  });
 });

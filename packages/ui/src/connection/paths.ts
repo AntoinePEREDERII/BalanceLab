@@ -25,13 +25,26 @@ export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
 export type PathAvailability =
   { available: true } | { available: false; reason: UnavailableReason };
 
+/** One thing to pick before connecting, such as a serial port. */
+export interface PathChoice {
+  id: string;
+  label: string;
+  /** Likely the right one, such as a known Link bridge: preselected. */
+  recommended?: boolean;
+}
+
 export interface ConnectionPath {
   id: PathId;
   availability: PathAvailability;
   /** Replay needs a `.blrec` file; the screen shows a file picker for it. */
   needsFile?: boolean;
-  /** Builds a fresh, closed transport. May throw a `ConnectionProblemError`. */
-  createTransport: (file?: Blob) => Transport | Promise<Transport>;
+  /** What the person can pick before connecting, such as the serial ports (#117). */
+  listChoices?: () => Promise<PathChoice[]>;
+  /**
+   * Builds a fresh, closed transport, with the chosen file or choice. May throw
+   * a `ConnectionProblemError`.
+   */
+  createTransport: (file?: Blob, choice?: string) => Transport | Promise<Transport>;
 }
 
 /** Sorts paths in spec §7.1 order, whatever order the shell passed them in. */

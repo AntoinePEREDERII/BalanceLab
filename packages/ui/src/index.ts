@@ -24,6 +24,7 @@ export {
   UNAVAILABLE_REASONS,
   type ConnectionPath,
   type PathAvailability,
+  type PathChoice,
   type PathId,
   type UnavailableReason,
 } from './connection/paths.ts';
@@ -37,6 +38,7 @@ export {
   replayFromFile,
   SIMULATOR_DEMO_LOAD_KG,
   standardPaths,
+  tauriSerialLink,
   webSerialLink,
   type StandardPathsOptions,
 } from './connection/standardPaths.ts';

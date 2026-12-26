@@ -226,6 +226,51 @@ describe('<ConnectionScreen/>', () => {
     ).toBe('https://github.com/AntoinePEREDERII/BalanceLab/releases');
   });
 
+  it('lets the person choose the Link serial port, the Link bridge first (#117)', async () => {
+    const { store, connect } = fakeStore();
+    const listChoices = vi.fn(() =>
+      Promise.resolve([
+        { id: '/dev/ttyS0', label: 'ttyS0' },
+        { id: '/dev/ttyUSB0', label: 'USB Serial (CH340)', recommended: true },
+      ]),
+    );
+    const link: ConnectionPath = {
+      id: 'link',
+      availability: { available: true },
+      listChoices,
+      createTransport: unusable,
+    };
+    renderScreen(store, 'en', [link, ...PATHS.filter((p) => p.id !== 'link')]);
+    const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Serial port' });
+    expect(select.value).toBe('/dev/ttyUSB0');
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      'USB Serial (CH340) · likely the Link',
+      'ttyS0',
+    ]);
+    fireEvent.change(select, { target: { value: '/dev/ttyS0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect: BalanceLab Link' }));
+    expect(connect).toHaveBeenLastCalledWith('link', undefined, '/dev/ttyS0');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh the ports' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(listChoices).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when no serial port is there, and still lets the person try (#117)', async () => {
+    const { store, connect } = fakeStore();
+    const link: ConnectionPath = {
+      id: 'link',
+      availability: { available: true },
+      listChoices: () => Promise.resolve([]),
+      createTransport: unusable,
+    };
+    renderScreen(store, 'fr', [link, ...PATHS.filter((p) => p.id !== 'link')]);
+    expect(await screen.findByText('Aucun port série trouvé. Branchez le Link.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Connecter: BalanceLab Link' }));
+    expect(connect).toHaveBeenLastCalledWith('link', undefined);
+  });
+
   it('follows the store live', () => {
     const { store } = fakeStore();
     renderScreen(store);
