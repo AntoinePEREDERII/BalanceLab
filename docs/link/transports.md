@@ -35,7 +35,7 @@ The connection screen turns these kinds into connection problems (`toConnectionP
 - `app-outdated` becomes `link-app-outdated`, whose button opens the releases page.
 - `port`, `no-answer` and `unplugged` become `link-not-found`; `connect-failed` and `connect-timeout` become `board-not-answering`.
 
-The web demo builds its Link path with `webSerialLink(navigator.serial)`. A closed port picker is `link-not-found`.
+The web demo builds its Link path with `webSerialLink(navigator.serial)`. A closed port picker is `link-not-found`. The desktop app builds it with `tauriSerialLink(api)` (#117): the Link card lists `transport_list`, Link bridges first, and connects to the chosen port. With no port, the result is `link-not-found`. If `transport_list` itself fails, the card says so with the reason, and connecting without a choice fails with `link-not-found` and that reason in the error message. A native `serial` error with remedy `closeOtherApp` becomes `link-port-busy`.
 
 When the board drops, the state goes to `disconnected` and the port stays open, so the next `open` reconnects quickly. If the Link kept a connection across a port glitch, `CONNECT` gets `ERROR busy`. The session then sends `DISCONNECT` once and tries again.
 

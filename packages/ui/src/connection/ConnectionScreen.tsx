@@ -3,16 +3,17 @@
  * clear next step for each connection problem of spec §11.
  */
 import { webFlasherUrl } from '@balancelab/link-protocol';
-import { useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { redactPaths } from '../app/diagnostics.ts';
 import { useOpenExternal } from '../app/externalLinks.ts';
 import { Badge, type BadgeProps } from '../components/Badge.tsx';
 import { Button, buttonVariants } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import type { ConnectionPhase } from './connection.ts';
 import { useConnection, useConnectionPaths } from './connectionContext.ts';
-import { sortPaths, type ConnectionPath, type PathId } from './paths.ts';
-import type { ConnectionProblem } from './problems.ts';
+import { sortPaths, type ConnectionPath, type PathChoice, type PathId } from './paths.ts';
+import { errorText, type ConnectionProblem } from './problems.ts';
 
 /** Where the installers of every release are (docs/setup/releasing.md). */
 const RELEASES_URL = 'https://github.com/AntoinePEREDERII/BalanceLab/releases';
@@ -25,6 +26,7 @@ type LinkAction = Extract<Action, 'flasher' | 'appUpdate'>;
 /** Spec §11: every problem gets at least one thing to do. */
 const ACTIONS: Record<ConnectionProblem, Action[]> = {
   'link-not-found': ['retry', 'useSimulator'],
+  'link-port-busy': ['retry', 'useSimulator'],
   'link-firmware-outdated': ['flasher', 'retry'],
   'link-app-outdated': ['appUpdate', 'useSimulator'],
   'board-not-answering': ['retry', 'useLink'],
@@ -50,11 +52,14 @@ export function ConnectionScreen() {
   const { t } = useTranslation();
   const paths = sortPaths(useConnectionPaths());
   const [files, setFiles] = useState<Partial<Record<PathId, Blob>>>({});
+  const [choices, setChoices] = useState<Partial<Record<PathId, string>>>({});
   const connect = useConnection((s) => s.connect);
   const busy = useConnection((s) => BUSY.includes(s.phase));
 
   const start = (id: PathId) => {
-    void connect(id, files[id]);
+    const choice = choices[id];
+    if (choice === undefined) void connect(id, files[id]);
+    else void connect(id, files[id], choice);
   };
 
   return (
@@ -76,6 +81,10 @@ export function ConnectionScreen() {
                 onFile={(file) => {
                   setFiles((old) => ({ ...old, [path.id]: file }));
                 }}
+                choice={choices[path.id]}
+                onChoice={(choice) => {
+                  setChoices((old) => ({ ...old, [path.id]: choice }));
+                }}
                 onConnect={() => {
                   start(path.id);
                 }}
@@ -93,19 +102,23 @@ function PathCard({
   busy,
   file,
   onFile,
+  choice,
+  onChoice,
   onConnect,
 }: {
   path: ConnectionPath;
   busy: boolean;
   file: Blob | undefined;
   onFile: (file: Blob | undefined) => void;
+  choice: string | undefined;
+  onChoice: (choice: string | undefined) => void;
   onConnect: () => void;
 }) {
   const { t } = useTranslation();
   const titleId = `path-${path.id}`;
   const name = t(`connection.path.${path.id}.name`);
   return (
-    <Card aria-labelledby={titleId} className="flex flex-1 flex-col gap-3">
+    <Card aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 id={titleId} className="font-semibold text-fg">
           {name}
@@ -115,6 +128,14 @@ function PathCard({
       <p className="flex-1 text-fg-muted">{t(`connection.path.${path.id}.body`)}</p>
       {path.availability.available ? (
         <>
+          {path.listChoices === undefined ? null : (
+            <ChoicePicker
+              list={path.listChoices}
+              pathId={path.id}
+              choice={choice}
+              onChoice={onChoice}
+            />
+          )}
           {path.needsFile === true ? (
             <label className="grid gap-1 text-sm text-fg">
               {t('connection.chooseFile')}
@@ -142,6 +163,89 @@ function PathCard({
         <p className="text-sm text-fg">{t(`connection.unavailable.${path.availability.reason}`)}</p>
       )}
     </Card>
+  );
+}
+
+/** Recommended first, keeping the shell's order otherwise. */
+function byRecommendation(list: PathChoice[]): PathChoice[] {
+  return [...list].sort((a, b) => Number(b.recommended === true) - Number(a.recommended === true));
+}
+
+/** The serial ports of the Link (#117): a list, a refresh button, or a hint when there is none. */
+function ChoicePicker({
+  list,
+  pathId,
+  choice,
+  onChoice,
+}: {
+  list: () => Promise<PathChoice[]>;
+  pathId: PathId;
+  choice: string | undefined;
+  onChoice: (choice: string | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  const [options, setOptions] = useState<PathChoice[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const refresh = useCallback(async () => {
+    try {
+      const found = byRecommendation(await list());
+      setFailure(null);
+      setOptions(found);
+      onChoice(found[0]?.id);
+    } catch (error) {
+      // Not "no port": the list itself failed (permissions, native error).
+      setFailure(redactPaths(errorText(error)));
+      setOptions([]);
+      onChoice(undefined);
+    }
+  }, [list, onChoice]);
+  useEffect(() => {
+    void refresh();
+    // Once per card: a refresh afterwards is the person's choice.
+  }, []);
+
+  if (options === null) return null;
+  const selectId = `choice-${pathId}`;
+  return (
+    <div className="flex min-w-0 flex-col gap-2 text-sm text-fg">
+      {failure !== null ? (
+        <>
+          <p>{t('connection.portListFailed')}</p>
+          <p className="break-words text-fg-muted">{failure}</p>
+        </>
+      ) : options.length === 0 ? (
+        <p>{t('connection.noPort')}</p>
+      ) : (
+        <>
+          <label htmlFor={selectId} className="-mb-1">
+            {t('connection.port')}
+          </label>
+          <select
+            id={selectId}
+            value={choice ?? ''}
+            className="w-full min-w-0 truncate rounded-md border border-border bg-surface px-2 py-1.5 text-fg"
+            onChange={(event) => {
+              onChoice(event.currentTarget.value);
+            }}
+          >
+            {options.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.recommended === true ? `${o.label} · ${t('connection.likelyLink')}` : o.label}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+      <Button
+        className="self-start"
+        variant="secondary"
+        onClick={() => {
+          void refresh();
+        }}
+      >
+        {t('connection.refreshPorts')}
+      </Button>
+    </div>
   );
 }
 

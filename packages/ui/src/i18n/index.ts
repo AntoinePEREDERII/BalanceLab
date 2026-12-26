@@ -167,6 +167,11 @@ const en = {
       'setting-off': 'Turn it on in Settings first.',
     },
     connect: 'Connect',
+    port: 'Serial port',
+    noPort: 'No serial port found. Plug the Link in.',
+    portListFailed: 'BalanceLab could not read the serial ports.',
+    likelyLink: 'likely the Link',
+    refreshPorts: 'Refresh the ports',
     disconnect: 'Disconnect',
     chooseFile: 'Recording (.blrec)',
     statusTitle: 'Board status',
@@ -193,6 +198,10 @@ const en = {
       'link-not-found': {
         title: 'BalanceLab Link not found',
         body: 'Plug the Link into a USB port, wait a few seconds, then try again. If it still does not appear, try another cable or port.',
+      },
+      'link-port-busy': {
+        title: "The Link's port is in use",
+        body: 'Another program holds this serial port, such as a serial monitor, the Arduino IDE or esptool. Close it, then try again.',
       },
       'link-firmware-outdated': {
         title: 'The Link firmware is too old',
@@ -456,6 +465,11 @@ const fr: Texts = {
       'setting-off': "Activez-la d'abord dans les Réglages.",
     },
     connect: 'Connecter',
+    port: 'Port série',
+    noPort: 'Aucun port série trouvé. Branchez le Link.',
+    portListFailed: "BalanceLab n'a pas pu lire les ports série.",
+    likelyLink: 'probablement le Link',
+    refreshPorts: 'Actualiser les ports',
     disconnect: 'Déconnecter',
     chooseFile: 'Enregistrement (.blrec)',
     statusTitle: 'État de la planche',
@@ -482,6 +496,10 @@ const fr: Texts = {
       'link-not-found': {
         title: 'BalanceLab Link introuvable',
         body: "Branchez le Link sur un port USB, attendez quelques secondes, puis réessayez. S'il n'apparaît toujours pas, essayez un autre câble ou un autre port.",
+      },
+      'link-port-busy': {
+        title: 'Le port du Link est occupé',
+        body: "Un autre programme utilise ce port série, par exemple un moniteur série, l'IDE Arduino ou esptool. Fermez-le, puis réessayez.",
       },
       'link-firmware-outdated': {
         title: 'Le firmware du Link est trop ancien',
