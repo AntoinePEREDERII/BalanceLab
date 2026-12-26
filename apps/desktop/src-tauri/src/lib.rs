@@ -13,6 +13,9 @@ pub mod serial;
 /// Returns the Tauri error when the app cannot start (for example, no webview).
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        // Opens the web flasher and the releases page in the system browser (#96).
+        // The capability limits it to BalanceLab's own pages.
+        .plugin(tauri_plugin_opener::init())
         .manage(bluetooth::BtState::default())
         .manage(serial::SerialState::default())
         .invoke_handler(tauri::generate_handler![

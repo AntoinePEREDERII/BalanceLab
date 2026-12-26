@@ -30,6 +30,13 @@ Both are `LinkTransport` (`packages/transport/src/link/`). Only the port differs
 
 On the desktop, a native serial error arrives as `NativeError` kind `serial`, with remedy `plugInLink`, `closeOtherApp` or `replugLink`.
 
+The connection screen turns these kinds into connection problems (`toConnectionProblem` in `packages/ui/src/connection/problems.ts`):
+- `firmware-outdated` becomes `link-firmware-outdated`, whose button opens `webFlasherUrl()` in the app language. The desktop app opens it in the system browser through the Tauri opener plugin, whose capability allows only BalanceLab's own pages. The web demo opens it in a new tab.
+- `app-outdated` becomes `link-app-outdated`, whose button opens the releases page.
+- `port`, `no-answer` and `unplugged` become `link-not-found`; `connect-failed` and `connect-timeout` become `board-not-answering`.
+
+The web demo builds its Link path with `webSerialLink(navigator.serial)`. A closed port picker is `link-not-found`.
+
 When the board drops, the state goes to `disconnected` and the port stays open, so the next `open` reconnects quickly. If the Link kept a connection across a port glitch, `CONNECT` gets `ERROR busy`. The session then sends `DISCONNECT` once and tries again.
 
 ## Tests

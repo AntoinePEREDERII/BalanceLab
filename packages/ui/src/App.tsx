@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrandMark } from './app/BrandMark.tsx';
+import { OpenExternalContext, type OpenExternal } from './app/externalLinks.ts';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
 import { PlatformContext, usePlatform, type Platform } from './app/platformContext.ts';
 import { SettingsContext, useSettings } from './app/settingsContext.ts';
@@ -22,6 +23,8 @@ export interface AppProps {
   platform?: Platform;
   /** The connection paths this shell can build (spec §7.1). The web build passes the simulator. */
   connectionPaths?: readonly ConnectionPath[];
+  /** Opens a web page outside the app. The desktop app passes the system browser; the web build, nothing. */
+  openExternal?: OpenExternal;
 }
 
 export function App({
@@ -29,6 +32,7 @@ export function App({
   versionLabel = '',
   platform = 'web',
   connectionPaths = NO_PATHS,
+  openExternal,
 }: AppProps) {
   const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
   const [connection] = useState(() => ({
@@ -37,11 +41,13 @@ export function App({
   }));
   return (
     <PlatformContext value={platform}>
-      <SettingsContext value={store}>
-        <ConnectionContext value={connection}>
-          <Root versionLabel={versionLabel} />
-        </ConnectionContext>
-      </SettingsContext>
+      <OpenExternalContext value={openExternal ?? null}>
+        <SettingsContext value={store}>
+          <ConnectionContext value={connection}>
+            <Root versionLabel={versionLabel} />
+          </ConnectionContext>
+        </SettingsContext>
+      </OpenExternalContext>
     </PlatformContext>
   );
 }

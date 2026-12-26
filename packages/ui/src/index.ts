@@ -37,8 +37,11 @@ export {
   replayFromFile,
   SIMULATOR_DEMO_LOAD_KG,
   standardPaths,
+  webSerialLink,
   type StandardPathsOptions,
 } from './connection/standardPaths.ts';
+export type { OpenExternal } from './app/externalLinks.ts';
+export type { WebSerialLike } from '@balancelab/transport';
 export { QUALITY_FLAGS, type QualityFlag } from '@balancelab/signal';
 export { QualityBadge } from './components/QualityBadge.tsx';
 export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl.tsx';
