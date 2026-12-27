@@ -1,20 +1,24 @@
-import { App, standardPaths } from '@balancelab/ui';
+import { App, standardPaths, tauriSerialLink } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { tauriApi } from './bt-hid.ts';
 import { saveRecording } from './saveRecording.ts';
 import { openInBrowser } from './external.ts';
 import { platformFromUserAgent } from './platform.ts';
+import { desktopSimulator } from './simulator.ts';
 
 const root = document.getElementById('root');
 if (root === null) {
   throw new Error('BalanceLab: #root element missing from index.html');
 }
 
-// The serial Link (#15) and Bluetooth direct (#18, #57) adapters are wired in their own issues.
+// The Link over the native serial commands (#15, #117). Bluetooth direct (#18, #57) comes in its own issue.
+const simulator = desktopSimulator(import.meta.env.DEV);
 const connectionPaths = standardPaths({
-  link: { available: false, reason: 'not-in-this-version' },
+  link: tauriSerialLink(tauriApi),
   bluetooth: { available: false, reason: 'not-in-this-version' },
+  ...(simulator === undefined ? {} : { simulator }),
 });
 
 createRoot(root).render(
@@ -27,6 +31,7 @@ createRoot(root).render(
       openExternal={(url) => {
         openInBrowser(url);
       }}
+      {...(simulator === undefined ? {} : { simulator })}
     />
   </StrictMode>,
 );

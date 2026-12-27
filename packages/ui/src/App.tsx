@@ -8,8 +8,10 @@ import { SettingsContext, useSettings } from './app/settingsContext.ts';
 import { Shell } from './app/Shell.tsx';
 import { Button } from './components/Button.tsx';
 import { createConnectionStore } from './connection/connection.ts';
-import { ConnectionContext } from './connection/connectionContext.ts';
-import type { ConnectionPath } from './connection/paths.ts';
+import { ConnectionContext, useConnection } from './connection/connectionContext.ts';
+import type { ConnectionPath, PathId } from './connection/paths.ts';
+import { SimulatorContext } from './simulator/simulatorContext.ts';
+import type { SimulatorController } from './simulator/simulatorController.ts';
 import { createI18n, detectLanguage } from './i18n/index.ts';
 import { downloadFile } from './recording/downloadFile.ts';
 import { createRecordingStore, type SaveFile } from './recording/recording.ts';
@@ -26,6 +28,10 @@ export interface AppProps {
   platform?: Platform;
   /** The connection paths this shell can build (spec §7.1). The web build passes the simulator. */
   connectionPaths?: readonly ConnectionPath[];
+  /** Connects this path once the disclaimer is accepted. The web demo passes the simulator (#16). */
+  startOn?: PathId;
+  /** Shows the simulator control panel: web demo and desktop dev mode only (#23). */
+  simulator?: SimulatorController;
   /** Where recordings go: the desktop app passes its save dialog; the default is a download. */
   saveFile?: SaveFile;
   /** Opens a web page outside the app. The desktop app passes the system browser; the web build, nothing. */
@@ -37,6 +43,8 @@ export function App({
   versionLabel = '',
   platform = 'web',
   connectionPaths = NO_PATHS,
+  startOn,
+  simulator,
   saveFile = downloadFile,
   openExternal,
 }: AppProps) {
@@ -69,7 +77,9 @@ export function App({
         <SettingsContext value={store}>
           <ConnectionContext value={connection}>
             <RecordingContext value={recording}>
-              <Root versionLabel={versionLabel} />
+              <SimulatorContext value={simulator ?? null}>
+                <Root versionLabel={versionLabel} startOn={startOn} />
+              </SimulatorContext>
             </RecordingContext>
           </ConnectionContext>
         </SettingsContext>
@@ -95,10 +105,11 @@ function systemPrefersDark(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
 }
 
-function Root({ versionLabel }: { versionLabel: string }) {
+function Root({ versionLabel, startOn }: { versionLabel: string; startOn: PathId | undefined }) {
   const language = useSettings((s) => s.language);
   const theme = useSettings((s) => s.theme);
   const firstRunAccepted = useSettings((s) => s.firstRunAccepted);
+  const connect = useConnection((s) => s.connect);
   const prefersDark = useSyncExternalStore(subscribeToSystemTheme, systemPrefersDark);
   const i18n = useMemo(() => createI18n(language), [language]);
 
@@ -110,6 +121,10 @@ function Root({ versionLabel }: { versionLabel: string }) {
   useLayoutEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
+  // Runs once per visit: a person who disconnects stays disconnected.
+  useEffect(() => {
+    if (firstRunAccepted && startOn !== undefined) void connect(startOn);
+  }, [firstRunAccepted, startOn, connect]);
 
   return (
     <I18nextProvider i18n={i18n}>

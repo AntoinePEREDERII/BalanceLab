@@ -24,6 +24,7 @@ export {
   UNAVAILABLE_REASONS,
   type ConnectionPath,
   type PathAvailability,
+  type PathChoice,
   type PathId,
   type UnavailableReason,
 } from './connection/paths.ts';
@@ -37,6 +38,7 @@ export {
   replayFromFile,
   SIMULATOR_DEMO_LOAD_KG,
   standardPaths,
+  tauriSerialLink,
   webSerialLink,
   type StandardPathsOptions,
 } from './connection/standardPaths.ts';
@@ -47,6 +49,15 @@ export { QualityBadge } from './components/QualityBadge.tsx';
 export { SegmentedControl, type SegmentedControlProps } from './components/SegmentedControl.tsx';
 export { Switch, type SwitchProps } from './components/Switch.tsx';
 export { MeasureScreen } from './measure/MeasureScreen.tsx';
+export {
+  createSimulatorController,
+  SIMULATOR_DEMO_BODY,
+  SIMULATOR_SCENARIOS,
+  type SimulatorLive,
+  type SimulatorController,
+  type SimulatorControllerOptions,
+  type SimulatorScenario,
+} from './simulator/simulatorController.ts';
 export { MEDICAL_DISCLAIMER, TRADEMARK_NOTICE } from './i18n/texts.ts';
 export type { SaveFile, SaveResult } from './recording/recording.ts';
 export { cn } from './lib/cn.ts';

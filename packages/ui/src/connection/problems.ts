@@ -8,6 +8,8 @@ import { LinkError, type LinkErrorKind } from '@balancelab/transport';
 export const CONNECTION_PROBLEMS = [
   /** Spec §11: Link unplugged or not found. */
   'link-not-found',
+  /** Another program holds the Link's serial port (desktop remedy `closeOtherApp`). */
+  'link-port-busy',
   /** Spec §11: HELLO_ACK reports an older firmware than the app needs. */
   'link-firmware-outdated',
   /** Spec §11: HELLO_ACK reports a newer protocol than this app speaks. */
@@ -57,6 +59,30 @@ const LINK_PROBLEMS: Partial<Record<LinkErrorKind, ConnectionProblem>> = {
 export function toConnectionProblem(error: unknown): ConnectionProblem {
   if (error instanceof ConnectionProblemError) return error.problem;
   if (error instanceof DeviceError) return DEVICE_PROBLEMS[error.code];
-  if (error instanceof LinkError) return LINK_PROBLEMS[error.kind] ?? 'unknown';
+  if (error instanceof LinkError) {
+    if (isPortBusy(error.cause)) return 'link-port-busy';
+    return LINK_PROBLEMS[error.kind] ?? 'unknown';
+  }
   return 'unknown';
+}
+
+/** A desktop `NativeError` of kind `serial` whose remedy is to close the other program. */
+function isPortBusy(cause: unknown): boolean {
+  return (
+    typeof cause === 'object' &&
+    cause !== null &&
+    'kind' in cause &&
+    cause.kind === 'serial' &&
+    'remedy' in cause &&
+    cause.remedy === 'closeOtherApp'
+  );
+}
+
+/** Message of an Error, or of a serialised NativeError, for diagnostics. */
+export function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String(error.message);
+  }
+  return String(error);
 }
