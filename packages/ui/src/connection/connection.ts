@@ -45,7 +45,7 @@ export interface ConnectionState {
   recorder: SessionRecorder | null;
   /** Set while a recording is played: pause, speed and position. */
   replay: ReplayTransport | null;
-  connect: (pathId: PathId, file?: Blob) => Promise<void>;
+  connect: (pathId: PathId, file?: Blob, choice?: string) => Promise<void>;
   disconnect: () => Promise<void>;
   /** Connects again the same way: plays a recording from its start, for example. */
   restart: () => Promise<void>;
@@ -107,6 +107,7 @@ export function createConnectionStore({
   let attempt = 0;
   let detach: (() => void)[] = [];
   let lastFile: Blob | undefined;
+  let lastChoice: string | undefined;
 
   return createStore<ConnectionState>()((set, get) => {
     const live = (mine: number) => mine === attempt;
@@ -121,18 +122,19 @@ export function createConnectionStore({
     return {
       ...IDLE,
 
-      async connect(pathId, file) {
+      async connect(pathId, file, choice) {
         const path = paths.find((p) => p.id === pathId);
         if (path === undefined || !path.availability.available) return;
         const mine = ++attempt;
         lastFile = file;
+        lastChoice = choice;
         await stopCurrent();
         if (!live(mine)) return;
         set({ ...IDLE, pathId, phase: 'connecting' });
 
         let session: BoardSession;
         try {
-          const transport = await path.createTransport(file);
+          const transport = await path.createTransport(file, choice);
           if (!live(mine)) return;
           if (transport instanceof ReplayTransport) {
             session = createSession(transport, playbackOf(transport));
@@ -199,7 +201,7 @@ export function createConnectionStore({
 
       async restart() {
         const { pathId } = get();
-        if (pathId !== null) await get().connect(pathId, lastFile);
+        if (pathId !== null) await get().connect(pathId, lastFile, lastChoice);
       },
     };
   });

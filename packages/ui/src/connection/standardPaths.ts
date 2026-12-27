@@ -7,15 +7,19 @@
 import type { Quad } from '@balancelab/protocol';
 import { SimTransport } from '@balancelab/simulator';
 import {
+  createTauriLinkPort,
   createWebSerialPort,
   decodeBlrec,
   LinkTransport,
+  listTauriSerialPorts,
   ReplayTransport,
   requestLinkPort,
+  type Scheduler,
+  type TauriSerialApi,
   type WebSerialLike,
 } from '@balancelab/transport';
-import type { ConnectionPath, PathAvailability, PathId } from './paths.ts';
-import { ConnectionProblemError } from './problems.ts';
+import type { ConnectionPath, PathAvailability, PathChoice, PathId } from './paths.ts';
+import { ConnectionProblemError, errorText } from './problems.ts';
 import type { SimulatorController } from '../simulator/simulatorController.ts';
 
 export interface StandardPathsOptions {
@@ -77,6 +81,52 @@ export function webSerialLink(serial: WebSerialLike | undefined): ConnectionPath
         );
       });
       return new LinkTransport({ kind: 'link-webserial', port: createWebSerialPort(port) });
+    },
+  };
+}
+
+/**
+ * The Link over the desktop app's serial commands (#15, #117). The person picks
+ * the port; known USB-to-UART bridges come first and are marked as likely Links.
+ * Without a choice, the first bridge is used, then the first port.
+ */
+export function tauriSerialLink(
+  api: TauriSerialApi,
+  options: { scheduler?: Scheduler } = {},
+): ConnectionPath {
+  return {
+    id: 'link',
+    availability: { available: true },
+    listChoices: async () =>
+      (await listTauriSerialPorts(api)).map((p): PathChoice => ({
+        id: p.id,
+        // Windows names often say the chip already: "USB-SERIAL CH340 (COM5)".
+        label:
+          p.bridge === undefined || p.label.includes(p.bridge)
+            ? p.label
+            : `${p.label} (${p.bridge})`,
+        ...(p.bridge === undefined ? {} : { recommended: true }),
+      })),
+    createTransport: async (_file, choice) => {
+      let path = choice;
+      if (path === undefined) {
+        // A failed list is not "no port": keep its reason for the diagnostics.
+        const ports = await listTauriSerialPorts(api).catch((cause: unknown) => {
+          throw new ConnectionProblemError(
+            'link-not-found',
+            `could not list the serial ports: ${errorText(cause)}`,
+          );
+        });
+        path = (ports.find((p) => p.bridge !== undefined) ?? ports[0])?.id;
+      }
+      if (path === undefined) {
+        throw new ConnectionProblemError('link-not-found', 'no serial port on this computer');
+      }
+      return new LinkTransport({
+        kind: 'link-serial',
+        port: createTauriLinkPort(api, path),
+        ...(options.scheduler === undefined ? {} : { scheduler: options.scheduler }),
+      });
     },
   };
 }
