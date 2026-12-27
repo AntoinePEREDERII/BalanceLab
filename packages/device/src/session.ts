@@ -143,10 +143,34 @@ interface Waiter {
   timer: unknown;
 }
 
+/** PRT-26: the content of a status report (0x20), as the board sent it. */
+export interface StatusReading {
+  /** Battery byte of the status report (PRT-26). */
+  battery: number;
+  /** Battery-low flag 0x01 of the status report (PRT-26). */
+  batteryLow: boolean;
+}
+
+/** Bytes read during initialisation, kept as read, for the diagnostics view (#44). */
+export interface BoardDiagnostics {
+  /** PRT-09: the data reporting mode the session asks for. */
+  mode: 0x32 | 0x34;
+  /** Report ID of the last data report accepted, or null before the first. */
+  lastDataReportId: number | null;
+  /** PRT-04: the EXTENSION_ID_LENGTH bytes read at ADDR_EXTENSION_ID, or null before they are read. */
+  extensionId: Uint8Array | null;
+  /** PRT-05: the CALIBRATION_READ_LENGTH bytes read at ADDR_CALIBRATION_HEADER, as read, or null. */
+  calibrationBlock: Uint8Array | null;
+  /** The REFERENCE_READ_LENGTH bytes read at ADDR_REFERENCE_TEMPERATURE, as read, or null. */
+  referenceBlock: Uint8Array | null;
+  /** Where the calibration in use came from; null before there is one. */
+  calibrationSource: 'board' | 'cache' | 'playback' | null;
+}
+
 export class BoardSession {
   readonly #transport: Transport;
   readonly #scheduler: Scheduler;
-  readonly #mode: number;
+  readonly #mode: typeof INPUT_BUTTONS_EXT8 | typeof INPUT_BUTTONS_EXT19;
   readonly #geometry: BoardGeometry;
   readonly #copMinKg: number;
   readonly #extremeNegativeKg: number;
@@ -168,6 +192,13 @@ export class BoardSession {
 
   #state: SessionState = 'idle';
   #calibration: Calibration | null = null;
+  #diag: Omit<BoardDiagnostics, 'mode'> = {
+    lastDataReportId: null,
+    extensionId: null,
+    calibrationBlock: null,
+    referenceBlock: null,
+    calibrationSource: null,
+  };
   #seq = 0;
   #lastFrameTUs: number | null = null;
   #gapPending = false;
@@ -210,6 +241,37 @@ export class BoardSession {
   get calibration(): Calibration | null {
     return this.#calibration;
   }
+  /** Bytes read during initialisation and the reporting state (#44). A copy. */
+  get diagnostics(): BoardDiagnostics {
+    const copy = (b: Uint8Array | null) => (b === null ? null : b.slice());
+    return {
+      mode: this.#mode,
+      lastDataReportId: this.#diag.lastDataReportId,
+      extensionId: copy(this.#diag.extensionId),
+      calibrationBlock: copy(this.#diag.calibrationBlock),
+      referenceBlock: copy(this.#diag.referenceBlock),
+      calibrationSource: this.#diag.calibrationSource,
+    };
+  }
+
+  /**
+   * PRT-24: sends a status request now and resolves with the 0x20 answer (PRT-26).
+   * The answer also goes through the usual path: the `battery` event, and
+   * reporting set again (PRT-23).
+   * Only while `streaming`, and never in playback: otherwise it rejects with
+   * DeviceError('stopped'). It rejects with DeviceError('timeout') after commandTimeoutMs.
+   */
+  async requestStatus(): Promise<StatusReading> {
+    if (this.#state !== 'streaming' || this.#playback !== undefined) {
+      throw new DeviceError('stopped', `no status request while ${this.#state}`);
+    }
+    const r = await this.#request({ type: 'status-request', ...plain }, (x) => x.type === 'status');
+    /* v8 ignore next -- the request only matches status reports */
+    if (r.type !== 'status') throw new DeviceError('read-error', 'not a status report');
+    this.#afterStatus(r);
+    return { battery: r.battery, batteryLow: r.batteryLow };
+  }
+
   get stats(): SessionStats {
     return { ...this.#stats.snapshot(), reconnects: this.#reconnects };
   }
@@ -283,8 +345,16 @@ export class BoardSession {
 
   async #initialise(epoch: number): Promise<void> {
     this.#ensureLive(epoch);
+    this.#diag = {
+      lastDataReportId: null,
+      extensionId: null,
+      calibrationBlock: null,
+      referenceBlock: null,
+      calibrationSource: null,
+    };
     if (this.#playback !== undefined) {
       this.#calibration = this.#playback.calibration;
+      this.#diag.calibrationSource = 'playback';
       this.#setState('streaming');
       return;
     }
@@ -298,6 +368,7 @@ export class BoardSession {
     await this.#writeRegister(ADDR_EXTENSION_INIT_1, EXTENSION_INIT_1_VALUE); // PRT-32 step 1
     await this.#writeRegister(ADDR_EXTENSION_INIT_2, EXTENSION_INIT_2_VALUE); // PRT-32 step 2
     const id = await this.#readRegisters(ADDR_EXTENSION_ID, EXTENSION_ID_LENGTH); // PRT-04
+    this.#diag.extensionId = id.slice();
     if (!isBoardExtensionId(id)) {
       throw new DeviceError('not-a-board', 'the extension ID does not end with 04 02 (PRT-04)');
     }
@@ -324,10 +395,12 @@ export class BoardSession {
     for (let attempt = 0; attempt < this.#attempts; attempt++) {
       try {
         const region = await this.#readRegisters(ADDR_CALIBRATION_HEADER, CALIBRATION_READ_LENGTH);
+        this.#diag.calibrationBlock = region.slice();
         const reference = await this.#readRegisters(
           ADDR_REFERENCE_TEMPERATURE,
           REFERENCE_READ_LENGTH,
         );
+        this.#diag.referenceBlock = reference.slice();
         const parsed = parseCalibrationRead(region, reference);
         if (!parsed.ok) {
           reason = 'bad-calibration';
@@ -335,6 +408,7 @@ export class BoardSession {
         }
         if (!parsed.value.checksumOk) this.#emit({ type: 'checksum-mismatch' });
         if (address !== undefined) this.#cache.set(address, parsed.value.calibration);
+        this.#diag.calibrationSource = 'board';
         return parsed.value.calibration;
       } catch (e) {
         if (!(e instanceof DeviceError) || e.code === 'stopped') throw e;
@@ -344,6 +418,7 @@ export class BoardSession {
     const cached = address === undefined ? undefined : this.#cache.get(address);
     if (cached !== undefined) {
       this.#emit({ type: 'calibration-from-cache', reason });
+      this.#diag.calibrationSource = 'cache';
       return cached;
     }
     this.#emit({ type: 'calibration-failed', reason });
@@ -463,19 +538,11 @@ export class BoardSession {
       return;
     }
     if (r.type === 'status') {
-      this.#onStatus(r);
-      // PRT-23/PRT-26: after an unsolicited status, data reporting must be set again.
-      if (this.#state === 'streaming' && this.#playback === undefined) {
-        void this.#send({
-          type: 'reporting-mode',
-          mode: this.#mode,
-          continuous: true,
-          ...plain,
-        }).catch(() => undefined);
-      }
+      this.#afterStatus(r);
       return;
     }
     if (r.type === 'data' && this.#accepts(r.mode) && this.#state === 'streaming') {
+      this.#diag.lastDataReportId = r.mode;
       this.#onData(r.extension, raw.tUs);
     }
   }
@@ -502,6 +569,20 @@ export class BoardSession {
     if (down === this.#button) return;
     this.#button = down; // PRT-11
     this.#emit({ type: 'button', down, tUs });
+  }
+
+  /** A status report outside initialisation: battery, then reporting set again. */
+  #afterStatus(r: InputReport): void {
+    this.#onStatus(r);
+    // PRT-23/PRT-26: after a status report, data reporting must be set again.
+    if (this.#state === 'streaming' && this.#playback === undefined) {
+      void this.#send({
+        type: 'reporting-mode',
+        mode: this.#mode,
+        continuous: true,
+        ...plain,
+      }).catch(() => undefined);
+    }
   }
 
   #onStatus(r: InputReport): void {
