@@ -14,6 +14,7 @@ import {
   type TransportState,
 } from '@balancelab/transport';
 import { VirtualScheduler } from '@balancelab/transport/testing';
+import { parseCalibrationRead } from '@balancelab/protocol';
 import { describe, expect, it } from 'vitest';
 import { MemoryCalibrationCache } from './calibration-cache.ts';
 import type { Frame } from './frame.ts';
@@ -727,5 +728,144 @@ describe('BoardSession playback of a recording (REC-01)', () => {
     expect(events.filter((e) => e.type !== 'battery' && e.type !== 'button')).toEqual([]);
     expect(transport.sent).toEqual([]);
     expect(scheduler.pending).toBe(0);
+  });
+});
+
+describe('BoardSession diagnostics and on-demand status (#131)', () => {
+  /** Collects the data bytes of the 0x21 answers to the read at `addressLow` (PRT-27). */
+  function readAnswers(transport: FaultyTransport, addressLow: number) {
+    const bytes: number[] = [];
+    transport.map = (b) => {
+      if (b[0] === 0x21 && ((b[4] ?? 0) << 8) + (b[5] ?? 0) >= addressLow) {
+        const at = ((b[4] ?? 0) << 8) + (b[5] ?? 0);
+        if (at < addressLow + 0x20) bytes.push(...b.subarray(6, 6 + ((b[3] ?? 0) >> 4) + 1));
+      }
+      return b;
+    };
+    return bytes;
+  }
+
+  it('holds the init bytes as read, the board source and report 0x34 by default', async () => {
+    const { session, transport, run, start } = rig();
+    expect(session.diagnostics).toEqual({
+      mode: 0x34,
+      lastDataReportId: null,
+      extensionId: null,
+      calibrationBlock: null,
+      referenceBlock: null,
+      calibrationSource: null,
+    });
+    const calibrationBytes = readAnswers(transport, 0x0020);
+    await start(400);
+    await run(20);
+    const d = session.diagnostics;
+    expect(d.mode).toBe(0x34);
+    expect(d.lastDataReportId).toBe(0x34);
+    expect(d.calibrationSource).toBe('board');
+    // PRT-04: six bytes ending 04 02.
+    expect(d.extensionId).toHaveLength(6);
+    expect([...(d.extensionId ?? new Uint8Array()).subarray(4)]).toEqual([0x04, 0x02]);
+    // PRT-05: the 32 bytes exactly as the 0x21 answers carried them.
+    expect([...(d.calibrationBlock ?? [])]).toEqual(calibrationBytes);
+    expect(d.referenceBlock).toHaveLength(2);
+    const parsed = parseCalibrationRead(
+      d.calibrationBlock ?? new Uint8Array(),
+      d.referenceBlock ?? new Uint8Array(),
+    );
+    expect(parsed.ok && parsed.value.calibration).toEqual(session.calibration);
+  });
+
+  it('mode 0x32: diagnostics name it, and the last data report is 0x32', async () => {
+    const { session, run, start } = rig({ session: { mode: 0x32 } });
+    await start(400);
+    await run(20);
+    expect(session.diagnostics.mode).toBe(0x32);
+    expect(session.diagnostics.lastDataReportId).toBe(0x32);
+  });
+
+  it('returns copies: changing them does not change the session', async () => {
+    const { session, start } = rig();
+    await start(400);
+    const a = session.diagnostics;
+    a.extensionId?.fill(0);
+    a.calibrationBlock?.fill(0);
+    a.referenceBlock?.fill(0);
+    const b = session.diagnostics;
+    expect(b.extensionId?.[5]).toBe(0x02);
+    expect(b.calibrationBlock?.some((v) => v !== 0)).toBe(true);
+    expect(b.extensionId).not.toBe(a.extensionId);
+  });
+
+  it("calibration from the cache: the source is 'cache'", async () => {
+    const cache = new MemoryCalibrationCache();
+    cache.set(DEFAULT_PROFILE.address.toUpperCase(), DEFAULT_PROFILE.calibration);
+    const { session, start } = rig({
+      profile: { calibration: { kg0: [1, 1, 1, 1], kg17: [1, 1, 1, 1], kg34: [1, 1, 1, 1] } },
+      session: { calibrationCache: cache },
+    });
+    await start(400);
+    expect(session.diagnostics.calibrationSource).toBe('cache');
+    // The bytes the board gave are still kept, as read.
+    expect(session.diagnostics.calibrationBlock).toHaveLength(0x20);
+  });
+
+  it("playback: the source is 'playback', and requestStatus() rejects with 'stopped'", async () => {
+    const scheduler = new VirtualScheduler();
+    const transport = new SimTransport({ scheduler, seed: 1 });
+    const session = new BoardSession({
+      transport,
+      scheduler,
+      playback: { calibration: DEFAULT_PROFILE.calibration },
+    });
+    await session.start();
+    expect(session.diagnostics.calibrationSource).toBe('playback');
+    await expect(session.requestStatus()).rejects.toMatchObject({ code: 'stopped' });
+    await session.stop();
+  });
+
+  it('requestStatus(): resolves with the board battery byte, emits battery, and streaming goes on', async () => {
+    const { session, board, events, frames, run, start } = rig({
+      profile: { statusBattery: 0x9a },
+      session: { statusIntervalMs: 0 },
+    });
+    await start(400);
+    board.setBattery({ statusBattery: 0x55, batteryLow: true });
+    events.length = 0;
+    const answer = session.requestStatus();
+    await run(20);
+    await expect(answer).resolves.toEqual({ battery: 0x55, batteryLow: true });
+    expect(events).toContainEqual({ type: 'battery', statusBattery: 0x55, lowBattery: true });
+    const before = frames.length;
+    await run(200);
+    expect(frames.length).toBeGreaterThan(before + 5);
+    expect(frames.at(-1)?.flags.lowBattery).toBe(true);
+  });
+
+  it("requestStatus() outside streaming rejects with 'stopped'", async () => {
+    const { session, start } = rig();
+    await expect(session.requestStatus()).rejects.toBeInstanceOf(DeviceError);
+    await expect(session.requestStatus()).rejects.toMatchObject({ code: 'stopped' });
+    await start(400);
+    await session.stop();
+    await expect(session.requestStatus()).rejects.toMatchObject({ code: 'stopped' });
+  });
+
+  it("requestStatus() with no answer rejects with 'timeout' after commandTimeoutMs", async () => {
+    const { session, transport, run, start } = rig({ session: { commandTimeoutMs: 300 } });
+    await start(400);
+    transport.map = (b) => (b[0] === 0x20 ? null : b);
+    const answer = session.requestStatus();
+    const settled = answer.then(
+      () => 'resolved',
+      (e: unknown) => (e instanceof DeviceError ? e.code : 'other'),
+    );
+    await run(299);
+    let early = 'pending';
+    void settled.then((v) => (early = v));
+    await flush();
+    expect(early).toBe('pending');
+    await run(2);
+    expect(await settled).toBe('timeout');
+    expect(session.state).toBe('streaming');
   });
 });

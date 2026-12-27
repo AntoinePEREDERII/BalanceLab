@@ -7,10 +7,12 @@ export { MemoryCalibrationCache, type CalibrationCache } from './calibration-cac
 export {
   BoardSession,
   DeviceError,
+  type BoardDiagnostics,
   type BoardSessionOptions,
   type DeviceErrorCode,
   type ReconnectOptions,
   type SessionEvent,
   type SessionState,
+  type StatusReading,
 } from './session.ts';
 export type { SessionStats } from './stats.ts';
