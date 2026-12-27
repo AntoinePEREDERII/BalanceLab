@@ -99,10 +99,11 @@ function rig(
   };
   const store = createConnectionStore({
     paths: [simulator, ...(options.extra?.(scheduler) ?? [])],
-    createSession: (transport) =>
+    createSession: (transport, _playback, mode) =>
       new BoardSession({
         transport,
         scheduler,
+        ...(mode === undefined ? {} : { mode }),
         calibrationCache: { get: () => undefined, set: () => undefined },
       }),
   });
@@ -302,5 +303,50 @@ describe('connection store (spec §7.1, §11)', () => {
     received = undefined;
     await store.getState().restart();
     expect(received).toBe('/dev/ttyUSB0');
+  });
+  describe('reporting mode for the diagnostics view (#44, PRT-09)', () => {
+    it('asks for 0x34 by default', async () => {
+      const { store, sims, connect } = rig();
+      expect(store.getState().dataMode).toBe(0x34);
+      await connect('simulator');
+      expect(sims[0]?.board.mode).toBe(0x34);
+    });
+
+    it('switches the running session to 0x32 and back, connecting again', async () => {
+      const { store, sims, run } = rig();
+      const done = store.getState().connect('simulator');
+      await run(400);
+      await done;
+      const switching = store.getState().setDataMode(0x32);
+      await run(400);
+      await switching;
+      expect(store.getState()).toMatchObject({ dataMode: 0x32, phase: 'streaming' });
+      expect(sims).toHaveLength(2);
+      expect(sims[1]?.board.mode).toBe(0x32);
+      const battery: (number | undefined)[] = [];
+      store.getState().session?.onFrame((f) => battery.push(f.batteryRaw));
+      await run(50);
+      expect(battery.length).toBeGreaterThan(0);
+      expect(battery.every((b) => b === undefined)).toBe(true);
+      const back = store.getState().setDataMode(0x34);
+      await run(400);
+      await back;
+      expect(sims[2]?.board.mode).toBe(0x34);
+    });
+
+    it('only records the mode when nothing is connected', async () => {
+      const { store, sims } = rig();
+      await store.getState().setDataMode(0x32);
+      expect(store.getState()).toMatchObject({ dataMode: 0x32, phase: 'idle' });
+      expect(sims).toHaveLength(0);
+    });
+
+    it('keeps the transport of the path for the diagnostics view', async () => {
+      const { store, sims, connect } = rig();
+      await connect('simulator');
+      expect(store.getState().transport).toBe(sims[0]);
+      await store.getState().disconnect();
+      expect(store.getState().transport).toBeNull();
+    });
   });
 });

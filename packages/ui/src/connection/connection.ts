@@ -4,7 +4,7 @@
  * (spec §7.1, §11). The Measure screen reads Frames from `session`.
  */
 import { BoardSession, type BoardSessionOptions, type SessionState } from '@balancelab/device';
-import { parseCalibration } from '@balancelab/protocol';
+import { INPUT_BUTTONS_EXT19, parseCalibration, type DataMode } from '@balancelab/protocol';
 import {
   hexToBytes,
   realScheduler,
@@ -45,6 +45,12 @@ export interface ConnectionState {
   recorder: SessionRecorder | null;
   /** Set while a recording is played: pause, speed and position. */
   replay: ReplayTransport | null;
+  /** The path's own transport, for the diagnostics view (#44); null when idle. */
+  transport: Transport | null;
+  /** PRT-09 (verify): the data reporting mode sessions ask for; 0x34 unless diagnostics change it. */
+  dataMode: DataMode;
+  /** Diagnostics (#44): sets the mode and, when a board is connected, connects again with it. */
+  setDataMode: (mode: DataMode) => Promise<void>;
   connect: (pathId: PathId, file?: Blob, choice?: string) => Promise<void>;
   disconnect: () => Promise<void>;
   /** Connects again the same way: plays a recording from its start, for example. */
@@ -56,7 +62,7 @@ type Playback = NonNullable<BoardSessionOptions['playback']>;
 export interface ConnectionStoreOptions {
   paths: readonly ConnectionPath[];
   /** Tests pass a session on a virtual clock. */
-  createSession?: (transport: Transport, playback?: Playback) => BoardSession;
+  createSession?: (transport: Transport, playback?: Playback, mode?: DataMode) => BoardSession;
   /** Host clock in ms, for the recorder. */
   nowMs?: () => number;
 }
@@ -73,6 +79,7 @@ const IDLE = {
   session: null,
   recorder: null,
   replay: null,
+  transport: null,
 } as const satisfies Partial<ConnectionState>;
 
 const PHASE_OF: Record<SessionState, ConnectionPhase | null> = {
@@ -99,8 +106,12 @@ function playbackOf({ recording }: ReplayTransport): Playback | undefined {
 
 export function createConnectionStore({
   paths,
-  createSession = (transport, playback) =>
-    new BoardSession({ transport, ...(playback === undefined ? {} : { playback }) }),
+  createSession = (transport, playback, mode) =>
+    new BoardSession({
+      transport,
+      ...(playback === undefined ? {} : { playback }),
+      ...(mode === undefined ? {} : { mode }),
+    }),
   nowMs = () => realScheduler.now(),
 }: ConnectionStoreOptions): ConnectionStore {
   /** Bumped on every connect and disconnect, so a late callback cannot revive an old attempt. */
@@ -121,6 +132,7 @@ export function createConnectionStore({
 
     return {
       ...IDLE,
+      dataMode: INPUT_BUTTONS_EXT19,
 
       async connect(pathId, file, choice) {
         const path = paths.find((p) => p.id === pathId);
@@ -139,11 +151,11 @@ export function createConnectionStore({
           if (transport instanceof ReplayTransport) {
             session = createSession(transport, playbackOf(transport));
             const interrupted = transport.recording.header.interrupted === true;
-            set({ session, info: transport.info, replay: transport, interrupted });
+            set({ session, info: transport.info, replay: transport, transport, interrupted });
           } else {
             const recorder = new SessionRecorder(transport, { nowMs });
-            session = createSession(recorder.transport);
-            set({ session, info: transport.info, recorder });
+            session = createSession(recorder.transport, undefined, get().dataMode);
+            set({ session, info: transport.info, recorder, transport });
           }
         } catch (error) {
           if (live(mine)) set({ phase: 'failed', problem: toConnectionProblem(error) });
@@ -189,6 +201,7 @@ export function createConnectionStore({
             problem: toConnectionProblem(error),
             session: null,
             recorder: null,
+            transport: null,
           });
         }
       },
@@ -197,6 +210,12 @@ export function createConnectionStore({
         attempt++;
         await stopCurrent();
         set({ ...IDLE });
+      },
+
+      async setDataMode(mode) {
+        set({ dataMode: mode });
+        const { pathId, replay } = get();
+        if (pathId !== null && replay === null) await get().restart();
       },
 
       async restart() {

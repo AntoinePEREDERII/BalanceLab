@@ -18,6 +18,8 @@ export interface UiSettings {
    */
   macosBluetoothDirect: boolean;
   weightUnit: WeightUnit;
+  /** Developer setting (#44): the Diagnostics screen for the hardware day. Off by default. */
+  showDiagnostics: boolean;
 }
 
 export interface SettingsState extends UiSettings {
@@ -34,6 +36,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
     showLab: false,
     macosBluetoothDirect: false,
     weightUnit: 'kg',
+    showDiagnostics: false,
   };
   const raw = storage.getItem(KEY);
   if (raw === null) {
@@ -49,6 +52,7 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
       showLab: parsed.showLab === true,
       macosBluetoothDirect: parsed.macosBluetoothDirect === true,
       weightUnit: WEIGHT_UNITS.find((unit) => unit === parsed.weightUnit) ?? 'kg',
+      showDiagnostics: parsed.showDiagnostics === true,
     };
   } catch {
     return defaults;
@@ -56,7 +60,15 @@ export function loadSettings(storage: Storage, fallbackLanguage: Language): UiSe
 }
 
 export function saveSettings(storage: Storage, settings: UiSettings): void {
-  const { firstRunAccepted, language, theme, showLab, macosBluetoothDirect, weightUnit } = settings;
+  const {
+    firstRunAccepted,
+    language,
+    theme,
+    showLab,
+    macosBluetoothDirect,
+    weightUnit,
+    showDiagnostics,
+  } = settings;
   storage.setItem(
     KEY,
     JSON.stringify({
@@ -66,6 +78,7 @@ export function saveSettings(storage: Storage, settings: UiSettings): void {
       showLab,
       macosBluetoothDirect,
       weightUnit,
+      showDiagnostics,
     }),
   );
 }

@@ -9,9 +9,9 @@ export function hrefFor(screen: Screen): string {
   return `#/${screen}`;
 }
 
-export function screenFromHash(hash: string, showLab: boolean): Screen {
+export function screenFromHash(hash: string, showLab: boolean, showDiagnostics = false): Screen {
   const name = hash.replace(/^#\/?/, '');
-  return visibleScreens(showLab).find((screen) => screen === name) ?? 'home';
+  return visibleScreens(showLab, showDiagnostics).find((screen) => screen === name) ?? 'home';
 }
 
 function subscribe(onChange: () => void): () => void {

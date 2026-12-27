@@ -13,6 +13,7 @@ export function SettingsScreen() {
   const theme = useSettings((s) => s.theme);
   const showLab = useSettings((s) => s.showLab);
   const macosBluetoothDirect = useSettings((s) => s.macosBluetoothDirect);
+  const showDiagnostics = useSettings((s) => s.showDiagnostics);
   const platform = usePlatform();
   const update = useSettings((s) => s.update);
 
@@ -66,6 +67,16 @@ export function SettingsScreen() {
             <p className="ml-14 text-fg-muted">{t('settings.macosBluetoothDirectHint')}</p>
           </div>
         ) : null}
+        <div className="mt-2">
+          <Switch
+            label={t('settings.showDiagnostics')}
+            checked={showDiagnostics}
+            onChange={(checked) => {
+              update({ showDiagnostics: checked });
+            }}
+          />
+          <p className="ml-14 text-fg-muted">{t('settings.showDiagnosticsHint')}</p>
+        </div>
       </Card>
     </div>
   );

@@ -32,6 +32,7 @@ describe('settings', () => {
       showLab: false,
       macosBluetoothDirect: false,
       weightUnit: 'kg',
+      showDiagnostics: false,
     });
   });
 
@@ -44,6 +45,7 @@ describe('settings', () => {
       showLab: true,
       macosBluetoothDirect: true,
       weightUnit: 'lb',
+      showDiagnostics: true,
     });
     expect(loadSettings(storage, 'en')).toEqual({
       firstRunAccepted: true,
@@ -52,6 +54,7 @@ describe('settings', () => {
       showLab: true,
       macosBluetoothDirect: true,
       weightUnit: 'lb',
+      showDiagnostics: true,
     });
   });
 
