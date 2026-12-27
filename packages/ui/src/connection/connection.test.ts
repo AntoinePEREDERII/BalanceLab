@@ -299,5 +299,8 @@ describe('connection store (spec §7.1, §11)', () => {
     await store.getState().connect('link', undefined, '/dev/ttyUSB0');
     expect(received).toBe('/dev/ttyUSB0');
     expect(store.getState().problem).toBe('link-not-found');
+    received = undefined;
+    await store.getState().restart();
+    expect(received).toBe('/dev/ttyUSB0');
   });
 });

@@ -24,6 +24,7 @@ A `.blrec` file records the **raw reports** exchanged with a board, not processe
   | `device` | `{name, address?, linkFirmware?}` strings | Board name (PRT-02), its Bluetooth address when known, Link firmware version on the Link paths. |
   | `calibration` | 48 hex digits, or `null` | The 24-byte calibration block at `0xA40024` (PRT-05), as read from the board. `null` when it was not read. |
   | `startedAt` | ISO 8601 date-time | When the recording started. |
+  | `interrupted` | boolean, optional | `true` when the connection was lost during the recording ([ADR-007](../adr/0007-blrec-interrupted-and-mid-session-recordings.md)). |
 
 - **Each next line, one report:**
 
@@ -57,11 +58,15 @@ A `.blrec` file records the **raw reports** exchanged with a board, not processe
 ## Timestamps and clocks
 
 - `t` keeps the clock of the source: the Link clock on `link-*` paths, the native layer on `bt-hid`, the JavaScript clock otherwise. v1 has no per-report clock field; the replay adapter derives `RawReport.clock` from `transport` (`link-*` → `link`, `bt-hid` → `native`, others → `js`).
-- The recorder stamps output reports with the host clock. When host and board clocks disagree, a timestamp that would go backwards is raised to the previous one, so the file stays valid. Timing analysis should use the input reports.
+- `SessionRecorder`, used by the app, never changes the timing of input reports because of the host clock: an output report takes the time of the last input report. If the source clock restarts, later times are shifted to continue the timeline (ADR-007).
+- **Timing studies (PRT-15) must skip a leading status report (`0x20`)** in a recording made by the app. It was received before the recording started, and its time is raised to the start, so it is not a real arrival time (ADR-007, decision 2).
+- `recordTransport`, used in tests, stamps output reports with the host clock. When host and board clocks disagree, a timestamp that would go backwards is raised to the previous one, so the file stays valid. Timing analysis should use the input reports.
 
 ## Replay
 
-`ReplayTransport` (kind `replay`) plays the **input** reports at real time (`speed: 1`), accelerated (`speed: 10`) or as fast as possible (`speed: Infinity`). Each report is delivered at `(t − t_first) / speed` after `open`, with its recorded `t`. After the last report the state becomes `disconnected`. Output reports the host sends during a replay are kept in `sent` and not answered.
+`ReplayTransport` (kind `replay`) plays the **input** reports at real time (`speed: 1`), accelerated (`speed: 10`) or as fast as possible (`speed: Infinity`). Each report is delivered at `(t − t_first) / speed` after `open`, with its recorded `t`. After the last report the state becomes `disconnected`. Output reports the host sends during a replay are kept in `sent` and not answered. Playback can be paused and resumed, and its speed can change at any time.
+
+A recording made while the board was streaming has no handshake. `BoardSession` plays it with the option `playback: { calibration }`, taken from the header (ADR-007).
 
 ## Privacy
 

@@ -23,6 +23,8 @@ The first line that applies wins.
 
 **Priority** and **Size** come from the `prio:` and `size:` labels, and are empty without one. An issue closed before it was on the board is not added.
 
+The cards of pull requests from forks are updated once a day only, because GitHub gives those pull requests no secret.
+
 ## Owner steps
 
 Until these steps are done, the workflow skips with a notice and nothing fails.

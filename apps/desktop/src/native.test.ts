@@ -3,7 +3,7 @@ import { BLUETOOTH_REMEDIES } from '@balancelab/ui';
 import { isNativeError, NATIVE_COMMANDS } from './native.ts';
 
 describe('native commands (spec §6.5)', () => {
-  it('lists the eight commands of the spec', () => {
+  it('lists the commands of the spec, and the recording save dialog (#25)', () => {
     expect(NATIVE_COMMANDS).toEqual([
       'transport_list',
       'transport_open',
@@ -14,6 +14,7 @@ describe('native commands (spec §6.5)', () => {
       'bt_pair_cancel',
       'input_start',
       'input_stop',
+      'recording_save',
     ]);
   });
 

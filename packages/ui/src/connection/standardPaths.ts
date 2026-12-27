@@ -9,9 +9,9 @@ import { SimTransport } from '@balancelab/simulator';
 import {
   createTauriLinkPort,
   createWebSerialPort,
+  decodeBlrec,
   LinkTransport,
   listTauriSerialPorts,
-  parseBlrec,
   ReplayTransport,
   requestLinkPort,
   type Scheduler,
@@ -20,6 +20,7 @@ import {
 } from '@balancelab/transport';
 import type { ConnectionPath, PathAvailability, PathChoice, PathId } from './paths.ts';
 import { ConnectionProblemError, errorText } from './problems.ts';
+import type { SimulatorController } from '../simulator/simulatorController.ts';
 
 export interface StandardPathsOptions {
   /** An availability alone, or the shell's Link path with its adapter. */
@@ -29,6 +30,8 @@ export interface StandardPathsOptions {
   seed?: number;
   /** Static load on the virtual board, kg per sensor (TR, BR, TL, BL). Default: the demo load. */
   simulatorLoadKg?: Quad<number>;
+  /** When given, the simulator path runs its scenario and seed (control panel, #23). */
+  simulator?: SimulatorController;
 }
 
 /**
@@ -48,10 +51,10 @@ function notBuilt(id: PathId, availability: PathAvailability): ConnectionPath {
   };
 }
 
-/** Reads a `.blrec` file (spec §6.8) into a replay transport. */
+/** Reads a `.blrec` file, gzipped or not (spec §6.8) into a replay transport. */
 export async function replayFromFile(file: Blob | undefined): Promise<ReplayTransport> {
   if (file === undefined) throw new ConnectionProblemError('recording-invalid', 'no file chosen');
-  const parsed = parseBlrec(await file.text());
+  const parsed = await decodeBlrec(new Uint8Array(await file.arrayBuffer()));
   if (!parsed.ok) throw new ConnectionProblemError('recording-invalid', parsed.error.message);
   return new ReplayTransport(parsed.value);
 }
@@ -133,11 +136,12 @@ export function standardPaths({
   bluetooth,
   seed = 1,
   simulatorLoadKg = SIMULATOR_DEMO_LOAD_KG,
+  simulator,
 }: StandardPathsOptions): ConnectionPath[] {
   return [
     'id' in link ? link : notBuilt('link', link),
     notBuilt('bluetooth', bluetooth),
-    {
+    simulator?.path ?? {
       id: 'simulator',
       availability: { available: true },
       createTransport: () => {
