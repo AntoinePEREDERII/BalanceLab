@@ -1,7 +1,8 @@
 /**
  * Records part of a running session into a `.blrec` recording (REC-01,
  * spec §6.8, ADR-007). It wraps the transport for the whole session, so a
- * recording can start and stop at any time without touching the connection.
+ * recording can start and stop at any time without touching the connection, even
+ * before the transport opens (#126).
  *
  * Input timestamps are what a replay and a timing study depend on, so they are
  * kept. Output reports take the time of the last input report.
@@ -77,17 +78,13 @@ export class SessionRecorder {
 
   start(info: RecordingInfo): void {
     if (this.#header !== null) throw new Error('already recording');
-    const { firmwareVersion } = this.#inner.info;
     this.#header = {
       format: 'blrec',
       version: 1,
       app: info.app,
       transport: this.#inner.kind,
       // The board address identifies a device: it stays out (docs/protocol/blrec.md, Privacy).
-      device: {
-        name: info.deviceName,
-        ...(firmwareVersion === undefined ? {} : { linkFirmware: firmwareVersion }),
-      },
+      device: { name: info.deviceName },
       calibration: info.calibration,
       startedAt: info.startedAt,
     };
@@ -95,6 +92,11 @@ export class SessionRecorder {
     this.#offsetUs = 0;
     this.#lastT = Math.round(this.#lastInput?.tUs ?? 0);
     if (this.#status !== null) this.#add(this.#lastT, 'in', this.#status);
+  }
+
+  /** For a recording that started before the session read the calibration. The first one wins. */
+  setCalibration(hex: string): void {
+    if (this.#header?.calibration === null) this.#header = { ...this.#header, calibration: hex };
   }
 
   /** Spec §11: the connection was lost during the recording. */
@@ -105,7 +107,17 @@ export class SessionRecorder {
   /** Ends the recording and hands it over. The session goes on. */
   stop(): Blrec {
     if (this.#header === null) throw new Error('not recording');
-    const recording = { header: this.#header, records: this.#records };
+    // The Link gives its firmware version while the transport opens, so it is read at the end.
+    const { firmwareVersion } = this.#inner.info;
+    const { device } = this.#header;
+    const recording = {
+      header: {
+        ...this.#header,
+        device:
+          firmwareVersion === undefined ? device : { ...device, linkFirmware: firmwareVersion },
+      },
+      records: this.#records,
+    };
     this.#header = null;
     this.#records = [];
     return recording;
@@ -118,6 +130,8 @@ export class SessionRecorder {
       const elapsedUs = Math.max(0, atMs - last.atMs) * 1000;
       this.#offsetUs = this.#lastT + elapsedUs - r.tUs;
     }
+    // Requests sent before the first answer have no source clock yet: they take its time.
+    if (last === null) for (const record of this.#records) record.t = Math.round(r.tUs);
     this.#lastInput = { tUs: r.tUs, atMs };
     if (r.bytes[0] === STATUS_REPORT) this.#status = r.bytes.slice();
     this.#add(r.tUs + this.#offsetUs, 'in', r.bytes);
