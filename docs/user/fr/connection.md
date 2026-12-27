@@ -9,6 +9,8 @@ Ouvrez **Connexion** dans le menu. L'écran liste les voies par lesquelles Balan
 
 Une voie inutilisable ici dit pourquoi, par exemple « Disponible dans l'application de bureau ». Dans cette version, la démo web atteint le Link par Web Serial dans Chrome et Edge : **Connecter** vous fait choisir son port série, puis attend la planche appairée. L'application de bureau n'atteint pas encore le Link, et le Bluetooth direct n'est pas encore branché. Le simulateur et la relecture fonctionnent partout.
 
+La démo web démarre sur le simulateur. Choisir une autre voie le remplace, et **Déconnecter** l'arrête jusqu'au rechargement de la page.
+
 BalanceLab est compatible avec la Wii Balance Board. BalanceLab n'est ni affilié à Nintendo, ni approuvé ou sponsorisé par Nintendo. Wii et Wii Balance Board sont des marques de Nintendo.
 
 ## État de la planche

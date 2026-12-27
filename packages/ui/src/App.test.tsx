@@ -1,6 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { App, MEDICAL_DISCLAIMER, TRADEMARK_NOTICE } from './index.ts';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App, MEDICAL_DISCLAIMER, standardPaths, TRADEMARK_NOTICE } from './index.ts';
 import { loadSettings } from './settings.ts';
 
 let storage: Storage;
@@ -60,6 +60,43 @@ describe('<App/>', () => {
     expect(screen.queryByTestId('trademark-notice')).toBeNull();
     acceptFirstRun();
     expect(screen.queryByRole('contentinfo')).toBeNull();
+  });
+
+  describe('on the simulator from the start (#16)', () => {
+    const paths = standardPaths({
+      link: { available: false, reason: 'browser-unsupported' },
+      bluetooth: { available: false, reason: 'desktop-only' },
+    });
+    const status = () =>
+      within(screen.getByRole('region', { name: 'Board status' })).getByRole('status').textContent;
+
+    it('connects once the disclaimer is accepted, and not again after a disconnection', async () => {
+      const simulator = paths.find((path) => path.id === 'simulator');
+      if (simulator === undefined) throw new Error('no simulator path');
+      const createTransport = vi.spyOn(simulator, 'createTransport');
+      render(<App storage={storage} connectionPaths={paths} startOn="simulator" />);
+      expect(createTransport).not.toHaveBeenCalled();
+      acceptFirstRun();
+      go('Connection');
+      await waitFor(() => {
+        expect(status()).toBe('Connected');
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+      await waitFor(() => {
+        expect(status()).toBe('Not connected');
+      });
+      go('Home');
+      go('Connection');
+      expect(status()).toBe('Not connected');
+      expect(createTransport).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays disconnected when the shell does not ask for it', () => {
+      render(<App storage={storage} connectionPaths={paths} />);
+      acceptFirstRun();
+      go('Connection');
+      expect(status()).toBe('Not connected');
+    });
   });
 
   it('skips the first-run screen once accepted', () => {

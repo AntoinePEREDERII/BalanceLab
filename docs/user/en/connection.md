@@ -9,6 +9,8 @@ Open **Connection** in the menu. The screen lists the ways BalanceLab can reach 
 
 A path that cannot be used here says why, for example "Available in the desktop app". In this version, the web demo reaches the Link through Web Serial in Chrome and Edge: **Connect** asks you to pick its serial port, then waits for the paired board. The desktop app does not reach the Link yet, and Bluetooth direct is not wired yet. The simulator and replay work everywhere.
 
+The web demo starts on the simulator. Choosing another way replaces it, and **Disconnect** stops it until the page is reloaded.
+
 BalanceLab is compatible with the Wii Balance Board. BalanceLab is not affiliated with, endorsed or sponsored by Nintendo. Wii and Wii Balance Board are trademarks of Nintendo.
 
 ## Board status
