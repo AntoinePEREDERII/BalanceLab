@@ -17,23 +17,14 @@ const KG_TOLERANCE = 0.051;
 
 const kgOf = (text: string | null) => Number.parseFloat((text ?? '').replace(' kg', ''));
 
-async function connectSimulator(page: Page) {
+/** The web demo connects to the simulator on its own (#16). */
+async function openMeasure(page: Page) {
   await openWith(page, { firstRunAccepted: true }, '#/measure');
-  await connectSimulatorFromHere(page);
-}
-
-async function connectSimulatorFromHere(page: Page) {
-  await expect(page.getByRole('heading', { name: 'No board connected' })).toBeVisible();
-  await page.getByRole('link', { name: 'Open Connection' }).click();
-  await page.getByRole('button', { name: 'Connect: Simulator' }).click();
-  await expect(page.getByRole('region', { name: 'Board status' }).getByRole('status')).toHaveText(
-    'Connected',
-  );
-  await page.getByRole('navigation').getByRole('link', { name: 'Measure', exact: true }).click();
+  await expect(page.getByTestId('total-kg')).toHaveText(/\d/);
 }
 
 test('Measure shows the live values of the simulator (#22)', async ({ page }) => {
-  await connectSimulator(page);
+  await openMeasure(page);
 
   const total = page.getByTestId('total-kg');
   await expect(total).toHaveText(/kg$/);
@@ -62,7 +53,7 @@ test('Measure shows the live values of the simulator (#22)', async ({ page }) =>
 test('the weight locks when still, in kg or lb, and a tare needs an empty board (#24)', async ({
   page,
 }) => {
-  await connectSimulator(page);
+  await openMeasure(page);
   await expect(page.getByTestId('weighing-phase')).toHaveText('Stable');
   const total = page.getByTestId('total-kg');
   expect(Math.abs(kgOf(await total.textContent()) - 74)).toBeLessThan(KG_TOLERANCE);
@@ -72,8 +63,7 @@ test('the weight locks when still, in kg or lb, and a tare needs an empty board 
 
   await choose(page, 'lb');
   await expect(total).toHaveText(/^163\.\d lb$/);
-  await page.reload(); // the unit is remembered; the connection is not
-  await connectSimulatorFromHere(page);
+  await page.reload(); // the unit is remembered; the simulator starts again
   await expect(total).toHaveText(/ lb$/);
 
   await page.getByRole('button', { name: 'Tare' }).click();

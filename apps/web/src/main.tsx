@@ -28,6 +28,7 @@ createRoot(root).render(
     <App
       versionLabel={`${import.meta.env.MODE === 'production' ? '' : 'dev · '}web`}
       connectionPaths={connectionPaths}
+      startOn="simulator"
       simulator={simulator}
     />
   </StrictMode>,

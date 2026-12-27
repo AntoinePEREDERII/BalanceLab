@@ -4,12 +4,18 @@ import { openWith } from './fixtures.ts';
 
 test.use({ locale: 'en-US' });
 
-test('connects to the simulator, shows the board status, then disconnects (#21)', async ({
-  page,
-}) => {
+test('starts on the simulator, disconnects, then connects again (#16, #21)', async ({ page }) => {
   await openWith(page, { firstRunAccepted: true }, '#/connect');
   const status = page.getByRole('region', { name: 'Board status' });
+  await expect(status.getByRole('status')).toHaveText('Connected');
+  await expect(status).toContainText('Simulator');
+  await status.getByRole('button', { name: 'Disconnect' }).click();
   await expect(status.getByRole('status')).toHaveText('Not connected');
+
+  // Without a board, Measure sends the person back here.
+  await page.getByRole('navigation').getByRole('link', { name: 'Measure', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'No board connected' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open Connection' }).click();
 
   // Spec §7.1 order; in this browser the Link and Bluetooth direct say why they are unavailable.
   await expect(page.getByRole('heading', { level: 3 })).toHaveText([
@@ -31,9 +37,6 @@ test('connects to the simulator, shows the board status, then disconnects (#21)'
   expect(await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).toMatchObject({
     violations: [],
   });
-
-  await status.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(status.getByRole('status')).toHaveText('Not connected');
 });
 
 test('an unreadable recording explains the problem and offers the simulator', async ({ page }) => {

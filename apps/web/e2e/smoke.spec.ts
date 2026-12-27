@@ -16,8 +16,11 @@ test('first run shows the disclaimer, then the menu works', async ({ page }) => 
   await expect(menu).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
 
+  // The demo runs on the simulator without a click on Connect (#16), and says so.
   await menu.getByRole('link', { name: 'Measure' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Measure');
+  await expect(page.getByTestId('total-kg')).toHaveText('74.0 kg');
+  await expect(page.getByText('Simulated data', { exact: true })).toBeVisible();
 
   await menu.getByRole('link', { name: 'About' }).click();
   await expect(page.getByTestId('trademark-notice')).toHaveText(TRADEMARK_EN);
@@ -30,10 +33,13 @@ test('first run shows the disclaimer, then the menu works', async ({ page }) => 
 test.describe('French browser', () => {
   test.use({ locale: 'fr-FR' });
 
-  test('first run shows the French disclaimer', async ({ page }) => {
+  test('first run shows the French notices', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('medical-disclaimer')).toHaveText(
       "BalanceLab n'est pas un dispositif médical. C'est un outil d'aide à l'évaluation et à la rééducation ; il ne fournit aucun diagnostic.",
+    );
+    await expect(page.getByTestId('trademark-notice')).toHaveText(
+      "BalanceLab n'est ni affilié à Nintendo, ni approuvé ou sponsorisé par Nintendo. Wii et Wii Balance Board sont des marques de Nintendo.",
     );
   });
 });
