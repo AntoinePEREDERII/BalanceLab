@@ -58,7 +58,8 @@ A `.blrec` file records the **raw reports** exchanged with a board, not processe
 ## Timestamps and clocks
 
 - `t` keeps the clock of the source: the Link clock on `link-*` paths, the native layer on `bt-hid`, the JavaScript clock otherwise. v1 has no per-report clock field; the replay adapter derives `RawReport.clock` from `transport` (`link-*` → `link`, `bt-hid` → `native`, others → `js`).
-- `SessionRecorder`, used by the app, never changes the timing of input reports because of the host clock: an output report takes the time of the last input report. If the source clock restarts, later times are shifted to continue the timeline (ADR-007).
+- `SessionRecorder`, used by the app, never changes the timing of input reports because of the host clock: an output report takes the time of the last input report, or of the first one when nothing was received yet. If the source clock restarts, later times are shifted to continue the timeline (ADR-007).
+- When the board never answers, the file holds output reports only, all with `t` = 0: no source clock was ever known, so that 0 is not a measured time.
 - **Timing studies (PRT-15) must skip a leading status report (`0x20`)** in a recording made by the app. It was received before the recording started, and its time is raised to the start, so it is not a real arrival time (ADR-007, decision 2).
 - `recordTransport`, used in tests, stamps output reports with the host clock. When host and board clocks disagree, a timestamp that would go backwards is raised to the previous one, so the file stays valid. Timing analysis should use the input reports.
 
@@ -67,6 +68,8 @@ A `.blrec` file records the **raw reports** exchanged with a board, not processe
 `ReplayTransport` (kind `replay`) plays the **input** reports at real time (`speed: 1`), accelerated (`speed: 10`) or as fast as possible (`speed: Infinity`). Each report is delivered at `(t − t_first) / speed` after `open`, with its recorded `t`. After the last report the state becomes `disconnected`. Output reports the host sends during a replay are kept in `sent` and not answered. Playback can be paused and resumed, and its speed can change at any time.
 
 A recording made while the board was streaming has no handshake. `BoardSession` plays it with the option `playback: { calibration }`, taken from the header (ADR-007).
+
+A recording that starts before the connection opens holds the handshake too. When it has a calibration it is played the same way, and the handshake reports give no frames. A connection that failed before the calibration was read has `"calibration":null`; it is meant to be read, not measured.
 
 ## Privacy
 

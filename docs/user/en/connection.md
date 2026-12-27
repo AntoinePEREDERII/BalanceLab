@@ -19,6 +19,12 @@ Once connected, **Board status** shows the path, the adapter, the Link firmware 
 
 If the connection is lost, the status reads "Connection lost. Reconnecting…" and BalanceLab retries on its own. Recordings made during the loss are marked **interrupted**.
 
+## Recording the connection
+
+Turn on **Record from the start of the connection** before you connect. The recording then also holds how the board connects, which helps to find out why a connection fails. If the connection fails or you cancel it, the recording stays on this screen: save it or discard it before the next try, otherwise the next connection is not recorded. If no board was reached at all, there is nothing to save.
+
+The option is off each time BalanceLab starts, and it does not apply to a replay. See [Measure](measure.md) for saving and replaying.
+
 ## When something goes wrong
 
 | Message | What to do |

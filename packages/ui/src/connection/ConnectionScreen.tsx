@@ -11,6 +11,7 @@ import { Badge, type BadgeProps } from '../components/Badge.tsx';
 import { Button, buttonVariants } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
 import type { ConnectionPhase } from './connection.ts';
+import { ConnectionRecording } from '../recording/ConnectionRecording.tsx';
 import { useConnection, useConnectionPaths } from './connectionContext.ts';
 import { sortPaths, type ConnectionPath, type PathChoice, type PathId } from './paths.ts';
 import { errorText, type ConnectionProblem } from './problems.ts';
@@ -68,6 +69,7 @@ export function ConnectionScreen() {
       <p className="text-lg text-fg-muted">{t('connection.intro')}</p>
       <BoardStatus />
       <Problem paths={paths} onConnect={start} />
+      <ConnectionRecording />
       <section aria-labelledby="paths-title" className="grid gap-3">
         <h2 id="paths-title" className="text-lg font-semibold text-fg">
           {t('connection.pathsTitle')}

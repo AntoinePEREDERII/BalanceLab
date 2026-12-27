@@ -172,3 +172,39 @@ describe('the interrupted field of .blrec v1 (ADR-007)', () => {
     });
   });
 });
+
+describe('a recording that starts before the transport opens (#126)', () => {
+  it('gives the requests sent before the first answer the time of that answer', async () => {
+    const { inner, recorder } = rig();
+    recorder.start(INFO);
+    await recorder.transport.send(Uint8Array.of(0x15, 0));
+    inner.emit(9_000_000, ...STATUS); // a Link clock that has run for 9 s
+    inner.emit(9_010_000, 0x34, 1);
+    expect(lines(recorder)).toEqual([
+      [9_000_000, 'out', 0x15, 0],
+      [9_000_000, 'in', ...STATUS],
+      [9_010_000, 'in', 0x34, 1],
+    ]);
+  });
+
+  it('takes the firmware version and the calibration when they become known', () => {
+    const { inner, recorder } = rig();
+    inner.info = { adapter: 'Test link' };
+    recorder.start(INFO);
+    inner.info = { adapter: 'Test link', firmwareVersion: '1.2.3', boardAddress: 'secret' };
+    recorder.setCalibration('ab'.repeat(24));
+    const { header } = recorder.stop();
+    expect(header.device).toEqual({ name: INFO.deviceName, linkFirmware: '1.2.3' });
+    expect(header.calibration).toBe('ab'.repeat(24));
+  });
+
+  it('keeps the calibration it already has, and ignores one while not recording', () => {
+    const { recorder } = rig();
+    recorder.setCalibration('ff'.repeat(24));
+    recorder.start({ ...INFO, calibration: 'ab'.repeat(24) });
+    recorder.setCalibration('cd'.repeat(24));
+    expect(recorder.stop().header.calibration).toBe('ab'.repeat(24));
+    recorder.start(INFO);
+    expect(recorder.stop().header.calibration).toBeNull();
+  });
+});

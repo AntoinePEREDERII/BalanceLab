@@ -19,6 +19,12 @@ Une fois connecté, **État de la planche** affiche la voie, l'adaptateur, la ve
 
 Si la connexion est perdue, l'état indique « Connexion perdue. Reconnexion… » et BalanceLab réessaie tout seul. Les enregistrements faits pendant la coupure sont marqués **interrompus**.
 
+## Enregistrer la connexion
+
+Activez **Enregistrer dès le début de la connexion** avant de vous connecter. L'enregistrement contient alors aussi la façon dont la planche se connecte, ce qui aide à comprendre pourquoi une connexion échoue. Si la connexion échoue ou si vous l'annulez, l'enregistrement reste sur cet écran : sauvegardez-le ou supprimez-le avant l'essai suivant, sinon la connexion suivante n'est pas enregistrée. Si aucune planche n'a été jointe, il n'y a rien à sauvegarder.
+
+L'option est désactivée à chaque démarrage de BalanceLab et ne s'applique pas à une relecture. Voir [Mesure](measure.md) pour sauvegarder et relire.
+
 ## En cas de problème
 
 | Message | Que faire |

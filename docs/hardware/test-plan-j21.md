@@ -18,11 +18,13 @@ The owner runs the plan on **Windows 11** and on an **Apple Silicon Mac (M2 Pro)
 
 - **Step IDs** are stable. Reports, issues and commits cite them (`LNK-4`, `MEA-5`). New steps get the next free number in their part; an ID is never reused.
 - **Result** of each step: `pass`, `partial`, `fail` or `skipped` (with the reason). A step is `pass` only with evidence: a recording, a screenshot, a log or a written reading.
-- **Recordings.** 🔴 marks a step that needs a `.blrec` recording. Start recording **before** the action and stop after it. Name files:
+- **Recordings.** 🔴 marks a step that needs a `.blrec` recording. Start recording **before** the action and stop after it. For a step that connects the board, turn on **Record from the start of the connection** on the Connection screen first, and save or discard the recording before the next try. Name files:
 
   `j21_<os>_<path>_<step>_<nn>.blrec`, for example `j21_win_link_MEA-5_01.blrec`
 
   with `<os>` = `win` or `mac` and `<path>` = `link` or `bt`. Keep every recording, including failed ones: a failed recording is evidence.
+
+  A `.blrec` file never holds the Link LOG lines. Get them from the command-line tool, `python tools/firmware/link-cli.py <port> --log <file>` ([guide](../link/flashing-and-pairing.md)). Only one program can use the serial port at a time, so close the app's connection first and repeat the step.
 - **People.** The subject is the owner, pseudonym `owner`. A volunteer takes part only with consent and is named `volunteer-1`, `volunteer-2`… Never write a real name in a file name, a note or a report.
 - **Body weight is personal data.** Write absolute weights only in the private results sheet. Public reports (issues, PRs) give the **difference** board − reference, unless the owner decides otherwise for their own values.
 - **Expected results** come from the dossier and the spec. When reality differs, that is a finding, not a failure of the day: write what you saw.

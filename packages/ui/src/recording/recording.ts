@@ -3,6 +3,7 @@
  * `.blrec` file. The recording stays in memory until the person discards it or
  * starts another one after a save, so a storage error never loses it (spec §11).
  */
+import type { BoardSession } from '@balancelab/device';
 import { encodeCalibration } from '@balancelab/protocol';
 import { bytesToHex, encodeBlrec, type Blrec, type SessionRecorder } from '@balancelab/transport';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -21,8 +22,11 @@ export interface RecordingState {
   interrupted: boolean;
   /** The last save hit a storage error; the recording is still here. */
   failed: boolean;
+  /** Record every new connection from before it opens (#126). Off by default. */
+  fromStart: boolean;
   /** The in-memory safety copy, once stopped. */
   recording: Blrec | null;
+  setFromStart: (fromStart: boolean) => void;
   start: () => void;
   stop: () => void;
   save: () => Promise<void>;
@@ -46,6 +50,15 @@ export function recordingFileName(startedAt: string): string {
   return `balancelab-${startedAt.replace(/\.\d+Z$/, 'Z').replaceAll(':', '-')}.blrec`;
 }
 
+/** A new recording never replaces one that is not saved. */
+const isFree = (status: RecordingStatus) => status === 'idle' || status === 'saved';
+
+function calibrationHex(session: BoardSession | null): string | null {
+  const calibration = session?.calibration ?? null;
+  const block = calibration === null ? null : encodeCalibration(calibration);
+  return block?.ok === true ? bytesToHex(block.value) : null;
+}
+
 export function createRecordingStore({
   connection,
   saveFile,
@@ -54,29 +67,42 @@ export function createRecordingStore({
 }: RecordingStoreOptions): RecordingStore {
   let active: SessionRecorder | null = null;
 
+  /** `calibration` is null before the session has read it. */
+  function begin(recorder: SessionRecorder, calibration: string | null): void {
+    const startedAt = now();
+    recorder.start({
+      app: { name: 'BalanceLab', version: appVersion },
+      deviceName: BOARD_NAME,
+      calibration,
+      startedAt: startedAt.toISOString(),
+    });
+    active = recorder;
+    store.setState({
+      status: 'recording',
+      startedAt,
+      interrupted: false,
+      failed: false,
+      recording: null,
+    });
+  }
+
   const store = createStore<RecordingState>()((set, get) => ({
     status: 'idle',
     startedAt: null,
     interrupted: false,
     failed: false,
+    fromStart: false,
     recording: null,
 
+    setFromStart(fromStart) {
+      set({ fromStart });
+    },
+
     start() {
-      const { status } = get();
-      if (status !== 'idle' && status !== 'saved') return;
+      if (!isFree(get().status)) return;
       const { recorder, session, phase } = connection.getState();
-      const calibration = session?.calibration ?? null;
-      if (recorder === null || calibration === null || phase !== 'streaming') return;
-      const block = encodeCalibration(calibration);
-      const startedAt = now();
-      recorder.start({
-        app: { name: 'BalanceLab', version: appVersion },
-        deviceName: BOARD_NAME,
-        calibration: block.ok ? bytesToHex(block.value) : null,
-        startedAt: startedAt.toISOString(),
-      });
-      active = recorder;
-      set({ status: 'recording', startedAt, interrupted: false, failed: false, recording: null });
+      if (recorder === null || !session?.calibration || phase !== 'streaming') return;
+      begin(recorder, calibrationHex(session));
     },
 
     stop() {
@@ -108,11 +134,24 @@ export function createRecordingStore({
     },
   }));
 
-  connection.subscribe((s) => {
+  connection.subscribe((s, prev) => {
+    // Disconnected, failed, or another path chosen: what was recorded so far is kept.
+    if (active !== null && s.recorder !== active) {
+      store.getState().stop();
+      // No board was reached: there is nothing to keep, and the next try can be recorded.
+      if (store.getState().recording?.records.length === 0) store.getState().discard();
+    }
+    // The connection store publishes the recorder before the transport opens.
+    const { fromStart, status } = store.getState();
+    if (s.recorder !== null && s.recorder !== prev.recorder && fromStart && isFree(status)) {
+      begin(s.recorder, null);
+    }
     if (active === null) return;
-    // Disconnected, or another path chosen: what was recorded so far is kept.
-    if (s.recorder !== active) store.getState().stop();
-    else if (s.phase === 'reconnecting' && !store.getState().interrupted) {
+    if (s.phase === 'streaming' && prev.phase !== 'streaming') {
+      const calibration = calibrationHex(s.session);
+      if (calibration !== null) active.setCalibration(calibration);
+    }
+    if (s.phase === 'reconnecting' && !store.getState().interrupted) {
       store.setState({ interrupted: true });
     }
   });
