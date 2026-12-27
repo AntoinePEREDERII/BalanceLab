@@ -28,6 +28,8 @@ export interface BlrecHeader {
   calibration: string | null;
   /** ISO 8601 date-time when the recording started. */
   startedAt: string;
+  /** Set when the connection was lost during the recording (spec §11, ADR-007). */
+  interrupted?: true;
 }
 
 export type BlrecDirection = 'in' | 'out';
@@ -87,8 +89,8 @@ export function bytesToHex(bytes: Uint8Array): string {
   return s;
 }
 
-/** Caller must have checked `hex` against HEX_RE. */
-function hexToBytes(hex: string): Uint8Array {
+/** `hex` must be valid, as in a parsed recording. */
+export function hexToBytes(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   return out;
@@ -152,6 +154,10 @@ function checkHeader(v: unknown, line: number): BlrecResult<BlrecHeader> {
   if (typeof startedAt !== 'string' || Number.isNaN(Date.parse(startedAt))) {
     return bad('startedAt must be an ISO 8601 date-time');
   }
+  const interrupted = v['interrupted'];
+  if (interrupted !== undefined && typeof interrupted !== 'boolean') {
+    return bad('interrupted must be a boolean');
+  }
   return ok({
     format: BLREC_FORMAT,
     version: BLREC_VERSION,
@@ -160,6 +166,7 @@ function checkHeader(v: unknown, line: number): BlrecResult<BlrecHeader> {
     device: cleanDevice,
     calibration,
     startedAt,
+    ...(interrupted === true ? { interrupted } : {}),
   });
 }
 

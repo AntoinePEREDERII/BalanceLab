@@ -3,7 +3,12 @@ import { serializeBlrec, type Blrec } from '@balancelab/transport';
 import { describe, expect, it } from 'vitest';
 import { ConnectionProblemError } from './problems.ts';
 import { SimTransport } from '@balancelab/simulator';
-import { replayFromFile, SIMULATOR_DEMO_LOAD_KG, standardPaths } from './standardPaths.ts';
+import {
+  replayFromFile,
+  SIMULATOR_DEMO_LOAD_KG,
+  standardPaths,
+  webSerialLink,
+} from './standardPaths.ts';
 
 const off = { available: false, reason: 'not-in-this-version' } as const;
 
@@ -63,5 +68,41 @@ describe('standard paths', () => {
   it('rejects a missing or invalid recording with recording-invalid', async () => {
     expect(await problemOf(replayFromFile(undefined))).toBe('recording-invalid');
     expect(await problemOf(replayFromFile(new Blob(['not json'])))).toBe('recording-invalid');
+  });
+
+  it('builds the Link over Web Serial where the browser has it (spec §7.4)', async () => {
+    expect(webSerialLink(undefined).availability).toEqual({
+      available: false,
+      reason: 'browser-unsupported',
+    });
+    const filters: unknown[] = [];
+    const serial = {
+      requestPort: (options?: { filters?: unknown[] }) => {
+        filters.push(...(options?.filters ?? []));
+        return Promise.resolve({
+          open: () => Promise.resolve(),
+          close: () => Promise.resolve(),
+          readable: null,
+          writable: null,
+        });
+      },
+    };
+    const link = webSerialLink(serial);
+    expect(link.availability).toEqual({ available: true });
+    const paths = standardPaths({ link, bluetooth: off });
+    const transport = await paths[0]?.createTransport();
+    expect(transport?.kind).toBe('link-webserial');
+    // The browser's picker lists the known USB-to-UART bridges first.
+    expect(filters).toContainEqual({ usbVendorId: 0x1a86, usbProductId: 0x7523 });
+  });
+
+  it('a closed port picker is link-not-found', async () => {
+    const serial = {
+      requestPort: () => Promise.reject(new DOMException('No port selected', 'NotFoundError')),
+    };
+    const paths = standardPaths({ link: webSerialLink(serial), bluetooth: off });
+    expect(await problemOf(Promise.resolve().then(() => paths[0]?.createTransport()))).toBe(
+      'link-not-found',
+    );
   });
 });

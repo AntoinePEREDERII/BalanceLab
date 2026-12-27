@@ -3,12 +3,15 @@
  * a title, a body and actions in both languages (`connection.problem.*`).
  */
 import { DeviceError } from '@balancelab/device';
+import { LinkError, type LinkErrorKind } from '@balancelab/transport';
 
 export const CONNECTION_PROBLEMS = [
   /** Spec §11: Link unplugged or not found. */
   'link-not-found',
   /** Spec §11: HELLO_ACK reports an older firmware than the app needs. */
   'link-firmware-outdated',
+  /** Spec §11: HELLO_ACK reports a newer protocol than this app speaks. */
+  'link-app-outdated',
   /** Spec §11: the board does not answer (timeout). */
   'board-not-answering',
   /** The device answered but is not a balance board (PRT-01 extension id). */
@@ -40,8 +43,20 @@ const DEVICE_PROBLEMS: Record<DeviceError['code'], ConnectionProblem> = {
   stopped: 'unknown',
 };
 
+/** What the Link session's errors mean for the person (docs/link/transports.md). */
+const LINK_PROBLEMS: Partial<Record<LinkErrorKind, ConnectionProblem>> = {
+  'firmware-outdated': 'link-firmware-outdated',
+  'app-outdated': 'link-app-outdated',
+  port: 'link-not-found',
+  'no-answer': 'link-not-found',
+  unplugged: 'link-not-found',
+  'connect-failed': 'board-not-answering',
+  'connect-timeout': 'board-not-answering',
+};
+
 export function toConnectionProblem(error: unknown): ConnectionProblem {
   if (error instanceof ConnectionProblemError) return error.problem;
   if (error instanceof DeviceError) return DEVICE_PROBLEMS[error.code];
+  if (error instanceof LinkError) return LINK_PROBLEMS[error.kind] ?? 'unknown';
   return 'unknown';
 }

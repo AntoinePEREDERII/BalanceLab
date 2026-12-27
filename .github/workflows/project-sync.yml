@@ -1,0 +1,49 @@
+# Mirrors labels and pull request state into the Projects board (spec §15.6, issue #29).
+# Labels are the source of truth; the board is only a view of them.
+# Owner steps (the token with the scope `project`, the secret PROJECT_TOKEN and the variable
+# PROJECT_NUMBER): docs/setup/project-board.md. Without them, the job skips with a notice.
+name: project-sync
+
+on:
+  issues:
+    types: [opened, reopened, closed, labeled, unlabeled]
+  # Not `pull_request_target`: GitHub blocks it by default in public repositories since
+  # 2026-12-02, and the run then ends in `startup_failure`.
+  pull_request:
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft, labeled, unlabeled]
+  # Every day at 04:41 UTC: changes made by other workflows send no event, and pull requests
+  # from forks are skipped below.
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# The script reads the current state, so only the last of several quick changes matters.
+concurrency:
+  group: project-sync-${{ github.event.issue.number || github.event.pull_request.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: project sync
+    # GitHub gives no secret to the pull requests of forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The script of the default branch, not the one of the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: tools/project-sync
+      - name: Update the board
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        # The Node.js of the runner image is enough: the script has no dependency.
+        run: node tools/project-sync/run.mjs ${NUMBER:+"$NUMBER"}

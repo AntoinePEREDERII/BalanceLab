@@ -27,10 +27,15 @@ test('dpkg-query output gives the packages of each file name', () => {
       'libone:amd64, libtwo:amd64: /usr/lib/libshared.so',
       'libthree: /opt/libshared.so',
       'diversion by dash from: /bin/sh',
+      'local diversion from: /usr/lib/libxslt.so.1.1.39',
+      'local diversion to: /usr/lib/xslt-ubuntu/libxslt.so.1.1.39',
     ].join('\n'),
   );
-  assert.deepEqual([...owners.get('libtiff.so.6')], ['libtiff6']);
-  assert.deepEqual([...owners.get('libshared.so')], ['libone', 'libtwo', 'libthree']);
+  assert.deepEqual(
+    [...owners.get('libtiff.so.6')],
+    [['libtiff6', '/usr/lib/x86_64-linux-gnu/libtiff.so.6']],
+  );
+  assert.deepEqual([...owners.get('libshared.so').keys()], ['libone', 'libtwo', 'libthree']);
   assert.equal(owners.size, 2);
 });
 

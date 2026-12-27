@@ -1,4 +1,4 @@
-# Builds the installers of spec §14.1 (issue #26). It never publishes anything:
+# Builds the installers and the Link firmware of spec §14.1 (issues #26 and #95). It never publishes anything:
 # release.yml calls it, then publishes. It also runs alone on pull requests into dev
 # that change the packaging, and by hand.
 name: installers
@@ -30,6 +30,8 @@ on:
       - .github/workflows/installers.yml
       - .github/workflows/release.yml
       - tools/release/**
+      - tools/firmware/setup-idf.sh
+      - tools/firmware/flasher-bundle.py
       - tools/licenses/**
       - apps/desktop/src-tauri/tauri.conf.json
       - apps/desktop/src-tauri/Info.plist
@@ -174,11 +176,42 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  firmware:
+    name: build (link-firmware)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      # From scratch, without a cache: this image is published.
+      - name: Install ESP-IDF
+        run: tools/firmware/setup-idf.sh
+      - name: Build the firmware
+        run: |
+          eval "$(tools/firmware/setup-idf.sh --print-env)"
+          build="$RUNNER_TEMP/link-build"
+          idf.py -C firmware/esp32-link -B "$build" build
+          # One image to flash at offset 0x0 (bootloader, partition table and app).
+          (cd "$build" && python -m esptool --chip esp32 merge_bin -o "$RUNNER_TEMP/link.bin" @flash_args)
+          python3 tools/firmware/flasher-bundle.py "$RUNNER_TEMP/link.bin" "$RUNNER_TEMP/bundle" \
+            --commit "$(git rev-parse --short=8 HEAD)"
+          # manifest.json is for the web flasher only.
+          mkdir firmware-files
+          cp "$RUNNER_TEMP/bundle/balancelab-link-esp32.bin" "$RUNNER_TEMP/bundle/info.json" firmware-files/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-link-firmware
+          path: firmware-files/
+          retention-days: 14
+          if-no-files-found: error
+
   # One stable check name for rulesets. It runs even when a build failed, and then fails:
   # GitHub counts a skipped check as passed.
   collect:
     name: all installers
-    needs: build
+    needs: [build, firmware]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { BrandMark } from './app/BrandMark.tsx';
+import { OpenExternalContext, type OpenExternal } from './app/externalLinks.ts';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
 import { PlatformContext, usePlatform, type Platform } from './app/platformContext.ts';
 import { SettingsContext, useSettings } from './app/settingsContext.ts';
@@ -12,6 +13,9 @@ import type { ConnectionPath } from './connection/paths.ts';
 import { SimulatorContext } from './simulator/simulatorContext.ts';
 import type { SimulatorController } from './simulator/simulatorController.ts';
 import { createI18n, detectLanguage } from './i18n/index.ts';
+import { downloadFile } from './recording/downloadFile.ts';
+import { createRecordingStore, type SaveFile } from './recording/recording.ts';
+import { RecordingContext } from './recording/recordingContext.ts';
 import { createSettingsStore } from './settings.ts';
 import { applyTheme, resolveTheme } from './theme/theme.ts';
 
@@ -26,6 +30,10 @@ export interface AppProps {
   connectionPaths?: readonly ConnectionPath[];
   /** Shows the simulator control panel: web demo and desktop dev mode only (#23). */
   simulator?: SimulatorController;
+  /** Where recordings go: the desktop app passes its save dialog; the default is a download. */
+  saveFile?: SaveFile;
+  /** Opens a web page outside the app. The desktop app passes the system browser; the web build, nothing. */
+  openExternal?: OpenExternal;
 }
 
 export function App({
@@ -34,21 +42,45 @@ export function App({
   platform = 'web',
   connectionPaths = NO_PATHS,
   simulator,
+  saveFile = downloadFile,
+  openExternal,
 }: AppProps) {
   const [store] = useState(() => createSettingsStore(storage, detectLanguage(navigator.language)));
   const [connection] = useState(() => ({
     store: createConnectionStore({ paths: connectionPaths }),
     paths: connectionPaths,
   }));
+  const [recording] = useState(() =>
+    createRecordingStore({
+      connection: connection.store,
+      saveFile,
+      appVersion: versionLabel === '' ? 'unknown' : versionLabel,
+    }),
+  );
+  useEffect(() => {
+    // The browser asks before it closes a page that holds an unsaved recording.
+    const warn = (event: BeforeUnloadEvent) => {
+      const { status } = recording.getState();
+      if (status !== 'idle' && status !== 'saved') event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [recording]);
   return (
     <PlatformContext value={platform}>
-      <SettingsContext value={store}>
-        <ConnectionContext value={connection}>
-          <SimulatorContext value={simulator ?? null}>
-            <Root versionLabel={versionLabel} />
-          </SimulatorContext>
-        </ConnectionContext>
-      </SettingsContext>
+      <OpenExternalContext value={openExternal ?? null}>
+        <SettingsContext value={store}>
+          <ConnectionContext value={connection}>
+            <RecordingContext value={recording}>
+              <SimulatorContext value={simulator ?? null}>
+                <Root versionLabel={versionLabel} />
+              </SimulatorContext>
+            </RecordingContext>
+          </ConnectionContext>
+        </SettingsContext>
+      </OpenExternalContext>
     </PlatformContext>
   );
 }

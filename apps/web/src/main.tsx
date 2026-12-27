@@ -1,4 +1,10 @@
-import { App, createSimulatorController, standardPaths } from '@balancelab/ui';
+import {
+  App,
+  createSimulatorController,
+  standardPaths,
+  webSerialLink,
+  type WebSerialLike,
+} from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -12,10 +18,7 @@ if (root === null) {
 // The web demo always shows the simulator control panel (#23).
 const simulator = createSimulatorController();
 const connectionPaths = standardPaths({
-  link: {
-    available: false,
-    reason: 'serial' in navigator ? 'not-in-this-version' : 'browser-unsupported',
-  },
+  link: webSerialLink('serial' in navigator ? (navigator.serial as WebSerialLike) : undefined),
   bluetooth: { available: false, reason: 'desktop-only' },
   simulator,
 });

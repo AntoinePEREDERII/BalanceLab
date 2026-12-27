@@ -7,6 +7,8 @@
 | macOS, Apple Silicon or Intel | `…_universal.dmg` |
 | Ubuntu 22.04, 24.04 and derivatives | `…_amd64.deb` or `…_amd64.AppImage` |
 
+The firmware of the BalanceLab Link is `balancelab-link-esp32.bin` (original ESP32 only). The [web flasher](https://antoineperederii.github.io/BalanceLab/flasher.html) installs it from Chrome or Edge without a download. `info.json` holds its version and checksum.
+
 These builds are not code-signed yet, so the system asks for a confirmation the first time:
 
 - **Windows:** in the blue SmartScreen window, click *More info*, then *Run anyway*.
@@ -27,6 +29,8 @@ These builds are not code-signed yet, so the system asks for a confirmation the 
 | Windows 11, ARM | `…_arm64-setup.exe` |
 | macOS, Apple Silicon ou Intel | `…_universal.dmg` |
 | Ubuntu 22.04, 24.04 et dérivées | `…_amd64.deb` ou `…_amd64.AppImage` |
+
+Le firmware du BalanceLab Link est `balancelab-link-esp32.bin` (ESP32 d'origine uniquement). Le [flasheur web](https://antoineperederii.github.io/BalanceLab/flasher.html?lang=fr) l'installe depuis Chrome ou Edge, sans téléchargement. `info.json` contient sa version et sa somme de contrôle.
 
 Ces versions ne sont pas encore signées ; le système demande donc une confirmation la première fois :
 

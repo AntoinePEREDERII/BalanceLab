@@ -13,6 +13,7 @@ import {
   readdirSync,
   readFileSync,
   readSync,
+  realpathSync,
   closeSync,
   rmSync,
   writeFileSync,
@@ -54,13 +55,24 @@ try {
     .sort();
   if (files.length === 0) throw new Error(`no library found in ${image}`);
 
-  const owners = parseOwners(
-    query('dpkg-query', ['-S', ...new Set(files.map((path) => `*/${basename(path)}`))]),
-  );
+  const findOwners = (names) =>
+    parseOwners(query('dpkg-query', ['-S', ...new Set(names.map((name) => `*/${name}`))]));
+  const owners = findOwners(files.map((path) => basename(path)));
+  // A name such as libgio-2.0.so is a link of a -dev package. The AppImage holds a copy of the
+  // file behind it, which belongs to another package.
+  const targets = new Map();
+  for (const [file, packages] of owners) {
+    const [path] = packages.values();
+    if (packages.size === 1 && existsSync(path)) targets.set(file, basename(realpathSync(path)));
+  }
+  const targetOwners = findOwners([...targets.values()]);
   const problems = [];
   const packages = new Map();
   for (const path of files) {
-    const found = [...(owners.get(basename(path)) ?? [])];
+    const file = basename(path);
+    const found = [
+      ...(targetOwners.get(targets.get(file)) ?? owners.get(file) ?? new Map()).keys(),
+    ];
     if (found.length !== 1) {
       problems.push(`${path}: ${found.length === 0 ? 'no package' : found.join(', ')}`);
       continue;

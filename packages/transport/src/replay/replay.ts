@@ -58,35 +58,46 @@ export function clockOfTransport(kind: TransportKind): RawReport['clock'] {
   }
 }
 
+function checkSpeed(speed: number): number {
+  if (Number.isNaN(speed) || speed <= 0) {
+    throw new ReplayError('invalid-option', `speed must be > 0 (got ${String(speed)})`);
+  }
+  return speed;
+}
+
 type Phase = 'idle' | 'playing' | 'ended' | 'closed';
 
 export class ReplayTransport implements Transport {
   readonly kind = 'replay';
   readonly info: TransportInfo;
+  readonly recording: Blrec;
 
   readonly #inputs: readonly BlrecRecord[];
   readonly #t0: number;
   readonly #clock: RawReport['clock'];
-  readonly #speed: number;
+  readonly #durationUs: number;
+  #speed: number;
   readonly #scheduler: Scheduler;
   readonly #reportListeners = new Set<(r: RawReport) => void>();
   readonly #stateListeners = new Set<(s: TransportState) => void>();
   readonly #sent: SentReport[] = [];
   #phase: Phase = 'idle';
   #next = 0;
-  #startMs = 0;
+  /** Playback runs from `#anchorUs` (recording time) at `#anchorMs` (scheduler time). */
+  #anchorMs = 0;
+  #anchorUs = 0;
+  #paused = false;
   #timer: unknown;
   #detachAbort: (() => void) | undefined;
 
   constructor(recording: Blrec, options: ReplayOptions = {}) {
-    const speed = options.speed ?? 1;
-    if (Number.isNaN(speed) || speed <= 0) {
-      throw new ReplayError('invalid-option', `speed must be > 0 (got ${String(speed)})`);
-    }
-    this.#speed = speed;
+    this.#speed = checkSpeed(options.speed ?? 1);
     this.#scheduler = options.scheduler ?? realScheduler;
+    this.recording = recording;
     this.#inputs = recording.records.filter((r) => r.dir === 'in');
     this.#t0 = recording.records[0]?.t ?? 0;
+    this.#anchorUs = this.#t0;
+    this.#durationUs = (this.#inputs.at(-1)?.t ?? this.#t0) - this.#t0;
     this.#clock = clockOfTransport(recording.header.transport);
     const address = recording.header.device.address;
     this.info =
@@ -96,6 +107,51 @@ export class ReplayTransport implements Transport {
   /** Output reports the host sent, in order. */
   get sent(): readonly SentReport[] {
     return this.#sent;
+  }
+
+  get speed(): number {
+    return this.#speed;
+  }
+
+  get paused(): boolean {
+    return this.#paused;
+  }
+
+  /** Length of the recording, up to its last input report. */
+  get durationMs(): number {
+    return this.#durationUs / 1000;
+  }
+
+  /** Position in the recording, from 0 to `durationMs`. */
+  get positionMs(): number {
+    return (this.#positionUs() - this.#t0) / 1000;
+  }
+
+  pause(): void {
+    if (this.#phase !== 'playing' || this.#paused) return;
+    this.#anchor();
+    this.#paused = true;
+    this.#clearTimer();
+  }
+
+  resume(): void {
+    if (this.#phase !== 'playing' || !this.#paused) return;
+    this.#anchorMs = this.#scheduler.now();
+    this.#paused = false;
+    this.#scheduleNext();
+  }
+
+  /** Takes effect at once, from the current position. */
+  setSpeed(speed: number): void {
+    checkSpeed(speed);
+    if (this.#phase === 'playing' && !this.#paused) {
+      this.#anchor();
+      this.#speed = speed;
+      this.#clearTimer();
+      this.#scheduleNext();
+    } else {
+      this.#speed = speed;
+    }
   }
 
   open(signal?: AbortSignal): Promise<void> {
@@ -116,7 +172,7 @@ export class ReplayTransport implements Transport {
     this.#emitState('connecting');
     this.#phase = 'playing';
     this.#emitState('connected');
-    this.#startMs = this.#scheduler.now();
+    this.#anchorMs = this.#scheduler.now();
     this.#scheduleNext();
     return Promise.resolve();
   }
@@ -150,6 +206,27 @@ export class ReplayTransport implements Transport {
     return () => this.#stateListeners.delete(listener);
   }
 
+  #positionUs(): number {
+    if (this.#phase === 'ended') return this.#t0 + this.#durationUs;
+    if (this.#phase !== 'playing' || this.#paused) return this.#anchorUs;
+    // As fast as possible: the position is the last report delivered.
+    if (this.#speed === Number.POSITIVE_INFINITY) {
+      return this.#inputs[this.#next - 1]?.t ?? this.#anchorUs;
+    }
+    const at = this.#anchorUs + (this.#scheduler.now() - this.#anchorMs) * 1000 * this.#speed;
+    return Math.min(at, this.#t0 + this.#durationUs);
+  }
+
+  #anchor(): void {
+    this.#anchorUs = this.#positionUs();
+    this.#anchorMs = this.#scheduler.now();
+  }
+
+  #clearTimer(): void {
+    if (this.#timer !== undefined) this.#scheduler.clearTimeout(this.#timer);
+    this.#timer = undefined;
+  }
+
   #scheduleNext(): void {
     const record = this.#inputs[this.#next];
     if (record === undefined) {
@@ -159,7 +236,7 @@ export class ReplayTransport implements Transport {
       }, 0);
       return;
     }
-    const target = this.#startMs + (record.t - this.#t0) / 1000 / this.#speed;
+    const target = this.#anchorMs + (record.t - this.#anchorUs) / 1000 / this.#speed;
     this.#timer = this.#scheduler.setTimeout(
       () => {
         this.#emitReport(record);
@@ -176,8 +253,8 @@ export class ReplayTransport implements Transport {
   }
 
   #stop(phase: Phase): void {
-    if (this.#timer !== undefined) this.#scheduler.clearTimeout(this.#timer);
-    this.#timer = undefined;
+    if (this.#phase === 'playing') this.#anchor();
+    this.#clearTimer();
     this.#detachAbort?.();
     this.#detachAbort = undefined;
     if (this.#phase === 'playing' || this.#phase === 'idle' || phase === 'closed')

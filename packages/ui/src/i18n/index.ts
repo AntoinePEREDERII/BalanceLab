@@ -177,6 +177,7 @@ const en = {
       streaming: 'Connected',
       reconnecting: 'Connection lost. Reconnecting…',
       blocked: 'Connected, measurements blocked',
+      ended: 'Replay finished',
       failed: 'Not connected',
     },
     via: 'Path',
@@ -197,6 +198,10 @@ const en = {
       'link-firmware-outdated': {
         title: 'The Link firmware is too old',
         body: 'This version of BalanceLab needs a newer Link firmware. Update it with the web flasher, then connect again.',
+      },
+      'link-app-outdated': {
+        title: 'BalanceLab needs an update',
+        body: 'The Link runs a newer firmware than this version of BalanceLab understands. Install the latest BalanceLab, then connect again.',
       },
       'board-not-answering': {
         title: 'The board does not answer',
@@ -221,7 +226,8 @@ const en = {
     },
     action: {
       retry: 'Try again',
-      flasher: 'Open the web flasher guide',
+      flasher: 'Update the Link firmware',
+      appUpdate: 'Download the latest BalanceLab',
       useLink: 'Use the BalanceLab Link',
       useSimulator: 'Use the simulator',
     },
@@ -294,6 +300,37 @@ const en = {
       'sit-to-stand': 'Sit-to-stand',
       jump: 'Countermovement jump, 400 ms of flight',
     },
+  },
+  recording: {
+    title: 'Recording',
+    status: {
+      idle: 'Not recording',
+      recording: 'Recording',
+      unsaved: 'Not saved yet',
+      saving: 'Saving…',
+      saved: 'Saved',
+    },
+    elapsed: 'Recording time',
+    start: 'Record',
+    stop: 'Stop',
+    save: 'Save the recording',
+    saveAgain: 'Save again',
+    export: 'Export it now',
+    discard: 'Discard',
+    discardConfirm: 'Discard for good',
+    interruptedBody:
+      'The connection was lost during this recording. The file is marked as interrupted.',
+    failed:
+      'The recording could not be saved. It is still in memory: export it now, for example to another folder or drive, before you close BalanceLab.',
+  },
+  replay: {
+    title: 'Replay',
+    position: '{{position}} / {{duration}}',
+    progress: 'Position in the recording',
+    play: 'Play',
+    pause: 'Pause',
+    again: 'Play again',
+    speed: 'Speed',
   },
   quality: {
     label: 'Quality',
@@ -496,6 +533,7 @@ const fr: Texts = {
       streaming: 'Connectée',
       reconnecting: 'Connexion perdue. Reconnexion…',
       blocked: 'Connectée, mesures bloquées',
+      ended: 'Relecture terminée',
       failed: 'Non connectée',
     },
     via: 'Voie',
@@ -516,6 +554,10 @@ const fr: Texts = {
       'link-firmware-outdated': {
         title: 'Le firmware du Link est trop ancien',
         body: "Cette version de BalanceLab a besoin d'un firmware du Link plus récent. Mettez-le à jour avec le flasheur web, puis reconnectez-vous.",
+      },
+      'link-app-outdated': {
+        title: 'BalanceLab doit être mis à jour',
+        body: 'Le Link utilise un firmware plus récent que ce que cette version de BalanceLab comprend. Installez la dernière version de BalanceLab, puis reconnectez-vous.',
       },
       'board-not-answering': {
         title: 'La planche ne répond pas',
@@ -540,7 +582,8 @@ const fr: Texts = {
     },
     action: {
       retry: 'Réessayer',
-      flasher: 'Ouvrir le guide du flasheur web',
+      flasher: 'Mettre à jour le firmware du Link',
+      appUpdate: 'Télécharger la dernière version de BalanceLab',
       useLink: 'Utiliser le BalanceLab Link',
       useSimulator: 'Utiliser le simulateur',
     },
@@ -614,6 +657,37 @@ const fr: Texts = {
       'sit-to-stand': 'Assis-debout',
       jump: 'Saut avec contre-mouvement, 400 ms de vol',
     },
+  },
+  recording: {
+    title: 'Enregistrement',
+    status: {
+      idle: "Pas d'enregistrement en cours",
+      recording: 'Enregistrement en cours',
+      unsaved: 'Pas encore sauvegardé',
+      saving: 'Sauvegarde…',
+      saved: 'Sauvegardé',
+    },
+    elapsed: "Durée de l'enregistrement",
+    start: 'Enregistrer',
+    stop: 'Arrêter',
+    save: "Sauvegarder l'enregistrement",
+    saveAgain: 'Sauvegarder à nouveau',
+    export: "L'exporter maintenant",
+    discard: 'Supprimer',
+    discardConfirm: 'Supprimer définitivement',
+    interruptedBody:
+      'La connexion a été perdue pendant cet enregistrement. Le fichier est marqué comme interrompu.',
+    failed:
+      "L'enregistrement n'a pas pu être sauvegardé. Il est encore en mémoire : exportez-le maintenant, par exemple vers un autre dossier ou disque, avant de fermer BalanceLab.",
+  },
+  replay: {
+    title: 'Relecture',
+    position: '{{position}} / {{duration}}',
+    progress: "Position dans l'enregistrement",
+    play: 'Lire',
+    pause: 'Pause',
+    again: 'Relire',
+    speed: 'Vitesse',
   },
   quality: {
     label: 'Qualité',

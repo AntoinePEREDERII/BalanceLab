@@ -2,8 +2,10 @@
  * Connection screen (#21): the paths of spec §7.1, the board status, and a
  * clear next step for each connection problem of spec §11.
  */
-import { useState } from 'react';
+import { webFlasherUrl } from '@balancelab/link-protocol';
+import { useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOpenExternal } from '../app/externalLinks.ts';
 import { Badge, type BadgeProps } from '../components/Badge.tsx';
 import { Button, buttonVariants } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
@@ -12,18 +14,19 @@ import { useConnection, useConnectionPaths } from './connectionContext.ts';
 import { sortPaths, type ConnectionPath, type PathId } from './paths.ts';
 import type { ConnectionProblem } from './problems.ts';
 
-/** The Link flashing guide; the web flasher itself will be linked from there. */
-const FLASHER_GUIDE = {
-  en: 'https://github.com/AntoinePEREDERII/BalanceLab/blob/dev/docs/link/flashing-and-pairing.md',
-  fr: 'https://github.com/AntoinePEREDERII/BalanceLab/blob/dev/docs/link/flashing-and-pairing.fr.md',
-} as const;
+/** Where the installers of every release are (docs/setup/releasing.md). */
+const RELEASES_URL = 'https://github.com/AntoinePEREDERII/BalanceLab/releases';
 
-type Action = 'retry' | 'flasher' | 'useLink' | 'useSimulator';
+type Action = 'retry' | 'flasher' | 'appUpdate' | 'useLink' | 'useSimulator';
+
+/** Actions that open a web page outside the app rather than reconnect. */
+type LinkAction = Extract<Action, 'flasher' | 'appUpdate'>;
 
 /** Spec §11: every problem gets at least one thing to do. */
 const ACTIONS: Record<ConnectionProblem, Action[]> = {
   'link-not-found': ['retry', 'useSimulator'],
   'link-firmware-outdated': ['flasher', 'retry'],
+  'link-app-outdated': ['appUpdate', 'useSimulator'],
   'board-not-answering': ['retry', 'useLink'],
   'not-a-board': ['retry', 'useLink'],
   'calibration-blocked': ['retry'],
@@ -38,6 +41,7 @@ const PHASE_TONE: Record<ConnectionPhase, NonNullable<BadgeProps['tone']>> = {
   streaming: 'success',
   reconnecting: 'warning',
   blocked: 'danger',
+  ended: 'neutral',
   failed: 'neutral',
 };
 
@@ -117,7 +121,7 @@ function PathCard({
               {t('connection.chooseFile')}
               <input
                 type="file"
-                accept=".blrec,.jsonl,application/x-ndjson"
+                accept=".blrec,.gz,.jsonl,application/x-ndjson"
                 className="text-sm text-fg-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-surface-muted file:px-3 file:py-1.5 file:text-fg"
                 onChange={(event) => {
                   onFile(event.currentTarget.files?.[0]);
@@ -229,7 +233,17 @@ function Problem({
       (a !== 'useLink' || usable('link')) &&
       (a !== 'useSimulator' || usable('simulator')),
   );
-  const guide = i18n.language === 'fr' ? FLASHER_GUIDE.fr : FLASHER_GUIDE.en;
+  const openExternal = useOpenExternal();
+  const urls: Record<LinkAction, string> = {
+    // Spec §7.2: the web flasher, in the app language.
+    flasher: webFlasherUrl(i18n.language === 'fr' ? 'fr' : 'en'),
+    appUpdate: RELEASES_URL,
+  };
+  const open = (url: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (openExternal === null) return;
+    event.preventDefault();
+    openExternal(url);
+  };
 
   return (
     <Card role="alert" aria-labelledby="problem-title" className="grid gap-2 border-warning">
@@ -240,16 +254,17 @@ function Problem({
       <div className="flex flex-wrap gap-2">
         {actions.map((action, index) => {
           const variant = index === 0 ? 'primary' : 'secondary';
-          if (action === 'flasher') {
+          if (action === 'flasher' || action === 'appUpdate') {
             return (
               <a
                 key={action}
-                href={guide}
+                href={urls[action]}
                 target="_blank"
                 rel="noreferrer"
+                onClick={open(urls[action])}
                 className={buttonVariants({ variant })}
               >
-                {t('connection.action.flasher')}
+                {t(`connection.action.${action}`)}
               </a>
             );
           }
