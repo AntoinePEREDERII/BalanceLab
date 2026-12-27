@@ -18,7 +18,7 @@ The owner runs the plan on **Windows 11** and on an **Apple Silicon Mac (M2 Pro)
 
 - **Step IDs** are stable. Reports, issues and commits cite them (`LNK-4`, `MEA-5`). New steps get the next free number in their part; an ID is never reused.
 - **Result** of each step: `pass`, `partial`, `fail` or `skipped` (with the reason). A step is `pass` only with evidence: a recording, a screenshot, a log or a written reading.
-- **Recordings.** 🔴 marks a step that needs a `.blrec` recording. Start recording **before** the action and stop after it. Name files:
+- **Recordings.** 🔴 marks a step that needs a `.blrec` recording. Start recording **before** the action and stop after it. For a step that connects the board, turn on **Record from the start of the connection** on the Connection screen first, and save or discard the recording before the next try. Name files:
 
   `j21_<os>_<path>_<step>_<nn>.blrec`, for example `j21_win_link_MEA-5_01.blrec`
 

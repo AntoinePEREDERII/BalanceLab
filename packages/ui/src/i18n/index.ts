@@ -287,6 +287,11 @@ const en = {
       'The connection was lost during this recording. The file is marked as interrupted.',
     failed:
       'The recording could not be saved. It is still in memory: export it now, for example to another folder or drive, before you close BalanceLab.',
+    fromStart: 'Record from the start of the connection',
+    fromStartHint:
+      'Also records how the board connects, which helps to find out why a connection fails. It applies to the next connection, not to a replay.',
+    fromStartBlocked:
+      'The next connection will not be recorded until this recording is saved or discarded.',
   },
   replay: {
     title: 'Replay',
@@ -608,6 +613,11 @@ const fr: Texts = {
       'La connexion a été perdue pendant cet enregistrement. Le fichier est marqué comme interrompu.',
     failed:
       "L'enregistrement n'a pas pu être sauvegardé. Il est encore en mémoire : exportez-le maintenant, par exemple vers un autre dossier ou disque, avant de fermer BalanceLab.",
+    fromStart: 'Enregistrer dès le début de la connexion',
+    fromStartHint:
+      "Enregistre aussi la façon dont la planche se connecte, ce qui aide à comprendre pourquoi une connexion échoue. S'applique à la prochaine connexion, pas à une relecture.",
+    fromStartBlocked:
+      "La prochaine connexion ne sera pas enregistrée tant que cet enregistrement n'est pas sauvegardé ou supprimé.",
   },
   replay: {
     title: 'Relecture',

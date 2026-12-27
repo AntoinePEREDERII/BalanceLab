@@ -10,6 +10,8 @@ import { ConnectionContext } from './connectionContext.ts';
 import { ConnectionScreen } from './ConnectionScreen.tsx';
 import type { ConnectionPath, PathId } from './paths.ts';
 import { CONNECTION_PROBLEMS } from './problems.ts';
+import { createRecordingStore } from '../recording/recording.ts';
+import { RecordingContext } from '../recording/recordingContext.ts';
 
 afterEach(cleanup);
 
@@ -59,15 +61,23 @@ function renderScreen(
   paths: ConnectionPath[] = PATHS,
   openExternal: ((url: string) => void) | null = null,
 ) {
+  const recording = createRecordingStore({
+    connection: store,
+    saveFile: () => Promise.resolve('saved'),
+    appVersion: 'test',
+  });
   render(
     <I18nextProvider i18n={createI18n(language)}>
       <OpenExternalContext value={openExternal}>
         <ConnectionContext value={{ store, paths }}>
-          <ConnectionScreen />
+          <RecordingContext value={recording}>
+            <ConnectionScreen />
+          </RecordingContext>
         </ConnectionContext>
       </OpenExternalContext>
     </I18nextProvider>,
   );
+  return recording;
 }
 
 const pathCard = (name: string) => screen.getByRole('region', { name });
@@ -239,5 +249,33 @@ describe('<ConnectionScreen/>', () => {
     expect(screen.getByRole('status').textContent).toBe('Connecting…');
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Connect: Simulator' });
     expect(button.disabled).toBe(true);
+  });
+});
+
+describe('<ConnectionScreen/> recording the connection (#126)', () => {
+  const option = () =>
+    screen.getByRole('switch', { name: 'Record from the start of the connection' });
+
+  it('is off, with no recording card, until it is turned on', () => {
+    const recording = renderScreen(fakeStore().store);
+    expect((option() as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Recording' })).toBeNull();
+    fireEvent.click(option());
+    expect(recording.getState().fromStart).toBe(true);
+    expect((option() as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('offers to save what is left, and says that the next connection is not recorded', () => {
+    const recording = renderScreen(fakeStore().store);
+    fireEvent.click(option());
+    act(() => {
+      recording.setState({ status: 'unsaved' });
+    });
+    expect(screen.getByText(/^The next connection will not be recorded/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Save the recording' })).toBeDefined();
+    act(() => {
+      recording.setState({ status: 'saved' });
+    });
+    expect(screen.queryByText(/^The next connection will not be recorded/)).toBeNull();
   });
 });
