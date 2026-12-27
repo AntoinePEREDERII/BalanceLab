@@ -6,6 +6,7 @@ export interface StoredSettings {
   language?: 'en' | 'fr';
   theme?: 'system' | 'light' | 'dark';
   showLab?: boolean;
+  showDiagnostics?: boolean;
 }
 
 /** Starts the app with these settings already stored, as after a previous visit. */

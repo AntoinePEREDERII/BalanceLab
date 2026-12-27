@@ -80,6 +80,7 @@ describe('settings', () => {
       showLab: true,
       macosBluetoothDirect: false,
       weightUnit: 'kg',
+      showDiagnostics: false,
     });
   });
 

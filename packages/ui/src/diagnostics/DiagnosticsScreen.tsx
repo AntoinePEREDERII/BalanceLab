@@ -12,16 +12,8 @@ import { Button, buttonVariants } from '../components/Button.tsx';
 import { Card, CardTitle } from '../components/Card.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { useConnection } from '../connection/connectionContext.ts';
-import {
-  diagnosticsSessionOf,
-  hexByte,
-  linkHelloOf,
-  outputMethodOf,
-  toHex,
-  type BoardDiagnostics,
-  type DiagnosticsSession,
-  type StatusReading,
-} from './boardDiagnostics.ts';
+import type { BoardDiagnostics, BoardSession, StatusReading } from '@balancelab/device';
+import { hexByte, linkHelloOf, outputMethodOf, toHex } from './boardDiagnostics.ts';
 
 const MODES: readonly DataMode[] = [INPUT_BUTTONS_EXT19, INPUT_BUTTONS_EXT8];
 
@@ -42,7 +34,7 @@ export function DiagnosticsScreen() {
   const replay = useConnection((s) => s.replay);
   const dataMode = useConnection((s) => s.dataMode);
   const setDataMode = useConnection((s) => s.setDataMode);
-  const source = diagnosticsSessionOf(session);
+  const source = session;
   const { bytes, status, diagnostics } = useDiagnostics(source);
   const [request, setRequest] = useState<'idle' | 'waiting' | 'failed'>('idle');
   const streaming = phase === 'streaming';
@@ -201,7 +193,7 @@ export function DiagnosticsScreen() {
 }
 
 /** Latest bytes from the frames, the last status reading and the session's kept bytes. */
-function useDiagnostics(source: DiagnosticsSession | null) {
+function useDiagnostics(source: BoardSession | null) {
   const [bytes, setBytes] = useState<LiveBytes>(NO_BYTES);
   const [status, setStatus] = useState<StatusReading | null>(null);
   const [diagnostics, setDiagnostics] = useState<BoardDiagnostics | null>(null);
@@ -218,9 +210,12 @@ function useDiagnostics(source: DiagnosticsSession | null) {
         temperatureRaw: f.temperatureRaw ?? null,
         frames: current.frames + 1,
       };
+      // The count moves every frame, the bytes rarely: render when a byte changes,
+      // and otherwise every 25th report (about four times a second at 100 Hz).
+      const changed =
+        next.batteryRaw !== current.batteryRaw || next.temperatureRaw !== current.temperatureRaw;
+      if (changed || next.frames === 1 || next.frames % 25 === 0) setBytes(next);
       current = next;
-      // The count moves every frame; the bytes rarely. Render at most ~4 times a second.
-      if (next.frames === 1 || next.frames % 25 === 0) setBytes(next);
       const d = source.diagnostics;
       if (d.lastDataReportId !== lastReport) {
         lastReport = d.lastDataReportId;
