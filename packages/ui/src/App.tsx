@@ -10,6 +10,8 @@ import { Button } from './components/Button.tsx';
 import { createConnectionStore } from './connection/connection.ts';
 import { ConnectionContext } from './connection/connectionContext.ts';
 import type { ConnectionPath } from './connection/paths.ts';
+import { SimulatorContext } from './simulator/simulatorContext.ts';
+import type { SimulatorController } from './simulator/simulatorController.ts';
 import { createI18n, detectLanguage } from './i18n/index.ts';
 import { downloadFile } from './recording/downloadFile.ts';
 import { createRecordingStore, type SaveFile } from './recording/recording.ts';
@@ -26,6 +28,8 @@ export interface AppProps {
   platform?: Platform;
   /** The connection paths this shell can build (spec §7.1). The web build passes the simulator. */
   connectionPaths?: readonly ConnectionPath[];
+  /** Shows the simulator control panel: web demo and desktop dev mode only (#23). */
+  simulator?: SimulatorController;
   /** Where recordings go: the desktop app passes its save dialog; the default is a download. */
   saveFile?: SaveFile;
   /** Opens a web page outside the app. The desktop app passes the system browser; the web build, nothing. */
@@ -37,6 +41,7 @@ export function App({
   versionLabel = '',
   platform = 'web',
   connectionPaths = NO_PATHS,
+  simulator,
   saveFile = downloadFile,
   openExternal,
 }: AppProps) {
@@ -69,7 +74,9 @@ export function App({
         <SettingsContext value={store}>
           <ConnectionContext value={connection}>
             <RecordingContext value={recording}>
-              <Root versionLabel={versionLabel} />
+              <SimulatorContext value={simulator ?? null}>
+                <Root versionLabel={versionLabel} />
+              </SimulatorContext>
             </RecordingContext>
           </ConnectionContext>
         </SettingsContext>

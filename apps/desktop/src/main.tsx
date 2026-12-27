@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { saveRecording } from './saveRecording.ts';
 import { openInBrowser } from './external.ts';
 import { platformFromUserAgent } from './platform.ts';
+import { desktopSimulator } from './simulator.ts';
 
 const root = document.getElementById('root');
 if (root === null) {
@@ -12,9 +13,11 @@ if (root === null) {
 }
 
 // The serial Link (#15) and Bluetooth direct (#18, #57) adapters are wired in their own issues.
+const simulator = desktopSimulator(import.meta.env.DEV);
 const connectionPaths = standardPaths({
   link: { available: false, reason: 'not-in-this-version' },
   bluetooth: { available: false, reason: 'not-in-this-version' },
+  ...(simulator === undefined ? {} : { simulator }),
 });
 
 createRoot(root).render(
@@ -27,6 +30,7 @@ createRoot(root).render(
       openExternal={(url) => {
         openInBrowser(url);
       }}
+      {...(simulator === undefined ? {} : { simulator })}
     />
   </StrictMode>,
 );

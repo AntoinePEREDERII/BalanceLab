@@ -16,6 +16,7 @@ import {
 } from '@balancelab/transport';
 import type { ConnectionPath, PathAvailability, PathId } from './paths.ts';
 import { ConnectionProblemError } from './problems.ts';
+import type { SimulatorController } from '../simulator/simulatorController.ts';
 
 export interface StandardPathsOptions {
   /** An availability alone, or the shell's Link path with its adapter. */
@@ -25,6 +26,8 @@ export interface StandardPathsOptions {
   seed?: number;
   /** Static load on the virtual board, kg per sensor (TR, BR, TL, BL). Default: the demo load. */
   simulatorLoadKg?: Quad<number>;
+  /** When given, the simulator path runs its scenario and seed (control panel, #23). */
+  simulator?: SimulatorController;
 }
 
 /**
@@ -83,11 +86,12 @@ export function standardPaths({
   bluetooth,
   seed = 1,
   simulatorLoadKg = SIMULATOR_DEMO_LOAD_KG,
+  simulator,
 }: StandardPathsOptions): ConnectionPath[] {
   return [
     'id' in link ? link : notBuilt('link', link),
     notBuilt('bluetooth', bluetooth),
-    {
+    simulator?.path ?? {
       id: 'simulator',
       availability: { available: true },
       createTransport: () => {
