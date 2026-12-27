@@ -3,11 +3,19 @@
  * and turns session states and errors into what the connection screen shows
  * (spec §7.1, §11). The Measure screen reads Frames from `session`.
  */
-import { BoardSession, type SessionState } from '@balancelab/device';
-import type { Transport, TransportInfo } from '@balancelab/transport';
+import { BoardSession, type BoardSessionOptions, type SessionState } from '@balancelab/device';
+import { parseCalibration } from '@balancelab/protocol';
+import {
+  hexToBytes,
+  realScheduler,
+  ReplayTransport,
+  SessionRecorder,
+  type Transport,
+  type TransportInfo,
+} from '@balancelab/transport';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { ConnectionPath, PathId } from './paths.ts';
-import { toConnectionProblem, type ConnectionProblem } from './problems.ts';
+import { ConnectionProblemError, toConnectionProblem, type ConnectionProblem } from './problems.ts';
 
 export type ConnectionPhase =
   | 'idle'
@@ -18,6 +26,8 @@ export type ConnectionPhase =
   | 'reconnecting'
   /** Spec §11: no valid calibration; measurements are blocked. */
   | 'blocked'
+  /** A replay reached its end; the last values stay on screen. */
+  | 'ended'
   | 'failed';
 
 export interface ConnectionState {
@@ -31,14 +41,24 @@ export interface ConnectionState {
   /** Spec §11: the connection was lost at least once; recordings are `interrupted`. */
   interrupted: boolean;
   session: BoardSession | null;
+  /** Records the running session (REC-01); null for a replay. */
+  recorder: SessionRecorder | null;
+  /** Set while a recording is played: pause, speed and position. */
+  replay: ReplayTransport | null;
   connect: (pathId: PathId, file?: Blob) => Promise<void>;
   disconnect: () => Promise<void>;
+  /** Connects again the same way: plays a recording from its start, for example. */
+  restart: () => Promise<void>;
 }
+
+type Playback = NonNullable<BoardSessionOptions['playback']>;
 
 export interface ConnectionStoreOptions {
   paths: readonly ConnectionPath[];
   /** Tests pass a session on a virtual clock. */
-  createSession?: (transport: Transport) => BoardSession;
+  createSession?: (transport: Transport, playback?: Playback) => BoardSession;
+  /** Host clock in ms, for the recorder. */
+  nowMs?: () => number;
 }
 
 export type ConnectionStore = StoreApi<ConnectionState>;
@@ -51,6 +71,8 @@ const IDLE = {
   lowBattery: null,
   interrupted: false,
   session: null,
+  recorder: null,
+  replay: null,
 } as const satisfies Partial<ConnectionState>;
 
 const PHASE_OF: Record<SessionState, ConnectionPhase | null> = {
@@ -63,13 +85,28 @@ const PHASE_OF: Record<SessionState, ConnectionPhase | null> = {
   stopped: null,
 };
 
+/**
+ * ADR-007: a recording made mid-session has no handshake, so it plays with its own
+ * calibration. Undefined when the file has none: then it must hold a handshake.
+ */
+function playbackOf({ recording }: ReplayTransport): Playback | undefined {
+  const { calibration } = recording.header;
+  if (calibration === null) return undefined;
+  const parsed = parseCalibration(hexToBytes(calibration));
+  if (!parsed.ok) throw new ConnectionProblemError('recording-invalid', parsed.error.message);
+  return { calibration: parsed.value };
+}
+
 export function createConnectionStore({
   paths,
-  createSession = (transport) => new BoardSession({ transport }),
+  createSession = (transport, playback) =>
+    new BoardSession({ transport, ...(playback === undefined ? {} : { playback }) }),
+  nowMs = () => realScheduler.now(),
 }: ConnectionStoreOptions): ConnectionStore {
   /** Bumped on every connect and disconnect, so a late callback cannot revive an old attempt. */
   let attempt = 0;
   let detach: (() => void)[] = [];
+  let lastFile: Blob | undefined;
 
   return createStore<ConnectionState>()((set, get) => {
     const live = (mine: number) => mine === attempt;
@@ -88,6 +125,7 @@ export function createConnectionStore({
         const path = paths.find((p) => p.id === pathId);
         if (path === undefined || !path.availability.available) return;
         const mine = ++attempt;
+        lastFile = file;
         await stopCurrent();
         if (!live(mine)) return;
         set({ ...IDLE, pathId, phase: 'connecting' });
@@ -96,8 +134,15 @@ export function createConnectionStore({
         try {
           const transport = await path.createTransport(file);
           if (!live(mine)) return;
-          session = createSession(transport);
-          set({ session, info: transport.info });
+          if (transport instanceof ReplayTransport) {
+            session = createSession(transport, playbackOf(transport));
+            const interrupted = transport.recording.header.interrupted === true;
+            set({ session, info: transport.info, replay: transport, interrupted });
+          } else {
+            const recorder = new SessionRecorder(transport, { nowMs });
+            session = createSession(recorder.transport);
+            set({ session, info: transport.info, recorder });
+          }
         } catch (error) {
           if (live(mine)) set({ phase: 'failed', problem: toConnectionProblem(error) });
           return;
@@ -105,7 +150,7 @@ export function createConnectionStore({
 
         detach = [
           session.onState((s) => {
-            const phase = PHASE_OF[s];
+            const phase = s === 'stopped' && get().replay !== null ? 'ended' : PHASE_OF[s];
             if (!live(mine) || phase === null) return;
             set(
               phase === 'blocked'
@@ -118,7 +163,10 @@ export function createConnectionStore({
           session.onEvent((e) => {
             if (!live(mine)) return;
             if (e.type === 'battery') set({ lowBattery: e.lowBattery });
-            if (e.type === 'interrupted') set({ interrupted: true });
+            if (e.type === 'interrupted') {
+              get().recorder?.markInterrupted();
+              set({ interrupted: true });
+            }
           }),
           session.onFrame((f) => {
             // PRT-20: a low-battery frame flag wins over an older status report.
@@ -134,7 +182,12 @@ export function createConnectionStore({
           if (!live(mine)) return;
           for (const d of detach) d();
           detach = [];
-          set({ phase: 'failed', problem: toConnectionProblem(error), session: null });
+          set({
+            phase: 'failed',
+            problem: toConnectionProblem(error),
+            session: null,
+            recorder: null,
+          });
         }
       },
 
@@ -142,6 +195,11 @@ export function createConnectionStore({
         attempt++;
         await stopCurrent();
         set({ ...IDLE });
+      },
+
+      async restart() {
+        const { pathId } = get();
+        if (pathId !== null) await get().connect(pathId, lastFile);
       },
     };
   });

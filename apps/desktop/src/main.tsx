@@ -2,6 +2,7 @@ import { App, standardPaths } from '@balancelab/ui';
 import '@balancelab/ui/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { saveRecording } from './saveRecording.ts';
 import { openInBrowser } from './external.ts';
 import { platformFromUserAgent } from './platform.ts';
 
@@ -22,6 +23,7 @@ createRoot(root).render(
       versionLabel="desktop"
       platform={platformFromUserAgent(navigator.userAgent)}
       connectionPaths={connectionPaths}
+      saveFile={saveRecording}
       openExternal={(url) => {
         openInBrowser(url);
       }}
