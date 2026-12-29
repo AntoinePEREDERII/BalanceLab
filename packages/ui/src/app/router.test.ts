@@ -15,4 +15,9 @@ describe('hash router', () => {
     expect(screenFromHash('#/lab', false)).toBe('home');
     expect(screenFromHash('#/lab', true)).toBe('lab');
   });
+
+  it('shows diagnostics only behind the developer setting (#44)', () => {
+    expect(screenFromHash('#/diagnostics', true)).toBe('home');
+    expect(screenFromHash('#/diagnostics', false, true)).toBe('diagnostics');
+  });
 });

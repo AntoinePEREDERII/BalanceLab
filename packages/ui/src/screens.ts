@@ -10,12 +10,16 @@ export const SCREENS = [
   'games',
   'controller',
   'lab',
+  'diagnostics',
   'settings',
   'about',
 ] as const;
 
 export type Screen = (typeof SCREENS)[number];
 
-export function visibleScreens(showLab: boolean): Screen[] {
-  return SCREENS.filter((screen) => screen !== 'lab' || showLab);
+/** Lab and Diagnostics (#44, a developer setting) are hidden unless switched on. */
+export function visibleScreens(showLab: boolean, showDiagnostics = false): Screen[] {
+  return SCREENS.filter(
+    (screen) => (screen !== 'lab' || showLab) && (screen !== 'diagnostics' || showDiagnostics),
+  );
 }

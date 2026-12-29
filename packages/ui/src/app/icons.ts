@@ -1,4 +1,5 @@
 import {
+  BinaryIcon,
   FlaskConicalIcon,
   Gamepad2Icon,
   GaugeIcon,
@@ -20,6 +21,7 @@ export const SCREEN_ICONS: Record<Screen, LucideIcon> = {
   games: Gamepad2Icon,
   controller: JoystickIcon,
   lab: FlaskConicalIcon,
+  diagnostics: BinaryIcon,
   settings: SettingsIcon,
   about: InfoIcon,
 };

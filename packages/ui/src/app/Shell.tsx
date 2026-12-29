@@ -8,6 +8,7 @@ import { SCREEN_ICONS } from './icons.ts';
 import { usePlatform } from './platformContext.ts';
 import { hrefFor, screenFromHash, useHash } from './router.ts';
 import { ConnectionScreen } from '../connection/ConnectionScreen.tsx';
+import { DiagnosticsScreen } from '../diagnostics/DiagnosticsScreen.tsx';
 import { MeasureScreen } from '../measure/MeasureScreen.tsx';
 import { AboutScreen } from './screens/AboutScreen.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
@@ -17,10 +18,11 @@ import { useSettings } from './settingsContext.ts';
 export function Shell({ versionLabel }: { versionLabel: string }) {
   const { t } = useTranslation();
   const showLab = useSettings((s) => s.showLab);
+  const showDiagnostics = useSettings((s) => s.showDiagnostics);
   const language = useSettings((s) => s.language);
   const theme = useSettings((s) => s.theme);
   const platform = usePlatform();
-  const current = screenFromHash(useHash(), showLab);
+  const current = screenFromHash(useHash(), showLab, showDiagnostics);
 
   return (
     <div className="min-h-screen bg-bg text-fg md:flex">
@@ -44,7 +46,7 @@ export function Shell({ versionLabel }: { versionLabel: string }) {
           <span className="text-lg font-bold text-fg">{t('appName')}</span>
         </div>
         <ul className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:overflow-visible">
-          {visibleScreens(showLab).map((screen) => (
+          {visibleScreens(showLab, showDiagnostics).map((screen) => (
             <NavItem key={screen} screen={screen} current={screen === current} />
           ))}
         </ul>
@@ -105,6 +107,8 @@ function ScreenBody({ screen, versionLabel }: { screen: Screen; versionLabel: st
       return <ConnectionScreen />;
     case 'measure':
       return <MeasureScreen />;
+    case 'diagnostics':
+      return <DiagnosticsScreen />;
     case 'settings':
       return <SettingsScreen />;
     case 'about':
