@@ -14,6 +14,7 @@ const SCREENS = [
   '#/games',
   '#/controller',
   '#/lab',
+  '#/diagnostics',
   '#/settings',
   '#/about',
 ] as const;
@@ -57,8 +58,14 @@ for (const width of [390, 360, 320]) {
 
     for (const hash of SCREENS) {
       test(`${hash} fits the screen`, async ({ page }) => {
-        await openWith(page, { firstRunAccepted: true, showLab: true }, hash);
+        await openWith(
+          page,
+          { firstRunAccepted: true, showLab: true, showDiagnostics: true },
+          hash,
+        );
         if (hash === '#/measure') await expect(page.getByTestId('total-kg')).toHaveText(/\d/);
+        if (hash === '#/diagnostics')
+          await expect(page.getByTestId('diag-report-id')).toHaveText('0x34');
         // DejaVu Sans is wider than most system fonts, and it is the font CI renders with.
         await useBaselineFont(page);
         const result = await overflowing(page);
