@@ -38,7 +38,7 @@ export function SimulatorPanel({ simulator }: { simulator: SimulatorController }
         <label className="grid gap-1 text-sm text-fg">
           {t('simulator.scenario')}
           <select
-            className="min-h-11 rounded-md border border-border bg-surface px-3 text-fg"
+            className="min-h-11 w-full min-w-0 rounded-md border border-border bg-surface px-3 text-fg"
             value={scenario}
             onChange={(event) => {
               simulator.setScenario(event.currentTarget.value as typeof scenario);

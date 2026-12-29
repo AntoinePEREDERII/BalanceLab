@@ -65,18 +65,18 @@ export function ConnectionScreen() {
   };
 
   return (
-    <div className="grid max-w-4xl gap-6">
+    <div className="grid max-w-4xl grid-cols-1 gap-6">
       <p className="text-lg text-fg-muted">{t('connection.intro')}</p>
       <BoardStatus />
       <Problem paths={paths} onConnect={start} />
       <ConnectionRecording />
-      <section aria-labelledby="paths-title" className="grid gap-3">
+      <section aria-labelledby="paths-title" className="grid grid-cols-1 gap-3">
         <h2 id="paths-title" className="text-lg font-semibold text-fg">
           {t('connection.pathsTitle')}
         </h2>
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {paths.map((path) => (
-            <li key={path.id} className="flex">
+            <li key={path.id} className="flex min-w-0">
               <PathCard
                 path={path}
                 busy={busy}
@@ -145,7 +145,7 @@ function PathCard({
               <input
                 type="file"
                 accept=".blrec,.gz,.jsonl,application/x-ndjson"
-                className="text-sm text-fg-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-surface-muted file:px-3 file:py-1.5 file:text-fg"
+                className="w-full min-w-0 text-sm text-fg-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-surface-muted file:px-3 file:py-1.5 file:text-fg"
                 onChange={(event) => {
                   onFile(event.currentTarget.files?.[0]);
                 }}
