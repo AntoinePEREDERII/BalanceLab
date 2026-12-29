@@ -77,7 +77,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
   }
 
   return (
-    <div className="grid max-w-5xl gap-6">
+    <div className="grid max-w-5xl grid-cols-1 gap-6">
       <WeightCard
         snapshot={snapshot}
         monitor={session === null ? null : weighingFor(session)}
@@ -86,7 +86,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
       {replay !== null ? <ReplayCard replay={replay} /> : null}
       {replay === null || hasRecording ? <RecordingCard /> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
         <Card aria-labelledby="cop-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="cop-title" className="text-lg font-semibold text-fg">
@@ -97,7 +97,7 @@ export function MeasureScreen({ clock }: { clock?: AnimationClock } = {}) {
           <BoardDiagram cop={snapshot?.cop ?? null} trail={snapshot?.trail ?? []} />
         </Card>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 content-start gap-6">
           <Card aria-labelledby="sensors-title">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 id="sensors-title" className="text-lg font-semibold text-fg">
