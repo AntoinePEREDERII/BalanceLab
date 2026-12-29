@@ -4,7 +4,7 @@ The Diagnostics screen shows raw values from the board, as received. It is meant
 
 Turn it on in **Settings**, under **Experimental**: **Developer: show the Diagnostics screen**. It then appears in the menu.
 
-- **Reporting mode (PRT-09):** 0x34 (19 extension bytes, the default) or 0x32 (8 extension bytes). Changing it connects to the board again. A recording plays in the mode it was recorded in.
+- **Reporting mode (PRT-09):** 0x34 (19 extension bytes, the default) or 0x32 (8 extension bytes). Changing it connects to the board again: a recording in progress stops and waits, unsaved, until you save or discard it, and the new connection is not recorded until then. A recording plays in the mode it was recorded in.
 - **Live values:**
   - the connection state;
   - the ID of the last data report and the number of reports received;

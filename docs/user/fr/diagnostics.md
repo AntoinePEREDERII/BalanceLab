@@ -4,7 +4,7 @@ L'écran Diagnostic affiche les valeurs brutes de la planche, telles que reçues
 
 Activez-le dans **Réglages**, rubrique **Expérimental** : **Développeur : afficher l'écran Diagnostic**. Il apparaît alors dans le menu.
 
-- **Mode de rapport (PRT-09) :** 0x34 (19 octets d'extension, par défaut) ou 0x32 (8 octets d'extension). Changer de mode reconnecte la planche. Un enregistrement se relit dans le mode où il a été enregistré.
+- **Mode de rapport (PRT-09) :** 0x34 (19 octets d'extension, par défaut) ou 0x32 (8 octets d'extension). Changer de mode reconnecte la planche : un enregistrement en cours s'arrête et attend, non sauvegardé, que vous le sauvegardiez ou le supprimiez, et la nouvelle connexion n'est pas enregistrée d'ici là. Un enregistrement se relit dans le mode où il a été enregistré.
 - **Valeurs en direct :**
   - l'état de la connexion ;
   - l'ID du dernier rapport de données et le nombre de rapports reçus ;
